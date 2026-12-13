@@ -1,0 +1,29 @@
+{
+  "spec": "FLY-001",
+  "suite": "level-v1",
+  "physics_hz": 120,
+  "control_hz": 20,
+  "brain_seconds_per_sim_second": 1,
+  "duration_ticks": 3600,
+  "score_from_tick_exclusive": 2400,
+  "target": { "height_m": 600, "airspeed_mps": 100, "heading_deg": 0, "bank_deg": 0 },
+  "initial": "Flight.Level",
+  "seeds": [41001, 41002, 41003, 41004],
+  "diagnostic_only": ["trim"],
+  "cases": [
+    { "id": "trim" },
+    { "id": "high", "delta_height_m": 20 },
+    { "id": "low", "delta_height_m": -20 },
+    { "id": "fast", "delta_airspeed_mps": 5 },
+    { "id": "slow", "delta_airspeed_mps": -5 },
+    { "id": "right", "bank_deg": 8, "heading_deg": 6 },
+    { "id": "left", "bank_deg": -8, "heading_deg": -6 },
+    { "id": "mixed1", "delta_height_m": -15, "delta_airspeed_mps": 4, "heading_deg": -5, "wind_x_mps": 3, "wind_ticks": [960, 1440] },
+    { "id": "mixed2", "delta_height_m": 15, "delta_airspeed_mps": -4, "heading_deg": 5, "wind_x_mps": -3, "wind_ticks": [960, 1440] }
+  ],
+  "max_final_rmse": { "height_m": 5, "airspeed_mps": 2, "heading_deg": 3, "bank_deg": 3 },
+  "max_full_abs_error": { "height_m": 80, "airspeed_mps": 20, "heading_deg": 45, "bank_deg": 35 },
+  "min_pass_total": 28,
+  "min_pass_per_case": 3,
+  "min_extra_passes_vs_each_control": 4
+}

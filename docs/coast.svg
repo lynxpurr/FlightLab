@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" width="1100" height="500" role="img" aria-labelledby="title desc">
+<title id="title">海岸航路 S5 · 横穿交通与中央浮标</title>
+<desc id="desc">从左向右飞，经 A 门选择 L 或 R 分支，避开中央浮标和横穿的通勤机，再经 C 门恢复平飞。展示第十八秒通勤机在右侧的基准时相，横向放大。</desc>
+<defs>
+  <pattern id="grid" width="26" height="25" patternUnits="userSpaceOnUse"><path d="M26 0H0V25" fill="none" stroke="#dce9eb" stroke-width="1"/></pattern>
+  <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#3867ad"/></marker>
+  <pattern id="bands" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="8" height="8" fill="#ffecbf"/><path d="M0 0V8" stroke="#c0791b" stroke-width="4"/></pattern>
+  <g id="gate"><path d="M-6 -37H0V37H-6" stroke="#09776e" stroke-width="5" fill="none"/><circle r="5" fill="#09776e" stroke="white" stroke-width="2"/></g>
+  <path id="plane" d="M22 0L14 -4L5 -4L-4 -18L-8 -18L-5 -4L-15 -3L-20 -8L-22 -8L-20 0L-22 8L-20 8L-15 3L-5 4L-8 18L-4 18L5 4L14 4Z"/>
+</defs>
+<g font-family="Microsoft YaHei, PingFang SC, sans-serif" fill="#163b51" font-size="18">
+  <rect width="1100" height="500" rx="18" fill="#f0f7f7"/>
+  <rect x="32" y="22" width="64" height="33" rx="6" fill="#15394f"/>
+  <text x="64" y="45" fill="#fff" font-size="20" text-anchor="middle" font-weight="bold">S5</text>
+  <text x="110" y="46" font-size="23" font-weight="bold">海岸航路 · 混合场景</text>
+  <text x="1067" y="45" text-anchor="end" font-size="17" fill="#416176">基准时相 18 s　·　俯视　·　横向放大</text>
+  <rect x="32" y="76" width="1036" height="346" rx="10" fill="white"/>
+  <rect x="32" y="76" width="1036" height="346" rx="10" fill="url(#grid)" stroke="#cedfe2"/>
+  <g stroke="#b6cbd1" stroke-dasharray="5 6">
+    <path d="M58 249H1036M256 110V396M542 110V396M828 110V396"/>
+  </g>
+  <g fill="none" stroke="#16887e" stroke-width="3.5" stroke-linecap="round">
+    <path d="M100 249H256M828 249H984"/>
+    <path d="M256 249C374 249 424 149 542 149S710 249 828 249M256 249C374 249 424 349 542 349S710 249 828 249" stroke-dasharray="9 9"/>
+  </g>
+  <path d="M568 98V399" stroke="#3867ad" stroke-width="3" stroke-dasharray="4 5" marker-end="url(#tip)"/>
+  <use href="#plane" transform="translate(100 249)" fill="#163b51"/>
+  <use href="#plane" transform="translate(568 349) rotate(90)" fill="#3867ad" stroke="white" stroke-width="1.5"/>
+  <use href="#gate" x="256" y="249"/><use href="#gate" x="542" y="149"/><use href="#gate" x="542" y="349"/><use href="#gate" x="828" y="249"/>
+  <ellipse cx="542" cy="249" rx="10" ry="32" fill="url(#bands)" stroke="#b3690c" stroke-width="2"/>
+  <path d="M984 205V293" stroke="#14394e" stroke-width="5" stroke-dasharray="7 3"/>
+  <g font-weight="bold" text-anchor="middle">
+    <text x="100" y="206">起点</text><text x="256" y="193">A 门</text>
+    <text x="514" y="132">L</text><text x="514" y="382">R</text>
+    <text x="828" y="193">C 门</text><text x="984" y="186">终点</text>
+  </g>
+  <text x="514" y="255" text-anchor="end" fill="#8e540e">中央浮标</text>
+  <text x="586" y="109" fill="#315c9a">横穿航线</text>
+  <text x="600" y="384" fill="#315c9a">通勤机</text>
+  <g fill="#476678" text-anchor="middle" font-family="Consolas, monospace">
+    <text x="100" y="313">0 m</text><text x="256" y="313">600 m</text>
+    <text x="542" y="451">1700 m</text><text x="828" y="313">2800 m</text><text x="984" y="313">3400 m</text>
+  </g>
+  <g font-size="17" fill="#3c596c">
+    <text x="48" y="477">航程 s 向右增加　·　图上方为左侧</text>
+    <text x="1051" y="477" text-anchor="end">虚线表示候选路线，实际净距按逐步位置计算</text>
+  </g>
+</g>
+</svg>

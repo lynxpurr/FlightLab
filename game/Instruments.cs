@@ -1,0 +1,332 @@
+using Godot;
+using static System.MathF;
+using P = Godot.Vector2;
+using V = Godot.Vector3;
+
+namespace FlightLab;
+
+public partial class Instruments : Control
+{
+    readonly Font font = new SystemFont { FontNames = ["Microsoft YaHei UI", "Microsoft YaHei", "SimHei"] };
+    readonly Font digits = new SystemFont { FontNames = ["Consolas", "Segoe UI"], FontWeight = 700 };
+    static readonly Color Snow = new("f6fbff"), Mint = new("69f6d9"), Coral = new("ffbc67"),
+        Sub = new("b6ccdb"), Navy = new("0b2033ed"), Ink = new("081a29");
+    static readonly string[] Labels = ["跑道起飞", "陆地降落", "航母着舰", "眼镜蛇演示"];
+    Flight f = null!;
+    Camera3D cam = null!;
+    int view, replay, count;
+    bool paused, slow, help;
+    public Action<Lesson>? Selected;
+    public Action<Solver>? SwitchEngine;
+    public string SolverMessage = "";
+    public Action? Toggle, RunTests;
+    public Action<int>? Review;
+    bool fast, hasReport;
+    Trials? suite;
+    float W => GetViewportRect().Size.X;
+    float H => GetViewportRect().Size.Y;
+    public void Display(Flight current, Camera3D camera, int angle, bool hold, bool quarter, bool guide, int index, int total, bool x4, Trials? trials, bool saved)
+    {
+        fast = x4; suite = trials; hasReport = saved;
+        f = current; cam = camera; view = angle; paused = hold; slow = quarter; help = guide;
+        replay = index; count = total;
+        QueueRedraw();
+    }
+    public override void _Input(InputEvent e)
+    {
+        if (help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (click.Position.Y is >= 102 and <= 151 && click.Position.X is >= 24 and < 348)
+        {
+            SwitchEngine?.Invoke((Solver)((click.Position.X - 24) / 108)); return;
+        }
+        if (suite?.Finished == true && replay < 0 && Abs(click.Position.X - W / 2) < 320)
+        {
+            int row = (int)Floor((click.Position.Y - H / 2 + 151) / 55);
+            if (row >= 0 && row < Trial.Plan.Length) { Review?.Invoke(row); return; }
+        }
+        if (click.Position.X >= W - 318 && click.Position.X <= W - 24 && click.Position.Y is >= 102 and <= 154)
+        {
+            if (click.Position.X < W - 170) Toggle?.Invoke(); else RunTests?.Invoke();
+        }
+        if (click.Position.Y is >= 24 and <= 80)
+        {
+            int index = (int)Floor((click.Position.X - W / 2 + 300) / 150);
+            if (index is >= 0 and <= 3) Selected?.Invoke((Lesson)index);
+        }
+    }
+    void Tile(float x, float y, float w, float h, Color color, int radius = 10)
+    {
+        var b = new StyleBoxFlat { BgColor = color };
+        b.SetCornerRadiusAll(radius);
+        DrawStyleBox(b, new Rect2(x, y, w, h));
+    }
+    void Txt(float x, float y, string s, int size, Color color, bool mono = false, bool center = false)
+    {
+        var face = mono ? digits : font;
+        if (center) x -= face.GetStringSize(s, fontSize: size).X * .5f;
+        DrawString(face, new P(x, y), s, fontSize: size, modulate: color);
+    }
+    void Line(float x, float y, float a, float b, Color c, float width = 2) => DrawLine(new(x, y), new(a, b), c, width, true);
+    void Vector(P start, P end, Color color)
+    {
+        var d = (end - start).Normalized();
+        foreach (var (ink, thickness) in new[] { (Ink, 6f), (color, 3f) })
+        {
+            DrawLine(start, end, ink, thickness, true);
+            DrawLine(end, end - d.Rotated(.45f) * 16, ink, thickness, true);
+            DrawLine(end, end - d.Rotated(-.45f) * 16, ink, thickness, true);
+        }
+    }
+    string Instruction()
+    {
+        if (SolverMessage != "") return SolverMessage;
+        if (suite?.Finished == true && replay < 0) return hasReport ? "O  打开试飞报告     F6  重新试飞     1 – 4  选择场景" : "报告写入失败，请检查 reports 目录";
+        if (f.Failure != "") return f.Failure + "    R  重试";
+        if (f.Auto.Phase == Leg.Failed) return $"{f.Auto.Reason}    R  重试";
+        if (f.Landed) return $"停稳   ·   {f.Score} 分     接地下沉率 {f.Sink:F1} m/s     P  回看";
+        if (f.Auto.Phase == Leg.Complete) return f.GoAround ? "自动复飞完成    P  回看    F  接管" : $"恢复平飞    峰值迎角 {f.Peak / Flight.Rad:F1}°    P  回看";
+        if (f.Auto.Active) return f.Auto.Phase switch
+        {
+            Leg.Entry => "稳定进入    白色为机头，青色为空速",
+            Leg.Pull => "快速抬头    观察机头与速度方向分离",
+            Leg.Recover => "机头回落    空速箭头缩短，飞机仍在前进",
+            Leg.Level => "恢复平飞    检查迎角与升降速度，稳定保持 3 秒",
+            Leg.Roll => "加速滑跑    空速达到 60 m/s 后抬头",
+            Leg.Climb => "爬升收轮    正在建立绕场航线",
+            Leg.TurnOut or Leg.TurnIn => "沿弧线右转    增加升力以保持高度",
+            Leg.Escape => f.HookFault ? "着舰钩故障    中止进近，增加推力复飞" : "进近条件不足    中止着陆并复飞",
+            Leg.Final when f.HookFault => "着舰钩故障试验    接近复飞决策点",
+            Leg.Final when f.Wind.X != 0 => $"侧风 {f.Wind.X:F0} m/s    修正偏航，跟踪跑道中线",
+            Leg.Final => f.Hook ? "对准移动甲板    跟踪相对位置" : "对正跑道    沿下滑线下降",
+            Leg.Flare => "拉平    减小接地下沉率",
+            Leg.Stop => f.Captured ? "已挂索    观察相对甲板速度" : "收油门并制动    等待停稳",
+            _ => "保持高度和航向    V  切换四倍速    F  手动接管"
+        };
+        if (f.Mode == Lesson.Cobra) return "手动驾驶    S / W 调整俯仰    R  重看特技";
+        if (f.GoAround && !f.Ground) return "复飞完成    可以继续飞行，或按 R 重返进近";
+        if (f.Captured) return "已挂索    收小油门，观察相对甲板速度";
+        if (f.Mode == Lesson.Deck && f.Ground) return "未挂索    Shift 加速 + S 抬头复飞";
+        if (f.Missed) return "未挂索    Shift 加速 + S 抬头复飞，或 R 重试";
+        if (f.Ground && f.Airborne) return "接地    按住 Ctrl 收油门和空格刹车";
+        if (f.Mode == Lesson.Deck) return !f.Gear ? "按 G 放下起落架" : f.Hook ? "甲板进近    保持航向，等待接地挂索" : "按 H 放下着舰钩";
+        if (f.Mode == Lesson.Approach) return !f.Gear ? "按 G 放下起落架" : f.Clearance < 5 ? "轻点 S 拉平，接地后按空格刹车" : "保持进近    观察下沉率与跑道中线";
+        if (f.Takeoff) return "起飞完成    A / D 转弯，按 2 练习进近";
+        if (f.Ground && f.Speed < 60) return "按住 Shift 加速    空速到 60 m/s 后拉杆";
+        if (f.Clearance < 10) return "按住 S 抬头    保持机翼平稳";
+        if (f.Gear) return "按 G 收轮    爬升至 40 米以上";
+        return "保持爬升 3 秒    松开 S，轻点 W 调整";
+    }
+    void PilotPanel()
+    {
+        float left = W - 318;
+        bool engaged = f.Auto.Phase != Leg.Off;
+        bool running = suite is { Finished: false };
+        bool map = engaged && f.Mode == Lesson.Runway;
+        Tile(left, 102, 294, engaged ? (map ? 405 : 277) : 102, Navy);
+        Tile(left + 7, 109, 137, 39, engaged ? Mint : new Color("23445a"), 7);
+        Tile(left + 150, 109, 137, 39, running ? Coral : new Color("23445a"), 7);
+        Txt(left + 75, 135, replay >= 0 ? "操作回放" : f.End || suite?.Finished == true ? "F  自动重飞" : engaged ? "F  手动接管" : "F  自动驾驶", 17, engaged ? Ink : Snow, false, true);
+        Txt(left + 219, 135, running ? "F6  退出试飞" : "F6  全套试飞", 17, running ? Ink : Snow, false, true);
+        if (!engaged)
+        {
+            Txt(left + 19, 184, hasReport ? "O  打开最近试飞报告" : "自动驾驶可随时用操纵键接管", 17, Sub);
+            return;
+        }
+        string title = f.Mode == Lesson.Runway ? "自动绕场" : f.Mode == Lesson.Cobra ? "特技试飞" : "自动驾驶";
+        if (suite != null && replay < 0)
+        {
+            int index = Math.Clamp(suite.Results.Count - (f.Auto.Done || f.End ? 1 : 0), 0, Trial.Plan.Length - 1);
+            title = $"{index + 1} / {Trial.Plan.Length}    {Trial.Plan[index].Name}";
+        }
+        Txt(left + 18, 181, title, 17, Sub);
+        Txt(left + 18, 218, f.Auto.Label, 24, Mint);
+        Txt(left + 18, 249, $"目标空速   {f.Auto.TargetSpeed:F0} m/s", 17, Snow);
+        Txt(left + 18, 277, f.Mode == Lesson.Cobra ? $"峰值迎角   {f.Peak / Flight.Rad:F1}°" : $"横向偏差   {f.Auto.Offset:F1} m", 17, Snow);
+        var inputs = f.Auto.Command;
+        void Bar(int row, string label, float value)
+        {
+            float y = 302 + 27 * row;
+            Txt(left + 18, y + 6, label, 16, Sub);
+            Line(left + 82, y, left + 270, y, new Color("335066"), 5);
+            Line(left + 176, y - 6, left + 176, y + 6, Sub, 1);
+            DrawCircle(new(left + 176 + value * 92, y), 5, Coral);
+        }
+        Bar(0, "俯仰", inputs.Pitch); Bar(1, "滚转", inputs.Roll); Bar(2, "偏航", inputs.Yaw);
+        if (!map) return;
+        Line(left + 17, 377, left + 276, 377, new Color("335066"), 1);
+        P Map(float x, float z) => new(left + 147 + (z - 1275) * .042f, 443 - (x - 700) * .042f);
+        var previous = Map(0, Pilot.Near);
+        void Path(float x, float z)
+        {
+            var next = Map(x, z); DrawLine(previous, next, Sub, 2, true); previous = next;
+        }
+        Path(0, Pilot.Far);
+        for (int i = 0; i <= 24; i++) Path(Pilot.Radius * (1 - Cos(i * PI / 24)), Pilot.Far - Pilot.Radius * Sin(i * PI / 24));
+        Path(2 * Pilot.Radius, Pilot.Near);
+        for (int i = 0; i <= 24; i++) Path(Pilot.Radius * (1 + Cos(i * PI / 24)), Pilot.Near + Pilot.Radius * Sin(i * PI / 24));
+        DrawLine(Map(0, -1550), Map(0, 1150), Mint, 5);
+        var dot = Map(f.Pos.X, f.Pos.Z).Clamp(new P(left + 10, 386), new P(left + 284, 495));
+        DrawCircle(dot, 8, Ink); DrawCircle(dot, 6, Coral);
+        Txt(left + 147, 449, "绕场航线", 16, Sub, false, true);
+    }
+    void Summary()
+    {
+        if (suite?.Finished != true || replay >= 0) return;
+        float x = W / 2, y = H / 2 - 224;
+        Tile(x - 350, y, 700, 393, Navy, 15);
+        Txt(x - 316, y + 52, $"试飞结果    {suite.Passed} / {Trial.Plan.Length} 通过", 27, Mint);
+        int i = 0;
+        foreach (var r in suite.Results)
+        {
+            float row = y + 104 + 55 * i++;
+            Line(x - 316, row - 31, x + 316, row - 31, new Color("38516a"), 1);
+            Txt(x - 316, row, r.Name, 19, Snow);
+            Txt(x - 106, row, $"{r.Samples[^1].Time:F1}s", 17, Sub, true);
+            Txt(x - 15, row, r.Problem ?? r.Metric, 18, r.Problem == null ? Sub : Coral);
+            Txt(x + 268, row, r.Problem == null ? "通过" : "失败", 18, r.Problem == null ? Mint : Coral);
+        }
+        Txt(x - 316, y + 373, "点击任一行回看完整试飞    P  返回结果    Enter  从回放接管", 17, Mint);
+    }
+    void SolverPanel()
+    {
+        Tile(24, 102, 324, 53, Navy);
+        string[] names = ["F2 原生", "F3 Chrono", "F4 对比"];
+        for (int i = 0; i < 3; i++)
+        {
+            bool selected = i == (int)f.Engine;
+            bool locked = suite != null || replay >= 0;
+            if (selected) Tile(29 + i * 108, 107, 98, 43, Mint, 7);
+            Txt(78 + i * 108, 135, names[i], 16, selected ? Ink : locked ? Sub : Snow, false, true);
+        }
+        if (f.Engine == Solver.Native) return;
+        float y = view == 1 ? 292 : f.Mode is Lesson.Approach or Lesson.Deck ? 265 : 168;
+        Tile(24, y, 324, f.Reference == null ? 76 : 222, Navy);
+        Txt(41, y + 28, "Chrono   /   轮组接触", 17, Mint);
+        Txt(310, y + 28, $"{f.Contacts}/3", 17, Snow, true, true);
+        Txt(41, y + 56, "悬挂压缩  mm", 16, Sub);
+        Txt(176, y + 56, $"{f.Travel.X * 1000,3:F0}  {f.Travel.Y * 1000,3:F0}  {f.Travel.Z * 1000,3:F0}", 16, Snow, true);
+        if (f.Reference is not { } n) return;
+        Line(41, y + 72, 330, y + 72, new Color("355164"), 1);
+        Txt(41, y + 100, "同输入", 16, Sub);
+        Txt(188, y + 100, "Chrono", 17, Mint, true, true);
+        Txt(288, y + 100, "原生", 16, Coral, false, true);
+        void Row(int index, string label, float a, float b)
+        {
+            float baseline = y + 129 + index * 27;
+            Txt(41, baseline, label, 16, Sub);
+            Txt(188, baseline, $"{a:F1}", 18, Snow, true, true);
+            Txt(288, baseline, $"{b:F1}", 18, Snow, true, true);
+        }
+        Row(0, "高度  m", f.Pos.Y, n.Pos.Y);
+        Row(1, "空速  m/s", f.Speed, n.Speed);
+        string result = n.End ? (n.Landed ? "原生已停稳" : "原生已结束") : "位置差";
+        Txt(41, y + 199, $"{result}    {(f.Pos - n.Pos).Length():F2} m", 17, Coral);
+    }
+    public override void _Draw()
+    {
+        if (f == null) return;
+        float x = W / 2;
+        Tile(24, 24, 240, 56, Navy);
+        Line(45, 57, 62, 38, Mint, 5); Line(62, 38, 76, 58, Mint, 5); Line(62, 50, 62, 66, Mint, 4);
+        Txt(92, 61, "FLIGHTLAB", 29, Snow, true);
+        Tile(x - 300, 24, 600, 56, Navy);
+        for (int i = 0; i < 4; i++)
+        {
+            float pos = x - 300 + 150 * i;
+            bool active = i == (int)f.Mode;
+            if (active) Tile(pos + 4, 28, 142, 48, Mint, 7);
+            Txt(pos + 17, 59, $"{i + 1}", 20, active ? Ink : Mint, true);
+            Txt(pos + 41, 59, Labels[i], 18, active ? Ink : Snow);
+        }
+        Tile(W - 255, 24, 231, 56, Navy);
+        Txt(W - 236, 59, replay >= 0 ? "回放" : paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : "1.0×", 19, Coral);
+        Txt(W - 151, 59, $"{(int)f.Time / 60:00}:{(int)f.Time % 60:00}", 22, Snow, true);
+        Txt(W - 77, 59, "TAB", 17, Sub, true);
+        if (view == 1)
+        {
+            var start = cam.UnprojectPosition(new(f.Pos.X, f.Pos.Y, f.Pos.Z));
+            P Project(System.Numerics.Vector3 d) => cam.UnprojectPosition(new(f.Pos.X + d.X, f.Pos.Y + d.Y, f.Pos.Z + d.Z));
+            Vector(start, Project(f.Nose * 10), Snow);
+            if (f.Speed > 1) Vector(start, Project(f.Air * .12f), Mint);
+            Tile(24, 168, 324, 107, Navy);
+            Txt(43, 202, f.Mode == Lesson.Cobra ? "辅助演示  /  侧视" : "机头与空速  /  侧视", 19, Coral);
+            Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
+            DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
+        }
+        else
+        {
+            float mid = cam.UnprojectPosition(new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Nose.X, f.Nose.Y, f.Nose.Z) * 600).Y;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Line(x + 16 * s, mid, x + 43 * s, mid, Ink, 5);
+                Line(x + 16 * s, mid, x + 43 * s, mid, Snow);
+            }
+            DrawCircle(new(x, mid), 4, Ink); DrawCircle(new(x, mid), 2, Snow);
+            if (f.Speed > 5)
+            {
+                var point = new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Air.X, f.Air.Y, f.Air.Z).Normalized() * 300;
+                if (!cam.IsPositionBehind(point))
+                {
+                    var p = cam.UnprojectPosition(point);
+                    DrawArc(p, 10, 0, Tau, 32, Ink, 5, true); DrawArc(p, 10, 0, Tau, 32, Mint, 2, true);
+                    Line(p.X - 23, p.Y, p.X - 10, p.Y, Mint); Line(p.X + 10, p.Y, p.X + 23, p.Y, Mint);
+                }
+            }
+        }
+        if (view != 1 && f.Mode is Lesson.Deck or Lesson.Approach)
+        {
+            Tile(24, 168, 324, 82, Navy);
+            Txt(43, 201, f.Mode == Lesson.Deck ? "距甲板基准面" : "机轮距地面", 17, Sub);
+            Txt(43, 231, $"{f.ApproachHeight:F1} m", 22, Mint, true);
+            if (f.Mode == Lesson.Deck) Txt(192, 231, f.Hook ? "钩已放下" : "钩已收起", 17, f.Hook ? Snow : Coral);
+        }
+        Tile(24, H - 207, 240, 70, Navy);
+        Txt(43, H - 177, "起落架   " + (f.Gear ? "放下" : "收起"), 17, Snow);
+        Txt(43, H - 150, f.Mode == Lesson.Deck ? $"相对舰速  {(f.Vel - f.Ship.At(f.Pos)).Length():F1} m/s" : $"油门   {f.Throttle * 100:F0} %", 17, Mint);
+        Tile(x - 355, H - 207, 710, 70, Navy);
+        Txt(x, H - 163, Instruction(), 22, f.Failure != "" ? Coral : Snow, false, true);
+        Tile(W - 264, H - 207, 240, 70, Navy);
+        Txt(W - 242, H - 177, "C  视角      R  重试", 17, Snow);
+        Txt(W - 242, H - 150, "P  回放      Tab  帮助", 17, Sub);
+        Tile(24, H - 126, W - 48, 103, Navy);
+        float span = (W - 48) / 6;
+        string[] title = ["空速   m/s", "高度   m", "升降   m/s", "迎角   °", "倾斜   °", "航向   °"];
+        float[] data = [f.Speed,f.Pos.Y,f.Vel.Y,f.Alpha/Flight.Rad,f.Bank/Flight.Rad,
+            (Atan2(f.Nose.X,-f.Nose.Z)/Flight.Rad+360)%360];
+        for (int i = 0; i < 6; i++)
+        {
+            float left = 24 + span * i;
+            if (i > 0) Line(left, H - 104, left, H - 45, new Color("365061"), 1);
+            Txt(left + 28, H - 92, title[i], 17, Sub);
+            string number = i == 3 && f.Speed < 1 ? "--" : (Abs(data[i]) < .05f ? 0 : data[i]).ToString(i is 1 or 5 ? "F0" : "F1");
+            if (f.Mode == Lesson.Cobra && f.Nose.Z >= -.05f && i >= 4) number = "--";
+            Txt(left + 28, H - 49, number, 37, i == 3 && Abs(data[i]) > 15 ? Coral : Mint, true);
+        }
+        SolverPanel();
+        PilotPanel();
+        Summary();
+        if (replay >= 0)
+        {
+            Tile(x - 355, 100, 710, 62, Navy);
+            Txt(x, 131, "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
+            Line(x - 330, 147, x - 330 + 660 * replay / Max(1, count - 1), 147, Mint, 4);
+        }
+        if (paused && !help)
+        {
+            Tile(x - 122, 180, 244, 49, Navy);
+            Txt(x, 211, "已暂停    Esc  继续", 19, Snow, false, true);
+        }
+        if (help)
+        {
+            DrawRect(new(0, 0, W, H), new Color("07101b88"));
+            Tile(x - 363, H / 2 - 254, 726, 508, Navy, 16);
+            Txt(x - 318, H / 2 - 193, "飞行操作", 29, Mint);
+            string[] hints = ["Shift / Ctrl     增减油门      空格   轮刹","S / W    抬头与低头         A / D    左右滚转",
+                "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    选择场景               C   追尾 / 侧视 / 第一人称",
+                "Esc   暂停     T   慢放     R   重试     M   静音","P   回放最近 10 秒       ← →   逐帧       Enter   从此接管",
+                "F  自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞",
+                "F2 原生   F3 Chrono   F4 对比      O 报告      Tab 返回"];
+            for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 135 + i * 49, hints[i], 20, i == 7 ? Coral : Snow);
+        }
+    }
+}

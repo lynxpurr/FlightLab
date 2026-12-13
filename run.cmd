@@ -1,0 +1,64 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "TOOLS=%LOCALAPPDATA%\FlightLab\tools"
+set "DOTNET_ROOT=%TOOLS%\sdk-10.0.405"
+set "PATH=%DOTNET_ROOT%;%PATH%"
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "DOTNET_NOLOGO=1"
+set "DOTNET_GENERATE_ASPNET_CERTIFICATE=false"
+set "DOTNET_CLI_HOME=%TOOLS%"
+set "NUGET_PACKAGES=%TOOLS%\packages"
+set "MONO=Godot_v4.5.1-stable_mono_win64"
+set "ENGINE=%TOOLS%\engine\%MONO%"
+if not exist "%DOTNET_ROOT%\dotnet.exe" goto missing
+if not exist "%ENGINE%\%MONO%.exe" goto missing
+dotnet build FlightLab.csproj --verbosity quiet || goto failed
+if /i "%1"=="check" (
+    dotnet run --project tests/Checks.csproj || goto failed
+    exit /b 0
+)
+if /i "%1"=="trials" (
+    dotnet run --project tests/Checks.csproj -- trials %2 || goto failed
+    exit /b 0
+)
+if /i "%1"=="ai" (
+    start "" "%ENGINE%\%MONO%.exe" --path . -- --ai
+    exit /b 0
+)
+if /i "%1"=="chrono" (
+    start "" "%ENGINE%\%MONO%.exe" --path . -- --chrono --ai
+    exit /b 0
+)
+if /i "%1"=="compare" (
+    start "" "%ENGINE%\%MONO%.exe" --path . -- --compare --ai
+    exit /b 0
+)
+if /i "%1"=="capture-compare" (
+    "%ENGINE%\%MONO%_console.exe" --path . -- --capture --compare
+    exit /b
+)
+if /i "%1"=="capture" (
+    "%ENGINE%\%MONO%_console.exe" --path . -- --capture
+    exit /b
+)
+if /i "%1"=="build" exit /b 0
+if /i "%1"=="smoke" (
+    "%ENGINE%\%MONO%_console.exe" --headless --path . -- --smoke
+    exit /b
+)
+if /i "%1"=="smoke-compare" (
+    "%ENGINE%\%MONO%_console.exe" --headless --path . -- --smoke --compare
+    exit /b
+)
+if /i "%1"=="check-chrono" (
+    dotnet run --project tests/Checks.csproj -- integration || goto failed
+    exit /b 0
+)
+start "" "%ENGINE%\%MONO%.exe" --path .
+exit /b 0
+:missing
+echo Missing SDK or engine. See README.md for setup.
+:failed
+if "%1"=="" pause
+exit /b 1

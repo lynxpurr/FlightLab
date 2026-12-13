@@ -1,0 +1,33 @@
+# Godot, .NET and editor state
+.godot/
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.csproj.old
+*.sln
+*.slnx
+# Generated flight data and instrument atlas
+/captures/
+/reports/
+/chrono_scene/instruments.png
+# Python environments, credentials and personal files
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.log
+.DS_Store
+Thumbs.db
+# Keep local tools and model downloads outside the source distribution
+/.local/
+/tools-cache/
+/weights/
+/datasets/

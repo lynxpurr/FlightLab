@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 345" role="img" aria-labelledby="landingTitle">
+<title id="landingTitle">停稳状态下的速度对比。飞机停在固定跑道上时地速为零，停在平移甲板上时地速与甲板相同。</title>
+<defs>
+  <marker id="speed" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M0 1L13 7L0 13L3 7Z" fill="#ffbe69"/></marker>
+  <g id="parked">
+    <g stroke="#d0e3eb" stroke-width="3"><path d="M-16 4V24M46 3V24"/></g>
+    <g stroke="#92afc2" stroke-width="3" fill="#0d2336"><circle cx="-16" cy="24" r="8"/><circle cx="46" cy="24" r="6"/></g>
+    <path d="M-74 -4L-88 -39H-73L-40 -11H14Q28 -31 51 -11L81 -7L106 0L66 7L-4 12L-71 7Z" fill="#f3f8fb"/>
+    <path d="M19 -11Q31 -26 48 -11Z" fill="#4083a9"/>
+    <path d="M-20 0L-59 9H-15L24 -1Z M-65 0L-94 6H-56Z" fill="#86a4b7"/>
+  </g>
+</defs>
+<rect width="1000" height="345" fill="#0d2336" rx="14"/>
+<path d="M500 26V318" stroke="#446178" stroke-dasharray="4 6"/>
+<g font-family="Microsoft YaHei, sans-serif" font-size="19" fill="#dcecf4">
+  <g font-size="22" font-weight="bold"><text x="32" y="45">A　固定跑道</text><text x="532" y="45">B　匀速移动甲板</text></g>
+  <path d="M25 203H476V239H25Z" fill="#3e5568"/><path d="M25 203H476" stroke="#b5ccdb" stroke-width="5"/>
+  <path d="M31 222H474" stroke="#f1f6fa" stroke-dasharray="42 19" stroke-width="4"/>
+  <path d="M528 203H970L933 239H552Z" fill="#3e5568"/><path d="M528 203H970" stroke="#b5ccdb" stroke-width="5"/>
+  <path d="M524 239Q546 231 568 239T612 239T656 239T700 239T744 239T788 239T832 239T876 239T920 239T964 239" stroke="#56c8db" stroke-width="3" fill="none"/>
+  <use xlink:href="#parked" transform="translate(218 168)"/>
+  <use xlink:href="#parked" transform="translate(674 168)"/>
+  <g fill="#ffca83">
+    <text x="250" y="108" text-anchor="middle">飞机地速为零</text>
+    <text x="553" y="101">飞机地速</text><text x="554" y="227">甲板地速</text>
+    <path d="M667 94H917M667 220H917" stroke="#ffbe69" stroke-width="4" stroke-dasharray="10 5" marker-end="url(#speed)"/>
+  </g>
+  <g text-anchor="middle"><g fill="#55e5db" font-weight="bold" font-size="22"><text x="250" y="282">相对跑道速度 ≈ 0</text><text x="750" y="282">相对甲板速度 ≈ 0</text></g>
+  <text x="250" y="317">飞机和跑道都静止</text><text x="750" y="317">飞机与甲板同速、同向运动</text></g>
+</g>
+</svg>

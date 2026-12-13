@@ -1,0 +1,433 @@
+using Godot;
+using V = Godot.Vector3;
+using static System.MathF;
+
+namespace FlightLab;
+public partial class Field : Node3D
+{
+    readonly Node3D jet = new(), carrier = new();
+    Node3D gear = null!, hook = null!;
+    readonly Camera3D camera = new() { Fov = 52, Near = .13f, Far = 17000 };
+    readonly Instruments hud = new();
+    Dynamics physics = null!;
+    bool fault;
+    readonly AudioStreamPlayer engine = new();
+    bool muted;
+    Flight live = new(Lesson.Runway);
+    Trials? suite;
+    int intermission;
+    bool fast;
+    string report = "";
+    readonly List<Flight> history = new();
+    readonly List<Flight[]> clips = new();
+    int replay = -1, view, tick;
+    bool paused, slow, help, capturing;
+    Flight Current => replay < 0 ? live : history[replay];
+    static V Vec(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+    static bool Pressed(Key key) => Input.IsPhysicalKeyPressed(key) || Input.IsKeyPressed(key);
+    static float Pair(Key a, Key b) => (Pressed(a) ? 1 : 0) - (Pressed(b) ? 1 : 0);
+
+    public override void _Ready()
+    {
+        physics = new Dynamics(ProjectSettings.GlobalizePath("res://"));
+        hud.SwitchEngine = SwitchEngine;
+        AddChild(engine); AddChild(jet); AddChild(carrier); AddChild(camera); AddChild(hud);
+        var models = new Models();
+        models.World(this, carrier);
+        (gear, hook) = models.Plane(jet);
+        hud.Selected = Reset;
+        hud.Toggle = Toggle;
+        hud.RunTests = StartTrials;
+        hud.Review = Review;
+        capturing = OS.GetCmdlineUserArgs().Contains("--capture");
+        Reset(Lesson.Runway);
+        var args = OS.GetCmdlineUserArgs();
+        if (args.Contains("--chrono")) SwitchEngine(Solver.Chrono);
+        if (args.Contains("--compare")) SwitchEngine(Solver.Compare);
+        if (args.Contains("--ai") && !fault) Toggle();
+        if (!capturing && !OS.GetCmdlineUserArgs().Contains("--smoke")) StartSound();
+        if (fault && (capturing || args.Contains("--smoke"))) GetTree().Quit(1);
+        else if (capturing) Capture();
+        else if (OS.GetCmdlineUserArgs().Contains("--smoke")) Smoke();
+    }
+    public override void _ExitTree() => physics?.Dispose();
+    void BridgeError(Exception error)
+    {
+        GD.PushError(error.ToString());
+        physics.Dispose();
+        paused = fault = true;
+        suite = null; intermission = 0;
+        hud.SolverMessage = "Chrono 连接失败 · F3 重试 / F2 原生";
+    }
+    void SwitchEngine(Solver mode)
+    {
+        if (help || replay >= 0 || suite != null || (!fault && physics.Mode == mode)) return;
+        try
+        {
+            physics.Select(mode);
+            physics.Bind(live);
+            fault = false;
+            hud.SolverMessage = "";
+            if (history.Count > 0) history[^1] = live.Copy();
+            GetWindow().Title = $"FlightLab | {mode}";
+        }
+        catch (Exception ex) { BridgeError(ex); }
+    }
+    void StartSound()
+    {
+        // One seamless second of low rumble, turbine harmonics and filtered air noise.
+        const int rate = 24000;
+        var bytes = new byte[2 * rate];
+        var rng = new Random(311);
+        float noise = 0;
+        for (int i = 0; i < rate; i++)
+        {
+            float phase = Tau * i / rate;
+            noise = .91f * noise + .09f * (2 * rng.NextSingle() - 1);
+            float signal = .15f * Sin(64 * phase) + .045f * Sin(152 * phase) + .018f * Sin(789 * phase) + noise;
+            short pcm = (short)(Math.Clamp(signal, -1, 1) * 28000);
+            bytes[i * 2] = (byte)pcm; bytes[i * 2 + 1] = (byte)(pcm >> 8);
+        }
+        engine.Stream = new AudioStreamWav
+        {
+            Data = bytes,
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = rate,
+            LoopMode = AudioStreamWav.LoopModeEnum.Forward,
+            LoopEnd = rate
+        };
+        engine.VolumeDb = -40;
+        engine.Play();
+    }
+    void Reset(Lesson mode)
+    {
+        if (fault) return;
+        suite = null;
+        clips.Clear();
+        LoadFlight(new Flight(mode));
+    }
+    void NextTrial()
+    {
+        try { LoadFlight(suite!.Next(physics), true); }
+        catch (Exception ex) { BridgeError(ex); }
+    }
+    void LoadFlight(Flight fresh, bool bound = false)
+    {
+        live = fresh;
+        try { if (!bound) physics.Bind(live); }
+        catch (Exception ex) { BridgeError(ex); return; }
+        history.Clear(); history.Add(live.Copy()); replay = -1; tick = sample = 0;
+        paused = help = false; view = live.Mode == Lesson.Cobra ? 1 : 0;
+        fast = suite != null && live.Mode != Lesson.Cobra;
+        slow = live.Mode == Lesson.Cobra && suite == null;
+        intermission = 0;
+    }
+    void StartTrials()
+    {
+        if (help || capturing || fault) return;
+        if (suite is { Finished: false })
+        {
+            TakeControl(); return;
+        }
+        suite = new Trials();
+        clips.Clear();
+        report = "";
+        NextTrial();
+    }
+    void TakeControl()
+    {
+        clips.Clear();
+        suite = null; intermission = 0; fast = false; slow = false;
+        if (live.Auto.Active) live.Suspended = live.Auto;
+        live.Auto = default;
+    }
+    void Review(int index)
+    {
+        if (suite?.Finished != true || index < 0 || index >= clips.Count || capturing) return;
+        history.Clear();
+        history.AddRange(clips[index]);
+        replay = 0; tick = 0; paused = help = slow = false;
+        fast = history[0].Mode == Lesson.Runway;
+        view = history[0].Mode == Lesson.Cobra ? 1 : 0;
+    }
+    void Toggle()
+    {
+        if (help || replay >= 0 || capturing || fault) return;
+        if (live.End || suite?.Finished == true)
+        {
+            Reset(live.Mode);
+            live.Auto = Pilot.Engage(live);
+        }
+        else if (live.Auto.Phase != Leg.Off || suite != null) TakeControl();
+        else live.Auto = Pilot.Engage(live);
+    }
+    void CompleteTrial()
+    {
+        if (suite == null) return;
+        clips.Add(history.ToArray());
+        if (!suite.Finished) { intermission = 150; return; }
+        try
+        {
+            report = suite.Save(ProjectSettings.GlobalizePath("res://reports"));
+            GD.Print(report);
+        }
+        catch (Exception e)
+        {
+            GD.PushError(e.Message);
+            report = "";
+        }
+    }
+    public override void _Input(InputEvent ev)
+    {
+        if (capturing || ev is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (fault && key.PhysicalKeycode is not (Key.F2 or Key.F3 or Key.F4)) return;
+        switch (key.PhysicalKeycode)
+        {
+            case Key.F2: SwitchEngine(Solver.Native); break;
+            case Key.F3: SwitchEngine(Solver.Chrono); break;
+            case Key.F4: SwitchEngine(Solver.Compare); break;
+            case Key.Key1: Reset(Lesson.Runway); break;
+            case Key.Key2: Reset(Lesson.Approach); break;
+            case Key.Key3: Reset(Lesson.Deck); break;
+            case Key.Key4: Reset(Lesson.Cobra); break;
+            case Key.R: Reset(live.Mode); break;
+            case Key.C: view = (view + 1) % 3; break;
+            case Key.M: muted = !muted; break;
+            case Key.F: Toggle(); break;
+            case Key.F6: StartTrials(); break;
+            case Key.O: if (report != "") OS.ShellOpen(new Uri(report).AbsoluteUri); break;
+            case Key.G: if (!live.End && !live.Ground && replay < 0 && !paused && !help) { TakeControl(); live.Gear = !live.Gear; } break;
+            case Key.H: if (!live.End && !live.HookFault && !live.Captured && replay < 0 && !paused && !help) { TakeControl(); live.Hook = !live.Hook; } break;
+            case Key.Tab: help = !help; break;
+            case Key.Escape: if (help) help = false; else paused = !paused; break;
+            case Key.T: fast = false; slow = !slow; break;
+            case Key.V: slow = false; fast = !fast; break;
+            case Key.P:
+                replay = replay < 0 ? Math.Max(0, history.Count - 601) : -1;
+                if (replay < 0 && suite?.Finished == true) { view = 1; fast = slow = false; }
+                paused = false; help = false; break;
+            case Key.Left:
+            case Key.Right:
+                if (replay < 0) replay = history.Count - 1;
+                replay = Math.Clamp(replay + (key.PhysicalKeycode == Key.Left ? -1 : 1) * (key.ShiftPressed ? 60 : 1), 0, history.Count - 1);
+                paused = true; break;
+            case Key.Enter:
+                if (replay >= 0)
+                {
+                    live = Current.Copy();
+                    TakeControl();
+                    history.RemoveRange(replay + 1, history.Count - replay - 1);
+                    replay = -1; paused = false;
+                    try
+                    {
+                        physics.Select(live.Engine);
+                        physics.Bind(live, true);
+                    }
+                    catch (Exception ex) { BridgeError(ex); }
+                }
+                break;
+        }
+    }
+    public override void _PhysicsProcess(double delta)
+    {
+        if (capturing || paused || help || fault) return;
+        if (replay >= 0)
+        {
+            if (++tick % (slow ? 8 : 2) == 0) replay = Math.Min(history.Count - 1, replay + (fast ? 4 : 1));
+            if (replay == history.Count - 1) paused = true;
+            return;
+        }
+        if (intermission > 0)
+        {
+            if (--intermission == 0 && suite != null) NextTrial();
+            return;
+        }
+        if (live.End || suite?.Finished == true) return;
+        var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
+            Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
+        if (live.Auto.Phase != Leg.Off && controls != default) TakeControl();
+        if (live.Auto.Done) return;
+        // Skip whole ticks in slow motion to keep the integrator step fixed.
+        if (slow && ++tick % 4 != 0) return;
+        for (int i = 0; i < (fast ? 4 : 1); i++)
+        {
+            try { physics.Step(live, controls); }
+            catch (Exception ex)
+            {
+                live = history[^1].Copy();
+                BridgeError(ex); return;
+            }
+            if (++sample % 2 == 0 || live.End || live.Auto.Done)
+            {
+                history.Add(live.Copy());
+                if (history.Count > 18000) history.RemoveRange(0, 600);
+            }
+            if (suite?.Observe(live) == true) CompleteTrial();
+            if (live.End || live.Auto.Done) break;
+        }
+    }
+    int sample;
+    public override void _Process(double delta)
+    {
+        var f = Current;
+        if (engine.Stream != null)
+        {
+            engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done ? -80 : -27 + 10 * f.Power + Min(f.Speed / 18, 6);
+            engine.PitchScale = .78f + .65f * f.Power + Min(.35f, f.Speed * .002f);
+        }
+        jet.Position = Vec(f.Pos);
+        jet.Quaternion = new(f.Att.X, f.Att.Y, f.Att.Z, f.Att.W);
+        gear.Visible = f.Gear; hook.Visible = f.Hook;
+        for (int i = 0; i < 3; i++)
+            gear.GetChild<Node3D>(i).Position = V.Up * (f.Engine == Solver.Native ? 0 : Vec(f.Travel)[i]);
+        carrier.Position = Vec(f.Ship.Center);
+        carrier.Rotation = new(f.Ship.Pitch, 0, 0);
+        var dir = Vec(f.Nose); dir.Y = 0;
+        if ((f.Mode == Lesson.Cobra && f.Auto.Phase != Leg.Off) || dir.Length() < .01f) dir = V.Forward;
+        dir = dir.Normalized();
+        var up = V.Up;
+        var center = jet.Position;
+        jet.Visible = view != 2;
+        if (view == 1)
+        {
+            camera.Position = center + dir.Cross(up) * 30 + up * 1.3f;
+            camera.LookAt(center);
+        }
+        else if (view == 2)
+        {
+            camera.Position = center + Vec(f.Up) * 1.4f;
+            camera.LookAt(camera.Position + Vec(f.Nose), Vec(f.Up));
+        }
+        else
+        {
+            var climb = f.Mode == Lesson.Cobra ? 0 : Math.Clamp(f.Vel.Y / Max(1, f.Speed), -.24f, .45f);
+            camera.Position = center - dir * 25 + up * Max(1, 7 - climb * 23);
+            camera.LookAt(center + dir * 12 + up * (.7f + climb * 12));
+        }
+        hud.Display(f, camera, view, paused, slow, help, replay, history.Count, fast, suite, report != "");
+    }
+
+    async void Smoke()
+    {
+        void Send(Key k, bool down = true)
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = down });
+            Input.FlushBufferedEvents();
+        }
+        void Tap(Key k) { Send(k); Send(k, false); }
+        void Require(bool ok, string name)
+        {
+            if (!ok) throw new InvalidOperationException(name);
+            GD.Print("PASS ", name);
+        }
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (physics.Mode == Solver.Compare)
+            {
+                for (int i = 0; i < 120; i++) _PhysicsProcess(Flight.StepTime);
+                Require(live.Contacts == 3 && live.Travel.Y > .03f && live.Reference?.Pos.Y == Flight.Wheel, "Chrono suspension and native baseline");
+                Tap(Key.F2);
+                Require(live.Engine == Solver.Native && live.Reference == null, "switch to native");
+                Tap(Key.F3);
+                Require(live.Engine == Solver.Chrono && !fault, "switch to Chrono");
+                for (int i = 0; i < 120; i++) _PhysicsProcess(Flight.StepTime);
+                var previous = live.Pos;
+                Tap(Key.F4);
+                Require(live.Reference?.Pos == previous && live.Pos == previous, "shared state on live switch");
+                Tap(Key.R);
+            }
+            Send(Key.Shift);
+            for (int i = 0; i < 30; i++) _PhysicsProcess(Flight.StepTime);
+            Send(Key.Shift, false);
+            Require(live.Throttle > .08f, "throttle input");
+            Tap(Key.Key2);
+            Require(live.Mode == Lesson.Approach, "lesson selection");
+            Tap(Key.G); Require(!live.Gear, "gear switch"); Tap(Key.G);
+            Tap(Key.Escape); float t = live.Time;
+            _PhysicsProcess(Flight.StepTime);
+            Require(paused && live.Time == t, "pause");
+            Tap(Key.Escape);
+            for (int i = 0; i < 360; i++) _PhysicsProcess(Flight.StepTime);
+            Tap(Key.P); Require(replay == 0 && Current.Time < live.Time, "replay");
+            Tap(Key.Right); Tap(Key.Enter);
+            Require(replay < 0 && live.Time < .1f && history.Count == 2, "resume from frame");
+            Tap(Key.Key3); Tap(Key.H); Require(!live.Hook, "deck hook");
+            Tap(Key.Key4); Require(slow && view == 1, "slow side view");
+            Tap(Key.R); Require(live.Time == 0 && history.Count == 1, "reset");
+            Tap(Key.Key1); Tap(Key.F); Tap(Key.V);
+            for (int i = 0; i < 1200; i++) _PhysicsProcess(Flight.StepTime);
+            Require(fast && live.Auto.Phase == Leg.TurnOut && live.Takeoff, "automated turn at 4x");
+            Tap(Key.P); Tap(Key.Enter);
+            Require(!live.Auto.Active && !fast && live.Time < 31, "manual takeover from AI replay");
+            if (physics.Mode == Solver.Compare)
+            {
+                var pos = live.Pos;
+                _PhysicsProcess(Flight.StepTime);
+                Require(!fault && (live.Pos - pos).Length() is > .4f and < 1 && live.Reference?.Input == live.Input, "restore worker after replay");
+            }
+            Tap(Key.Key2); Tap(Key.F);
+            Send(Key.A); _PhysicsProcess(Flight.StepTime); Send(Key.A, false);
+            Require(!live.Auto.Active && live.RollRate < 0, "pilot override");
+            Tap(Key.F6); Tap(Key.Escape); _PhysicsProcess(Flight.StepTime);
+            Require(suite != null && live.Time == 0, "pause test plan");
+            if (physics.Mode == Solver.Compare)
+            {
+                Tap(Key.F2);
+                Require(physics.Mode == Solver.Compare, "trial mode lock");
+            }
+            Tap(Key.Escape); Tap(Key.F6);
+            Require(suite == null && !live.Auto.Active, "cancel test plan");
+            Tap(Key.F6);
+            for (int i = 0; i < 12000 && suite?.Finished == false; i++) _PhysicsProcess(Flight.StepTime);
+            Require(suite?.Passed == Trial.Plan.Length && System.IO.File.Exists(report), "trial series with report");
+            Review(0);
+            Require(replay == 0 && history[^1].Landed && history[^1].Time > 170 && clips.Count == 5, "full circuit replay");
+            Tap(Key.P); Review(3);
+            Require(Current.HookFault && history[^1].GoAround, "inspect fault case");
+            Tap(Key.Enter);
+            Require(!live.Auto.Active && suite == null && live.HookFault && !fast, "branch from test clip");
+            GetTree().Quit();
+        }
+        catch (Exception ex) { GD.PushError(ex.Message); GetTree().Quit(1); }
+    }
+    async void Capture()
+    {
+        try { await CaptureScenes(); }
+        catch (Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }
+    }
+    async System.Threading.Tasks.Task CaptureScenes()
+    {
+        string folder = ProjectSettings.GlobalizePath("res://captures");
+        System.IO.Directory.CreateDirectory(folder);
+        async System.Threading.Tasks.Task Save(string name)
+        {
+            for (int i = 0; i < 6; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            using var image = GetViewport().GetTexture().GetImage();
+            if (physics.Mode == Solver.Native) name = name.Replace("Native-", "");
+            if (image.SavePng($"{folder}/{name}.png") != Error.Ok) throw new System.IO.IOException(name);
+        }
+        foreach (var lesson in Enum.GetValues<Lesson>())
+        {
+            Reset(lesson);
+            int count = lesson switch { Lesson.Cobra => 355, Lesson.Deck => 1720, Lesson.Approach => 1240, _ => 0 };
+            for (int i = 0; i < count; i++) physics.Step(live, default);
+            await Save($"{physics.Mode}-{lesson}");
+        }
+        suite = new Trials();
+        while (!suite.Finished)
+        {
+            LoadFlight(suite.Next(physics), true);
+            int step = 0;
+            do
+            {
+                physics.Step(live, default);
+                if (++step == 4200 && live.Mode == Lesson.Runway) await Save($"{physics.Mode}-AI-Circuit");
+                if (step == 1680 && live.Mode == Lesson.Deck && !live.HookFault) await Save($"{physics.Mode}-AI-Deck");
+            } while (!suite.Observe(live));
+        }
+        CompleteTrial();
+        await Save($"{physics.Mode}-AI-Results");
+        GetTree().Quit();
+    }
+}

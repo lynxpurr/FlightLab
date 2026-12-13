@@ -1,0 +1,238 @@
+using Godot;
+using V = Godot.Vector3;
+using static System.MathF;
+
+namespace FlightLab;
+
+internal class Models
+{
+    readonly Dictionary<string, StandardMaterial3D> materials = new();
+    StandardMaterial3D Paint(string color)
+    {
+        if (!materials.TryGetValue(color, out var paint))
+        {
+            paint = new StandardMaterial3D { AlbedoColor = new Color(color), CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+            materials.Add(color, paint);
+        }
+        return paint;
+    }
+    MeshInstance3D Add(Node3D root, Mesh mesh, V pos, string color)
+    {
+        var obj = new MeshInstance3D { Mesh = mesh, Position = pos, MaterialOverride = Paint(color) };
+        root.AddChild(obj);
+        return obj;
+    }
+    public Node3D Box(Node3D parent, V pos, V size, string color) =>
+        Add(parent, new BoxMesh { Size = size }, pos, color);
+    Node3D Round(Node3D parent, V pos, float top, float bottom, float height, string color, int sides = 12) =>
+        Add(parent, new CylinderMesh { TopRadius = top, BottomRadius = bottom, Height = height, RadialSegments = sides }, pos, color);
+
+    // Closed tapered slab, used for the swept wings, elevators and fins.
+    void Panel(Node3D parent, string color, V thickness, params V[] edge)
+    {
+        var m = new SurfaceTool();
+        m.Begin(Mesh.PrimitiveType.Triangles);
+        void Face(V a, V b, V c)
+        {
+            var n = (b - a).Cross(c - a).Normalized();
+            if (n.Y < 0) n = -n;
+            m.SetNormal(n); m.AddVertex(a); m.AddVertex(b); m.AddVertex(c);
+        }
+        var t = thickness * .5f;
+        for (int i = 1; i < edge.Length - 1; i++)
+        {
+            Face(edge[0] + t, edge[i] + t, edge[i + 1] + t);
+            Face(edge[0] - t, edge[i + 1] - t, edge[i] - t);
+        }
+        for (int i = 0; i < edge.Length; i++)
+        {
+            var a = edge[i]; var b = edge[(i + 1) % edge.Length];
+            Face(a + t, b + t, b - t); Face(a + t, b - t, a - t);
+        }
+        Add(parent, m.Commit(), V.Zero, color);
+    }
+
+    public (Node3D gear, Node3D hook) Plane(Node3D jet)
+    {
+        const string white = "e5edf1", trim = "f56126", blue = "16476a", dark = "1d3143";
+        Node3D Body(float z, float start, float end, float len, string c)
+        {
+            var part = Round(jet, new(0, 0, z), start, end, len, c, 16);
+            part.RotationDegrees = new(-90, 0, 0);
+            return part;
+        }
+        Body(-6.6f, .06f, .84f, 3.2f, blue);
+        Body(-3.4f, .84f, 1.07f, 3.2f, white);
+        Body(.7f, 1.07f, 1.05f, 5, white);
+        Body(4.45f, 1.05f, .64f, 2.5f, "a8bcc9");
+        Body(5.94f, .67f, .6f, .48f, dark);
+        Body(6.22f, .49f, .46f, .13f, trim);
+        Body(6.31f, .39f, .37f, .08f, "542e2b");
+        var glass = Add(jet, new SphereMesh(), new(0, .76f, -2.8f), "153d55");
+        glass.Scale = new(1.47f, .79f, 4.45f);
+        var gear = new Node3D(); jet.AddChild(gear);
+        foreach (int s in new[] { -1, 1 })
+        {
+            V Wing(float x, float z) => new(x * s, 0, z);
+            Panel(jet, white, V.Up * .18f, Wing(.76f, -3.7f), Wing(6.65f, 1.67f), Wing(6.65f, 2.59f), Wing(.76f, 2.14f));
+            Panel(jet, blue, V.Up * .19f, Wing(4.7f, -.2f), Wing(6.7f, 1.65f), Wing(6.7f, 2.62f), Wing(4.7f, 2.48f));
+            Panel(jet, trim, V.Up * .2f, Wing(5.45f, .47f), Wing(6.05f, 1.04f), Wing(6.05f, 2.6f), Wing(5.45f, 2.55f));
+            Panel(jet, "b3cbd6", V.Up * .2f, Wing(1.3f, 1.52f), Wing(4.5f, 1.86f), Wing(4.5f, 2.38f), Wing(1.3f, 2.11f));
+            Panel(jet, blue, V.Up * .16f, Wing(.6f, 2.73f), Wing(3.45f, 5), Wing(3.35f, 5.72f), Wing(.58f, 5.18f));
+            Panel(jet, trim, V.Up * .18f, Wing(2.79f, 4.44f), Wing(3.15f, 4.73f), Wing(3.1f, 5.67f), Wing(2.73f, 5.6f));
+            V Fin(float h, float z) => new(s * (.83f + .24f * h), h, z);
+            Panel(jet, blue, V.Right * .16f, Fin(.12f, 1.65f), Fin(2.7f, 4.1f), Fin(2.7f, 5.22f), Fin(.12f, 4.85f));
+            Panel(jet, trim, V.Right * .18f, Fin(2.29f, 3.68f), Fin(2.71f, 4.1f), Fin(2.71f, 5.23f), Fin(2.29f, 5.16f));
+            Box(jet, new(s * 1.01f, -.22f, .1f), new(.66f, .79f, 5.1f), "a0bccb");
+            Box(jet, new(s * 1.02f, -.21f, -2.47f), new(.52f, .59f, .06f), dark);
+            Box(jet, new(s * 1.18f, .206f, .15f), new(.16f, .03f, 4.8f), trim);
+        }
+        const float hub = Flight.WheelRadius - Flight.Wheel;
+        foreach (var loc in new V[] { new(-Flight.MainX, hub, Flight.MainZ), new(Flight.MainX, hub, Flight.MainZ), new(0, hub, Flight.NoseZ) })
+        {
+            var strut = new Node3D();
+            gear.AddChild(strut);
+            Round(strut, loc + V.Up * .55f, .082f, .087f, 1.12f, "a7b6bc");
+            Round(strut, loc, Flight.WheelRadius, Flight.WheelRadius, .27f, "202935").RotationDegrees = new(0, 0, 90);
+        }
+        var hook = Box(jet, new(0, -1, 4.5f), new(.085f, .085f, 1.68f), dark);
+        hook.RotationDegrees = new(41, 0, 0);
+        return (gear, hook);
+    }
+
+    public void World(Node3D world, Node3D ship)
+    {
+        var sky = new Sky
+        {
+            SkyMaterial = new ProceduralSkyMaterial
+            {
+                SkyTopColor = new("164e9a"),
+                SkyCurve = .25f,
+                SkyHorizonColor = new("f9ede1"),
+                GroundHorizonColor = new("cfe5ec"),
+                GroundBottomColor = new("56778c")
+            }
+        };
+        world.AddChild(new WorldEnvironment
+        {
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Sky,
+                Sky = sky,
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new("d3e6ff"),
+                AmbientLightEnergy = .34f,
+                FogEnabled = true,
+                FogLightColor = new("c5dfed"),
+                FogSkyAffect = .05f,
+                FogDensity = .00016f
+            }
+        });
+        world.AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new(-38, -38, 0),
+            LightEnergy = .59f,
+            LightColor = new("ffedcf"),
+            ShadowEnabled = true,
+            DirectionalShadowMaxDistance = 180
+        });
+        var water = (MeshInstance3D)Box(world, new(0, -2, 0), new(80000, 1, 80000), "135c7f");
+        water.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            varying vec2 sea;
+            void vertex(){ sea=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz; }
+            void fragment(){
+                float wave=sin(sea.y*.62+sin(sea.x*.12)*2.0)
+                        +.7*sin(sea.y*1.37+sea.x*.34)
+                        +.6*sin(sea.y*2.45-sea.x*.15);
+                float near_water=1.0-smoothstep(100.0,950.0,length(VERTEX));
+                ALBEDO=vec3(.034,.295,.438)+vec3(.04,.135,.15)*near_water*
+                    (wave*.45+smoothstep(1.65,2.25,wave));
+                ROUGHNESS=.87;
+            }
+            """ } };
+        Box(world, new(-19510, -.6f, 0), new(40000, 1.2f, 60000), "70905a");
+        Box(world, new(479, .01f, 0), new(22, .1f, 6000), "e2c988");
+        Box(world, new(0, .015f, -200), new(68, .04f, 2700), "909697");
+        Box(world, new(0, .046f, Flight.StripZ), new(Flight.StripWidth, .035f, Flight.StripLength), "454e5a");
+        Box(world, new(-140, .06f, -200), new(64, .04f, 2530), "70797b");
+        for (int i = 0; i < 9; i++)
+            Box(world, new(-101, .04f, 960 - i * 279), new(142, .04f, 34), "70797b");
+        for (int z = -1500; z < 1140; z += 45)
+            Box(world, new(0, .076f, z), new(1, .02f, 21), "fff9da");
+        foreach (int s in new[] { 1, -1 })
+        {
+            Box(world, new(s * 28, .075f, -200), new(.46f, .02f, 2700), "fffdf0");
+            for (int j = 0; j < 6; j++)
+                Box(world, new(s * (4 + j * 3.9f), .079f, 1103), new(2, .02f, 51), "fffef9");
+            for (int j = 0; j < 60; j++)
+            {
+                var z = 1135 - j * 45;
+                Box(world, new(s * 31, .36f, z), new(.48f, .7f, .48f), j < 4 ? "ff7335" : "f8fcc2");
+            }
+            for (int j = 0; j < 4; j++)
+                Box(world, new(s * 12, .08f, 800 - j * 140), new(j == 0 ? 6 : 2, .02f, 38), "ffffff");
+        }
+        for (int i = 0; i < 12; i++)
+        {
+            int z = 900 - i * 169;
+            Box(world, new(-217, 10, z), new(66, 20, 95), "ccd0c6");
+            Box(world, new(-217, 21, z), new(70, 3, 97), i % 3 == 0 ? "ce6146" : "58758a");
+            Box(world, new(-183, 8, z), new(3, 16, 78), "536572");
+        }
+        Round(world, new(-115, 22, 530), 5, 8, 44, "d7e1dd");
+        Round(world, new(-115, 44, 530), 14, 8, 7, "26485c");
+        Round(world, new(-115, 48, 530), 15, 15, 2, "fb7529");
+        Round(world, new(-115, 55, 530), .4f, .4f, 15, "ffffff");
+        var rng = new Random(214);
+        for (int i = 0; i < 25; i++)
+        {
+            float cx = rng.Next(-5200, 5200), cz = rng.Next(-8000, -2700), cy = rng.Next(600, 1400);
+            for (int j = 0; j < 4; j++)
+            {
+                var puff = Add(world, new SphereMesh { RadialSegments = 9, Rings = 5 },
+                    new(cx + j * 215, cy, cz + rng.Next(-80, 80)), "f9f9f8");
+                puff.Scale = new(790, rng.Next(80, 220), 420);
+                puff.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            }
+        }
+        for (int i = 0; i < 105; i++)
+        {
+            float x = rng.Next(-4800, -1450), z = rng.Next(-6600, 3800), h = rng.Next(150, 850);
+            Round(world, new(x, -40, z), 5, rng.Next(1050, 2550), h * 2, i % 2 == 0 ? "537e77" : "406772", 7);
+        }
+        for (int i = 0; i < 360; i++)
+        {
+            float x = rng.Next(-860, 430), z = rng.Next(-2500, 2200);
+            if (x is > -275 and < 80) continue;
+            Round(world, new(x, 4, z), .05f, rng.Next(2, 6), rng.Next(9, 21), i % 2 > 0 ? "306755" : "43784e", 6);
+        }
+        for (int i = 0; i < 230; i++)
+            Box(world, new(rng.Next(510, 4400), -1.47f, rng.Next(-4300, 2300)), new(rng.Next(6, 60), .16f, 2), "43859c");
+        Box(ship, new(0, -10, 0), new(38, 17, 282), "384d59");
+        Box(ship, new(0, -15, 0), new(38.4f, 1.25f, 282.3f), "9c4838");
+        Box(ship, new(0, -4, 141), new(24, 3.3f, .5f), "233445");
+        for (int i = -8; i <= 8; i++)
+            Box(ship, new(i * 2, -.85f, 148), new(1.2f, .45f, .2f), "ffbe5c");
+        Box(ship, new(0, -.8f, 0), new(Flight.DeckWidth, 1.6f, Flight.DeckLength), "566274");
+        for (int k = -1; k <= 1; k += 2)
+        {
+            Box(ship, new(k * 15, .04f, 0), new(.55f, .09f, 295), "fff1d5");
+            Box(ship, new(k * 18, .04f, 0), new(.47f, .09f, 295), "ed8f37");
+        }
+        for (int i = -13; i < 14; i++)
+            Box(ship, new(0, .04f, i * 11), new(.6f, .1f, 7), "ffe08a");
+        for (int i = 0; i < 4; i++)
+            Box(ship, new(0, .14f, 38 + i * 20), new(30, .13f, .41f), "141e29");
+        Box(ship, new(24, -3, 0), new(15, 5, 76), "44566b");
+        Box(ship, new(25, 7, 0), new(11, 17, 34), "92a3aa");
+        Box(ship, new(25, 17, 0), new(14, 4, 37), "223e51");
+        Box(ship, new(25, 19.5f, 0), new(15, 1, 38), "b5bdc3");
+        for (int i = -2; i <= 2; i++)
+            Box(ship, new(25 + i * 2.5f, 17, 18.55f), new(.3f, 4, .2f), "aabaad");
+        for (int i = 0; i < 6; i++)
+            Box(ship, new(25, 3 + i * 1.7f, 17.1f), new(7, .6f, .3f), "566376");
+        Box(ship, new(25, 28, -2), new(13, 1.1f, 2), "607585");
+        Round(ship, new(25, 26, 0), .6f, 2, 16, "c1c9cf");
+    }
+}

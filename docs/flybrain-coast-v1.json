@@ -1,0 +1,54 @@
+{
+  "spec": "FLY-002",
+  "suite": "coast-v1",
+  "status": "proposal",
+  "protocol": 2,
+  "physics_hz": 120,
+  "control_hz": 20,
+  "max_ticks": 5280,
+  "initial": "Flight.Level",
+  "frame": ["x_right_m", "height_m", "s_forward_m"],
+  "player_radius_m": 9,
+  "required_clearance_m": 15,
+  "height_range_m": [520, 680],
+  "airspeed_range_mps": [75, 125],
+  "max_abs_x_m": 360,
+  "gate_radius_m": 38,
+  "finish_s_m": 3400,
+  "finish_window_ticks": 360,
+  "max_final_abs_error": {"height_m": 10, "airspeed_mps": 5, "bank_deg": 5, "heading_deg": 5},
+  "variants": [
+    {"seed": 52001, "mirror": 1, "motion_shift_ticks": 0},
+    {"seed": 52002, "mirror": -1, "motion_shift_ticks": 0},
+    {"seed": 52003, "mirror": 1, "motion_shift_ticks": 120},
+    {"seed": 52004, "mirror": -1, "motion_shift_ticks": 120}
+  ],
+  "gates": {
+    "A": [0, 600, 600],
+    "B": [0, 600, 1700],
+    "L": [-100, 600, 1700],
+    "R": [100, 600, 1700],
+    "C": [0, 600, 2800]
+  },
+  "objects": {
+    "beacon_A": {"kind": "landmark", "at": [0, 0, 600], "gate": "A"},
+    "beacon_C": {"kind": "landmark", "at": [0, 0, 2800], "gate": "C"},
+    "arch": {"kind": "solid_sphere", "at": [0, 600, 1700], "radius_m": 32},
+    "commuter": {"kind": "traffic", "radius_m": 12, "keyframes": [
+      [0, -980, 600, 1800], [2160, 100, 600, 1800], [5400, 1720, 600, 1800]
+    ]},
+    "balloon": {"kind": "drifter", "radius_m": 18, "keyframes": [
+      [0, -168, 600, 1700], [2040, -100, 600, 1700], [5400, 12, 600, 1700]
+    ]}
+  },
+  "cases": [
+    {"id": "S1", "stages": [["A"], ["B"], ["C"]], "objects": ["beacon_A", "beacon_C"]},
+    {"id": "S2", "stages": [["A"], ["L", "R"], ["C"]], "objects": ["beacon_A", "arch", "beacon_C"]},
+    {"id": "S3", "stages": [["A"], ["L", "R"], ["C"]], "objects": ["beacon_A", "commuter", "beacon_C"]},
+    {"id": "S4", "stages": [["A"], ["L", "R"], ["C"]], "objects": ["beacon_A", "balloon", "beacon_C"]},
+    {"id": "S5", "stages": [["A"], ["L", "R"], ["C"]], "objects": ["beacon_A", "arch", "commuter", "beacon_C"]}
+  ],
+  "min_pass_total": 17,
+  "min_pass_per_case": 3,
+  "max_contact_episodes": 0
+}

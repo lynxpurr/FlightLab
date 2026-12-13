@@ -1,0 +1,174 @@
+using FlightLab;
+using System.Numerics;
+using static System.MathF;
+
+if (args.Contains("trials"))
+{
+    using var physics = new Dynamics(Directory.GetCurrentDirectory());
+    physics.Select(args.Contains("compare") ? Solver.Compare : args.Contains("chrono") ? Solver.Chrono : Solver.Native);
+    var run = new Trials();
+    run.Run(physics);
+    foreach (var r in run.Results) Console.WriteLine($"{r.Name}　{r.Problem ?? "通过"}　{r.Metric}");
+    Console.WriteLine(run.Save(Path.GetFullPath("reports")));
+    Environment.ExitCode = run.Passed == Trial.Plan.Length ? 0 : 1;
+    return;
+}
+
+int passed = 0;
+void Check(string name, bool outcome, Flight f)
+{
+    if (!outcome) throw new Exception($"{name}: t={f.Time:F2} pos={f.Pos}, vel={f.Vel}, sink={f.Sink}, error={f.Failure}");
+    Console.WriteLine($"PASS {name}  t={f.Time:F1}s  v={f.Speed:F2}  y={f.Pos.Y:F2}");
+    passed++;
+}
+void Sim(Flight f, float seconds, Func<Flight, Controls>? pilot = null, int hz = 120)
+{
+    for (int i = 0; i < (int)(seconds * hz) && !f.End; i++) f.Advance(pilot?.Invoke(f) ?? default, 1f / hz);
+}
+Controls Land(Flight a) => new(0, 0, 0, a.Ground ? -1 : 0, a.Ground);
+Controls Takeoff(Flight a)
+{
+    if (a.Clearance > 10) a.Gear = false;
+    return new(a.Speed >= 60 && a.Clearance < 50 ? 1 : 0, 0, 0, 1, false);
+}
+
+var trim = Flight.Level();
+Sim(trim, 30);
+Check("steady trim", Abs(trim.Pos.Y - 600) < 5 && Abs(trim.Speed - 100) < 2, trim);
+foreach (int sign in new[] { -1, 1 })
+{
+    var pitch = Flight.Level(); Sim(pitch, .6f, _ => new(sign, 0, 0, 0, false));
+    Check($"pitch {sign}", pitch.Pitch * sign > .03f, pitch);
+    var roll = Flight.Level(); Sim(roll, .6f, _ => new(0, sign, 0, 0, false));
+    Check($"bank {sign}", roll.Bank * sign > .2f, roll);
+    var yaw = Flight.Level(); Sim(yaw, .6f, _ => new(0, 0, sign, 0, false));
+    Check($"yaw {sign}", yaw.Nose.X * sign > .03f, yaw);
+}
+var launch = new Flight(Lesson.Runway);
+Sim(launch, 16, Takeoff);
+Check("takeoff", launch.Takeoff && !launch.Ground && launch.Failure == "", launch);
+var cancel = new Flight(Lesson.Runway);
+Sim(cancel, 4, Takeoff);
+Sim(cancel, 9, Land);
+Check("abort", cancel.Ground && !cancel.Takeoff && !cancel.Landed && cancel.Speed < .5f, cancel);
+var broken = new Flight(Lesson.Approach) { Gear = false };
+Sim(broken, 30, Land);
+Check("gear up", broken.Failure.Contains("起落架") && !broken.Landed, broken);
+var miss = new Flight(Lesson.Deck) { Hook = false };
+Sim(miss, 23);
+Check("missed cable", !miss.Captured && !miss.Landed && miss.Missed, miss);
+var climb = new Flight(Lesson.Deck) { Hook = false };
+Sim(climb, 17);
+Sim(climb, 10, _ => new(1, 0, 0, 1, false));
+Check("go around", climb.GoAround && !climb.Landed && climb.Failure == "", climb);
+var test = new Flight(Lesson.Approach);
+Sim(test, 12);
+var branch = test.Copy();
+Sim(test, 20, Land); Sim(branch, 20, Land);
+Check("checkpoint repeat", test.Landed && test.Pos == branch.Pos && test.Att == branch.Att && test.Score == branch.Score, test);
+foreach (int hz in new[] { 60, 120, 240 })
+{
+    var land = new Flight(Lesson.Approach);
+    Sim(land, 35, Land, hz);
+    Check($"landing {hz}", land.Landed && land.Score > 75 && Abs(land.Pos.Z - 590) < 10, land);
+    var deck = new Flight(Lesson.Deck);
+    Sim(deck, 30, Land, hz);
+    Check($"deck {hz}", deck.Captured && deck.Landed && deck.RelativeSpeed < .6f && deck.Speed > 11, deck);
+    var demo = new Flight(Lesson.Cobra);
+    Sim(demo, 3.2f, null, hz);
+    Check($"cobra entry {hz}", demo.Peak / Flight.Rad is > 90 and < 120 && demo.Speed < 90, demo);
+    Sim(demo, 5, null, hz);
+    Check($"cobra exit {hz}", Abs(demo.Vel.Y) < 1 && Abs(demo.Pos.X) < .01f && Abs(demo.Alpha) < .19f, demo);
+}
+var surface = Surface.Deck(0);
+var point = surface.Center + new Vector3(0, 0, -100);
+Check("pitching deck point velocity", Abs(surface.At(point).Y - 1.07f) < .001f, trim);
+
+var trials = new Trials();
+trials.Run();
+foreach (var item in trials.Results)
+{
+    Console.WriteLine($"{item.Name} {item.Problem} {item.Metric}");
+    Check(item.Name, item.Problem == null, item.Samples[^1]);
+}
+foreach (int hz in new[] { 60, 240 })
+{
+    foreach (var plan in Trial.Plan)
+    {
+        var f = plan.Start();
+        for (int i = 0; i < hz * 270 && !f.Auto.Done && !f.End; i++) f.Advance(default, 1f / hz);
+        Check($"AI {hz} Hz {plan.Name}", plan.Reject(f) == null, f);
+    }
+}
+var circuit = Trial.Plan[0].Start();
+Sim(circuit, 43);
+var resumed = circuit.Copy();
+Sim(circuit, 145); Sim(resumed, 145);
+Check("AI snapshot", circuit.Landed && resumed.Landed && circuit.Pos == resumed.Pos && resumed.Auto.TurnedIn, circuit);
+var offset = new Trial("left crosswind", Lesson.Approach, -36, -5);
+var corrective = offset.Start();
+Sim(corrective, 35);
+Check("opposite crosswind", offset.Reject(corrective) == null && Abs(corrective.Pos.X) < 3, corrective);
+var unstable = new Trial("unstable", Lesson.Approach, ExpectClimb: true);
+var escape = unstable.Start(); escape.Pos = new(58, 18, 1130);
+for (int i = 0; i < 3000 && !escape.Auto.Done; i++) escape.Advance(default);
+Check("reject unstable approach", unstable.Reject(escape) == null, escape);
+Check("no false pass", Trial.Plan[2].Reject(escape) != null, escape);
+if (args.Contains("integration"))
+{
+    using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
+    dynamics.Select(Solver.Chrono);
+    Flight StartRoll()
+    {
+        var f = Trial.Plan[0].Start();
+        dynamics.Bind(f);
+        for (int i = 0; i < 12; i++) dynamics.Step(f, default);
+        return f;
+    }
+    var cleanRoll = StartRoll();
+    var settling = new Flight(Lesson.Runway);
+    dynamics.Bind(settling);
+    for (int i = 0; i < 240; i++) dynamics.Step(settling, default);
+    Check("Chrono loads balance gravity", settling.Contacts == 3 && Abs(settling.Travel.Y - 9.81f / 180) < .002f && settling.Speed < .01f, settling);
+    var belly = new Flight(Lesson.Approach) { Gear = false };
+    dynamics.Bind(belly);
+    for (int i = 0; i < 3600 && !belly.End; i++) dynamics.Step(belly, default);
+    Check("Chrono gear retracted", belly.Failure.Contains("起落架") && !belly.Landed, belly);
+    var deck = Trial.Plan[2].Start();
+    dynamics.Bind(deck);
+    for (int i = 0; i < 1200; i++) dynamics.Step(deck, default);
+    var fork = deck.Copy();
+    for (int i = 0; i < 1500 && !deck.End; i++) dynamics.Step(deck, default);
+    dynamics.Bind(fork, true);
+    for (int i = 0; i < 1500 && !fork.End; i++) dynamics.Step(fork, default);
+    Check("Chrono deck checkpoint", fork.Captured && fork.Landed && deck.Landed && fork.Score == deck.Score && (fork.Pos - deck.Pos).Length() < .1f, fork);
+    var repeatedRoll = StartRoll();
+    Check("isolate solver state between lessons", cleanRoll.Pos == repeatedRoll.Pos &&
+        cleanRoll.Travel == repeatedRoll.Travel && cleanRoll.Vel == repeatedRoll.Vel, repeatedRoll);
+    dynamics.Select(Solver.Compare);
+    foreach (var plan in Trial.Plan)
+    {
+        var f = plan.Start();
+        dynamics.Bind(f);
+        var initial = f.Copy();
+        while (!f.Auto.Done && !f.End)
+        {
+            bool frozen = f.Reference!.End;
+            dynamics.Step(f, default);
+            if (!frozen && (f.Reference.Input != f.Input || f.Reference.Gear != f.Gear || f.Reference.Hook != f.Hook ||
+                f.Reference.Time != f.Time)) throw new Exception("Comparison input or time mismatch");
+        }
+        Check($"Compare {plan.Name}", plan.Reject(f) == null && initial.Reference!.Time == 0 && (f.Reference!.Pos - f.Pos).Length() > .001f, f);
+    }
+    var cross = Trial.Plan[1].Start();
+    dynamics.Bind(cross);
+    var independent = Trial.Plan[1].Start();
+    independent.Auto = default;
+    for (int i = 0; i < 1000; i++)
+    {
+        dynamics.Step(cross, default);
+        independent.Advance(cross.Input);
+    }
+    Check("native shadow follows actual commands", independent.Pos == cross.Reference!.Pos && independent.Att == cross.Reference.Att, cross);
+}
+Console.WriteLine($"{passed} checks passed.");

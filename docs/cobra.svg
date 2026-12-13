@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 360" role="img" aria-labelledby="cobraTitle">
+<title id="cobraTitle">眼镜蛇机动侧视图。白线表示机头朝向，青箭头表示空速，虚线为无风时质心的航迹。</title>
+<defs>
+  <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#264258" stroke-width="1"/></pattern>
+  <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M0 1L13 7L0 13L3 7Z" fill="#51e2da"/></marker>
+  <g id="jet">
+    <path d="M-68 0H94" stroke="white" stroke-width="1.7"/>
+    <path d="M-52 -3L-59 -26L-49 -26L-27 -8L9 -8Q19 -20 34 -9L56 -5L72 0L47 4L8 6L-14 9L-50 5Z" fill="#e9f3f7" stroke="#112b3e" stroke-width="1.8"/>
+    <path d="M13 -8Q22 -16 32 -8Z" fill="#246484"/>
+    <path d="M-15 0L-37 6H-7L16 -1Z M-43 0L-63 4L-40 4Z" fill="#7c99ac"/>
+    <circle r="4" fill="#ffbb66" stroke="#102438" stroke-width="1.5"/>
+  </g>
+</defs>
+<rect width="1000" height="360" fill="#0d2336" rx="14"/>
+<rect x="20" y="64" width="960" height="200" fill="url(#grid)"/>
+<g font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#daedf8">
+  <text x="32" y="39" font-weight="bold">01　无风侧视示意</text>
+  <path d="M400 32H446" stroke="white" stroke-width="2"/><text x="456" y="39">机头方向</text>
+  <path d="M590 32H637" stroke="#51e2da" stroke-width="4" marker-end="url(#arrow)"/><text x="651" y="39">空速</text>
+  <path d="M745 32H793" stroke="#ffbb66" stroke-dasharray="6 4" stroke-width="2"/><text x="802" y="39">质心航迹</text>
+  <path d="M24 199C185 199 225 196 332 181S472 147 575 150S725 194 823 199L972 199" fill="none" stroke="#ffbb66" stroke-dasharray="7 6" stroke-width="2.5"/>
+  <use xlink:href="#jet" transform="translate(100 199) rotate(-5)"/>
+  <use xlink:href="#jet" transform="translate(332 181) rotate(-53)"/>
+  <use xlink:href="#jet" transform="translate(575 150) rotate(-102)"/>
+  <use xlink:href="#jet" transform="translate(823 199) rotate(-6)"/>
+  <path d="M106 199H254M338 180L460 163M581 150L636 152M829 199H927" fill="none" stroke="#51e2da" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M565 104A47 47 0 0 1 622 152" fill="none" stroke="#ffbb66" stroke-width="2"/>
+  <text x="621" y="108" fill="#ffcb80">大迎角</text>
+  <g text-anchor="middle">
+    <g font-weight="bold" fill="white" font-size="21"><text x="130" y="294">稳定进入</text><text x="366" y="294">快速抬头</text><text x="600" y="294">短暂大迎角</text><text x="857" y="294">恢复平飞</text></g>
+    <g fill="#b2cddd"><text x="130" y="328">方向接近</text><text x="366" y="328">航迹变化较慢</text><text x="600" y="328">空速明显下降</text><text x="857" y="328">方向重新接近</text></g>
+  </g>
+</g>
+</svg>
