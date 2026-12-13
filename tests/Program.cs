@@ -2,6 +2,23 @@ using FlightLab;
 using System.Numerics;
 using static System.MathF;
 
+if (args.FirstOrDefault() == "coast-replay")
+{
+    try
+    {
+        if (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]))
+            throw new ArgumentException("Expected coast-replay <batch-directory>");
+        Console.WriteLine($"{CoastFlights.Replay(args[1])} coastal checks passed from saved records.");
+    }
+    catch (Exception error) when (error is IOException or InvalidDataException or System.Text.Json.JsonException
+        or UnauthorizedAccessException or ArgumentException)
+    {
+        Console.Error.WriteLine($"Coastal replay failed: {error.Message}");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (args.Contains("trials"))
 {
     using var physics = new Dynamics(Directory.GetCurrentDirectory());
@@ -114,7 +131,7 @@ var escape = unstable.Start(); escape.Pos = new(58, 18, 1130);
 for (int i = 0; i < 3000 && !escape.Auto.Done; i++) escape.Advance(default);
 Check("reject unstable approach", unstable.Reject(escape) == null, escape);
 Check("no false pass", Trial.Plan[2].Reject(escape) != null, escape);
-passed += new CoastChecks().Run();
+passed += new CoastChecks().Run(args.Contains("integration"));
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());

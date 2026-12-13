@@ -16,19 +16,24 @@ public readonly record struct CoastPoint(double X, double H, double S)
         new(double.Lerp(X, end.X, fraction), double.Lerp(H, end.H, fraction), double.Lerp(S, end.S, fraction));
 }
 
-public enum CoastViolation { Contact, InsufficientClearance, MissedGate }
+public enum CoastViolation
+{
+    Contact, InsufficientClearance, MissedGate, OutOfBounds, Takeover, FlightFailure,
+    SolverFault, Timeout, IncompleteWindow, UnstableFinish
+}
 public readonly record struct CoastGap(string ObjectId, double Metres, double Fraction, CoastViolation? Violation);
 public readonly record struct CoastCrossing(int Tick, CoastPoint Point, string? GateId);
 internal record CoastGate(string Id, CoastPoint Center);
-internal record CoastSphere(string Id, CoastPoint Center, double Radius);
+public record CoastSphere(string Id, CoastPoint Center, double Radius);
 
 // One instance per run. The caller owns the clock and decides when to stop sampling.
 public sealed class CoastGeometry
 {
     readonly CoastGate[][] stages;
-    readonly CoastSphere[] solids;
     readonly double gateRadius, playerRadius, requiredClearance;
     readonly List<CoastCrossing> crossings = new();
+    public IReadOnlyList<CoastSphere> Solids { get; }
+    public int StageCount => stages.Length;
     public IReadOnlyList<CoastCrossing> Crossings { get; }
     public CoastGap? Closest { get; private set; }
     public (int Tick, CoastViolation Reason)? FirstViolation { get; private set; }
@@ -38,7 +43,7 @@ public sealed class CoastGeometry
         double playerRadius, double requiredClearance)
     {
         this.stages = stages;
-        this.solids = solids;
+        Solids = Array.AsReadOnly(solids);
         this.gateRadius = gateRadius;
         this.playerRadius = playerRadius;
         this.requiredClearance = requiredClearance;
@@ -51,7 +56,7 @@ public sealed class CoastGeometry
         CoastGap? nearest = null;
         var delta = end - start;
         double lengthSquared = delta.Dot(delta);
-        foreach (var sphere in solids)
+        foreach (var sphere in Solids)
         {
             var relative = start - sphere.Center;
             double fraction = lengthSquared == 0 ? 0 : Math.Clamp(-relative.Dot(delta) / lengthSquared, 0, 1);

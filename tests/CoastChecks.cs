@@ -1,4 +1,5 @@
 using FlightLab;
+using System.Numerics;
 using System.Text.Json.Nodes;
 
 sealed class CoastChecks
@@ -12,7 +13,7 @@ sealed class CoastChecks
         passed++;
     }
 
-    public int Run()
+    public int Run(bool integration)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "project.godot"))) root = root.Parent;
@@ -23,7 +24,8 @@ sealed class CoastChecks
         CheckGates(config);
         CheckClearance(config);
         CheckRoutes(config);
-        return passed;
+        CheckScoring(config);
+        return passed + CoastFlights.Run(root.FullName, integration);
     }
 
     void CheckLayouts(CoastConfig config)
@@ -194,5 +196,66 @@ sealed class CoastChecks
                     Math.Abs(gap.Metres - 59) <= 0.1);
             }
         }
+    }
+
+    void CheckScoring(CoastConfig config)
+    {
+        CoastJudge Start() => new(config, "S1", 52001);
+        // Synthetic states isolate the recovery window and deadlines from the integrators.
+        CoastJudge FinishAt(int end, int disturbance = 0)
+        {
+            var judge = Start();
+            var flight = Flight.Level();
+            for (int tick = 1; tick <= end; tick++)
+            {
+                flight.Pos.Y = tick == disturbance ? 611 : 600;
+                if (tick == end) flight.Pos.Z = -(float)config.FinishS;
+                judge.Observe(flight);
+            }
+            return judge;
+        }
+        int window = config.FinishWindowTicks;
+        Check("coast finish excludes reset and requires all 360 steps",
+            FinishAt(window - 1).FirstViolation?.Reason == "IncompleteWindow" && FinishAt(window).Passed);
+        Check("coast finish includes both ends of the recovery window",
+            FinishAt(window + 1, 1).Passed && FinishAt(window + 1, 2).FirstViolation?.Reason == "UnstableFinish" &&
+            FinishAt(window, window).FirstViolation?.Reason == "UnstableFinish");
+        var flight = Flight.Level();
+        var trim = Flight.Level();
+        flight.Pos.Y = 610;
+        flight.Vel.Z = -105;
+        Check("coast inclusive height and speed limits", config.InTrim(flight, trim));
+        flight.Vel.Z = -105.01f;
+        Check("coast excessive recovery speed", !config.InTrim(flight, trim));
+        flight.Vel.Z = -100;
+        flight.Att = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 359 * Flight.Rad);
+        Check("coast heading wraps across north", config.InTrim(flight, trim));
+        foreach (var axis in new[] { Vector3.UnitY, Vector3.UnitZ })
+        {
+            flight.Att = Quaternion.CreateFromAxisAngle(axis, -5.1f * Flight.Rad);
+            Check($"coast excessive recovery angle about {axis}", !config.InTrim(flight, trim));
+        }
+
+        var deadline = Start();
+        for (int tick = 1; tick <= config.MaxTicks; tick++) deadline.Observe(trim);
+        Check("coast finish wins on deadline, otherwise timeout",
+            FinishAt(config.MaxTicks).Passed && deadline.Termination == new CoastEvent(config.MaxTicks, "Timeout"));
+        var bounds = Start();
+        flight.Pos = new(360, 680, 0);
+        flight.Vel.Z = -125;
+        bounds.Observe(flight);
+        flight.Pos.X = 360.01f;
+        bounds.Observe(flight);
+        Check("coast stops immediately outside the course", bounds.Termination == new CoastEvent(2, "OutOfBounds"));
+        var takeover = Start();
+        takeover.Observe(trim, takeover: true);
+        Check("coast takeover ends scoring", takeover.Termination == new CoastEvent(1, "Takeover") && !takeover.Passed);
+        var fault = Start();
+        flight.Pos = new(50, 600, -610);
+        fault.Observe(flight);
+        fault.SolverFault();
+        Check("coast solver fault preserves earlier miss and last committed tick",
+            fault.Tick == 1 && fault.FirstViolation == new CoastEvent(1, "MissedGate") &&
+            fault.Termination == new CoastEvent(2, "SolverFault"));
     }
 }

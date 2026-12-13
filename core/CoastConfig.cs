@@ -35,6 +35,23 @@ public sealed class CoastConfig
     public int PhysicsHz => data.PhysicsHz;
     public int MaxTicks => data.MaxTicks;
     public double FinishS => data.FinishS;
+    public int FinishWindowTicks => data.FinishWindowTicks;
+
+    internal bool InBounds(Flight flight) =>
+        Math.Abs(flight.Pos.X) <= data.MaxAbsX &&
+        flight.Pos.Y >= data.HeightRangeM[0] && flight.Pos.Y <= data.HeightRangeM[1] &&
+        flight.Speed >= data.AirspeedRangeMps[0] && flight.Speed <= data.AirspeedRangeMps[1];
+
+    internal bool InTrim(Flight flight, Flight level)
+    {
+        var limits = data.MaxFinalAbsError;
+        // Both atan2 angles are on the shortest arc relative to level flight along -Z.
+        double heading = Math.Atan2(flight.Nose.X, -flight.Nose.Z);
+        return Math.Abs(flight.Pos.Y - level.Pos.Y) <= limits.HeightM &&
+            Math.Abs(flight.Speed - level.Speed) <= limits.AirspeedMps &&
+            Math.Abs(flight.Bank) * 180 / Math.PI <= limits.BankDeg &&
+            Math.Abs(heading) * 180 / Math.PI <= limits.HeadingDeg;
+    }
 
     CoastConfig(Suite data)
     {
