@@ -73,13 +73,13 @@ python setup.py
 
 | 目录 | 内容 |
 |---|---|
-| [core](core/) | 飞行状态、求解器调度、规则驾驶员与试飞报告 |
+| [core](core/) | 飞行状态、求解器调度、规则驾驶员、试飞报告与海岸场景几何 |
 | [game](game/) | Godot 场景、程序生成的模型、仪表、输入与回放 |
 | [chrono_scene](chrono_scene/) | 物理桥接、可选的独立海岸试飞和仪表生成器 |
 | [tests](tests/) | C# 无窗口回归、求解器集成、Python 单元测试与桌面图形回归 |
 | [docs](docs/) | 设计、图解与拟议实验用例 |
 
-**下一个可验证的场景**　同一架飞机沿中线平飞，在 S1 穿过中门，在 S2 遇到浮标。这个[海岸场景提案](docs/scenarios-v0.2.md)将先在无窗口测试里核对航门和间距。现有的独立 Chrono 海岸窗口用于演示飞行，尚未接入这套任务。
+**海岸场景几何检查**　在开发分支运行 `.\run.cmd check`，查看 `coast-v1` 配置检查和 G01～G04 的结果。合成航迹沿 S2 中线前进会先间隔不足、再接触浮标，绕行左右侧门的最小净距约为 59 m。[场景规格](docs/scenarios-v0.2.md)列出了复核样本。双求解器独立试飞与游戏画面接入留待后续。
 
 当前驾驶员使用[规则与反馈控制](core/Pilot.cs)。[游戏设计](docs/design.md)中的海岸接力、NPC 与障碍场景，以及 [FlyBrain 规格](docs/flybrain-spec.md)中的神经控制仍处于设计阶段。[平飞](docs/flybrain-level-v1.json)和[海岸](docs/flybrain-coast-v1.json)配置用于规划验收，仓库未包含全脑连接数据、训练权重或可运行的神经驾驶员。
 

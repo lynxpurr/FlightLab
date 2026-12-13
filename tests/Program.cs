@@ -114,6 +114,7 @@ var escape = unstable.Start(); escape.Pos = new(58, 18, 1130);
 for (int i = 0; i < 3000 && !escape.Auto.Done; i++) escape.Advance(default);
 Check("reject unstable approach", unstable.Reject(escape) == null, escape);
 Check("no false pass", Trial.Plan[2].Reject(escape) != null, escape);
+passed += new CoastChecks().Run();
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
