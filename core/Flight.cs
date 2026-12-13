@@ -56,7 +56,7 @@ public sealed class Flight
     public bool OnLand => Pos.X < 490;
     public bool Runway => Abs(Pos.X) < StripWidth / 2 && Abs(Pos.Z - StripZ) < StripLength / 2;
     public bool End => Failure != "" || Landed;
-    internal bool PastTraffic => Weather?.Profile.Traffic?.Passed(Pos.Z) ?? true;
+    internal bool PastTraffic => Weather?.Profile.Traffic?.Passed(Weather.Tick, Pos.Z) ?? true;
     public bool WindFinished => Weather != null && (End || Auto.Done ||
         (GoAround && !Ground && ApproachHeight > 45 && Vel.Y > 0 && PastTraffic));
     public string WindOutcome => !WindFinished ? "飞行中" :

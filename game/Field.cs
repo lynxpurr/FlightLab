@@ -19,6 +19,12 @@ public partial class Field : Node3D
     IReadOnlyList<WindProfile>? trafficProfiles;
     int trafficIndex;
     Node3D? commuter;
+    enum Approach { Wind, Crossing, Multi }
+    Approach CurrentApproach => live.Weather?.Traffic is not { } t ? Approach.Wind :
+        t.Group == null ? Approach.Crossing : Approach.Multi;
+    IReadOnlyList<WindProfile>? multiProfiles;
+    int multiIndex;
+    readonly List<Node3D> turning = new();
     Node3D? socks;
     readonly List<Node3D> sleeves = new();
     string windReport = "";
@@ -58,7 +64,8 @@ public partial class Field : Node3D
         (gear, hook) = models.Plane(jet);
         hud.Selected = Reset;
         hud.SelectWind = () => StartWind();
-        hud.SelectTraffic = () => StartWind(true);
+        hud.SelectTraffic = () => StartWind(Approach.Crossing);
+        hud.SelectMulti = () => StartWind(Approach.Multi);
         hud.SelectCourse = StartCoast;
         hud.NextSeed = NextSeed;
         hud.CourseAction = CourseAction;
@@ -153,7 +160,7 @@ public partial class Field : Node3D
         clips.Clear();
         LoadFlight(Flight.Level(), course: judge);
     }
-    void StartWind(bool withTraffic = false)
+    void StartWind(Approach mode = Approach.Wind)
     {
         if (fault) return;
         var root = ProjectSettings.GlobalizePath("res://");
@@ -161,18 +168,25 @@ public partial class Field : Node3D
         {
             windConfig ??= WindConfig.Load(root);
             if (windIndex < 0) windIndex = windConfig.PreviewIndex;
-            if (withTraffic) trafficProfiles ??= ApproachTraffic.Load(root, windConfig);
+            if (mode != Approach.Wind) trafficProfiles ??= ApproachTraffic.Load(root, windConfig);
+            if (mode == Approach.Multi) multiProfiles ??= MultiTraffic.Load(root, trafficProfiles!);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             GD.PushError(error.Message);
             hud.SolverMessage = "进近配置读取失败，请检查 " +
-                (windConfig == null ? WindConfig.FileName : ApproachTraffic.FileName);
+                (windConfig == null ? WindConfig.FileName : trafficProfiles == null ? ApproachTraffic.FileName : MultiTraffic.FileName);
             return;
         }
         suite = null;
         clips.Clear();
-        LoadFlight((withTraffic ? trafficProfiles![trafficIndex] : windConfig.Profiles[windIndex]).Start());
+        var profile = mode switch
+        {
+            Approach.Multi => multiProfiles![multiIndex],
+            Approach.Crossing => trafficProfiles![trafficIndex],
+            _ => windConfig.Profiles[windIndex]
+        };
+        LoadFlight(profile.Start());
     }
     string SaveWindReport()
     {
@@ -205,10 +219,10 @@ public partial class Field : Node3D
         if (help || replay >= 0 || fault || capturing) return;
         if (live.Weather != null)
         {
-            bool traffic = live.Weather.Traffic != null;
-            if (traffic) trafficIndex = (trafficIndex + 1) % trafficProfiles!.Count;
+            if (CurrentApproach == Approach.Multi) multiIndex = (multiIndex + 1) % multiProfiles!.Count;
+            else if (CurrentApproach == Approach.Crossing) trafficIndex = (trafficIndex + 1) % trafficProfiles!.Count;
             else windIndex = (windIndex + 1) % windConfig!.Profiles.Count;
-            StartWind(traffic);
+            StartWind(CurrentApproach);
             return;
         }
         if (coast == null) return;
@@ -218,7 +232,7 @@ public partial class Field : Node3D
     void CourseAction()
     {
         if (!FullHistory || help || replay >= 0 || fault || capturing) return;
-        if (live.WindFinished) StartWind(live.Weather!.Traffic != null);
+        if (live.WindFinished) StartWind(CurrentApproach);
         else if (coast?.Termination != null) StartCoast(coast.CaseId);
         else paused = !paused;
     }
@@ -243,6 +257,14 @@ public partial class Field : Node3D
             airfield.AddChild(commuter);
         }
         if (commuter != null) commuter.Visible = live.Weather?.Traffic != null;
+        int count = live.Weather?.Profile.Traffic?.Turns?.Count ?? 0;
+        while (turning.Count < count)
+        {
+            var node = new Models().Commuter(true);
+            turning.Add(node);
+            airfield.AddChild(node);
+        }
+        for (int i = 0; i < turning.Count; i++) turning[i].Visible = i < count;
         coast = course;
         airfield.Visible = carrier.Visible = coast == null;
         if (shore == null && coast != null)
@@ -304,7 +326,7 @@ public partial class Field : Node3D
     void Toggle()
     {
         if (help || replay >= 0 || capturing || fault || coast != null) return;
-        if (live.WindFinished) { StartWind(live.Weather!.Traffic != null); return; }
+        if (live.WindFinished) { StartWind(CurrentApproach); return; }
         if (live.End || suite?.Finished == true)
         {
             Reset(live.Mode);
@@ -356,10 +378,11 @@ public partial class Field : Node3D
             case Key.Key8: StartCoast("S4"); break;
             case Key.Key9: StartCoast("S5"); break;
             case Key.Key0: StartWind(); break;
-            case Key.J: StartWind(true); break;
+            case Key.J: StartWind(Approach.Crossing); break;
+            case Key.U: StartWind(Approach.Multi); break;
             case Key.N: NextSeed(); break;
             case Key.R:
-                if (live.Weather != null) StartWind(live.Weather.Traffic != null);
+                if (live.Weather != null) StartWind(CurrentApproach);
                 else if (coast != null) StartCoast(coast.CaseId);
                 else Reset(live.Mode);
                 break;
@@ -472,6 +495,15 @@ public partial class Field : Node3D
             commuter!.Position = new((float)traffic.X, (float)path.HeightM, (float)path.ZM);
             commuter.Rotation = new(0, -Sign((float)path.SpeedXMps) * PI / 2, 0);
             commuter.Scale = V.One * (float)(path.TrafficRadiusM / 12);
+            if (traffic.Group is { } group)
+                for (int i = 1; i < group.Aircraft.Count; i++)
+                {
+                    var node = turning[i - 1];
+                    var p = group.Aircraft[i].Pose;
+                    node.Position = new((float)p.X, (float)p.Height, (float)p.Z);
+                    node.Rotation = new(0, Atan2(-(float)p.Vx, -(float)p.Vz), -(float)p.Bank);
+                    node.Scale = commuter.Scale;
+                }
         }
         if (CurrentCourse is { } course)
         {
@@ -540,9 +572,16 @@ public partial class Field : Node3D
                 // Widen the chase shot for the pass, using only the selected frame.
                 var other = commuter!.Position;
                 float distance = center.DistanceTo(other);
+                var midpoint = (center + other) / 2;
+                if (f.Weather.Traffic.Group is { } group)
+                {
+                    var box = new Aabb(center, V.Zero).Expand(other);
+                    for (int i = 1; i < group.Aircraft.Count; i++) box = box.Expand(turning[i - 1].Position);
+                    midpoint = box.GetCenter();
+                    distance = box.Size.Length();
+                }
                 float blend = 1 - Mathf.SmoothStep(120, 320, distance);
                 hud.PassView = blend;
-                var midpoint = (center + other) / 2;
                 var eye = midpoint + new V(-1.05f, 1.36f, 1.32f) * Max(45, distance);
                 camera.Position = camera.Position.Lerp(eye, blend);
                 target = target.Lerp(midpoint - up * (.055f * distance), blend);
@@ -887,8 +926,54 @@ public partial class Field : Node3D
                 "wind panel returns to prior wind seed without traffic");
             Tap(Key.J);
             Require(live.Weather?.Profile.Seed == 54001 && commuter!.Visible, "direct traffic shortcut");
+            Click(width - 90, 220); _Process(0);
+            Require(paused && live.Weather is { Profile.Seed: 55001, Tick: 0, Traffic.Group.Aircraft.Count: 2 } &&
+                commuter!.Visible && turning.Count == 1 && turning[0].Visible, "multi preview and separate turn aircraft");
+            Tap(Key.Enter); Tap(Key.V); ApproachUntil(7000);
+            Require(live.Landed && live.Weather is { Avoid: null, Escape: null, Traffic.FirstAlert: null },
+                "staggered traffic permits an unchanged landing");
+            Tap(Key.N); Tap(Key.Enter);
+            for (int i = 0; i < 1500 && live.Weather!.Avoid == null; i++) _PhysicsProcess(Flight.StepTime);
+            Tap(Key.Escape); _Process(0);
+            var turn = live.Weather!;
+            var movingPlane = turning[0].Position;
+            _PhysicsProcess(Flight.StepTime); _Process(0);
+            Require(paused && turn is { Profile.Seed: 55002, Escape.TrafficId: "A", Avoid.TrafficId: "B", Avoid.TargetX: > 0 } &&
+                live.Weather == turn && turning[0].Position == movingPlane && turning[0].Rotation.Z < 0,
+                "pause preserves turn, bank and both conflict decisions");
+            Tap(Key.Left); _Process(0);
+            Require(Current.Weather!.Avoid == null && Current.Weather.Traffic!.Group!.Aircraft.All(m => m.State.Conflict) &&
+                turning[0].Position != movingPlane && live.Weather == turn, "rewind to simultaneous alerts before steering");
+            Tap(Key.Enter); Tap(Key.F); _PhysicsProcess(Flight.StepTime);
+            Require(live.Weather == turn, "re-engage from the second alert and reproduce avoidance");
+            Tap(Key.V); ApproachUntil(7000);
+            var passedGroup = live.Weather!;
+            Require(live.GoAround && live.WindFinished && passedGroup.Traffic!.FirstLoss == null &&
+                history.Count == passedGroup.Tick + 1, "multi-aircraft climb keeps all accelerated frames");
+            Require(File.Exists(Path.Combine(Path.GetDirectoryName(SaveWindReport())!, "aircraft.csv")) &&
+                windReport.Contains(MultiTraffic.SuiteId), "multi-aircraft report and individual tracks");
+            Tap(Key.K); _Process(0);
+            var frame = Current.Weather!;
+            var pose = frame.Traffic!.Group!.Aircraft[1].Pose;
+            Require(paused && frame.Tick == passedGroup.Traffic!.Closest.Tick &&
+                turning[0].Position == new V((float)pose.X, (float)pose.Height, (float)pose.Z) &&
+                commuter!.Position.X == (float)frame.Traffic.X, "closest replay positions both traffic aircraft");
+            Tap(Key.Left); Tap(Key.Enter); Tap(Key.F); ApproachUntil(7000);
+            Require(live.Weather == passedGroup && windReport == "", "post-turn branch preserves per-aircraft minima");
+            Tap(Key.R);
+            Require(paused && live.Weather is { Profile.Seed: 55002, Tick: 0, Avoid: null, Escape: null,
+                Traffic.FirstAlert: null }, "retry clears all multi-aircraft events");
+            Tap(Key.N); Tap(Key.Enter); ApproachUntil(7000); _Process(0);
+            Require(live.GoAround && live.Weather is { Profile.Seed: 55003, Avoid.TargetX: < 0, Traffic.FirstLoss: null } &&
+                turning[0].Rotation.Z > 0, "opposite turn and left avoidance");
+            Click(width - 90, 220);
+            Require(live.Weather?.Profile.Seed == 54001 && !turning[0].Visible && commuter!.Visible,
+                "switch back to independent single crossing");
+            Tap(Key.U); Tap(Key.N);
+            Require(live.Weather?.Profile.Seed == 55001 && turning[0].Visible, "multi shortcut and sample wrap");
             Tap(Key.Key5);
-            Require(coast != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible && !commuter!.Visible,
+            Require(coast != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible &&
+                !commuter!.Visible && !turning[0].Visible,
                 "coast remains wind-free");
             Tap(Key.Key0); Tap(Key.F6);
             Require(suite != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible &&
@@ -985,7 +1070,7 @@ public partial class Field : Node3D
         trafficIndex = 0;
         do
         {
-            StartWind(true);
+            StartWind(Approach.Crossing);
             if (live.Weather?.Traffic == null) throw new InvalidOperationException("Traffic preview unavailable");
             if (trafficIndex == 0) await Save($"{physics.Mode}-Traffic-Preview");
             paused = false;
@@ -1003,6 +1088,25 @@ public partial class Field : Node3D
             ReviewClosest();
             await Save($"{physics.Mode}-Traffic-Closest-{live.Weather!.Profile.Seed}");
         } while (++trafficIndex < trafficProfiles!.Count);
+        multiIndex = 0;
+        do
+        {
+            StartWind(Approach.Multi);
+            if (live.Weather?.Traffic?.Group == null) throw new InvalidOperationException("Missing turn tracks");
+            if (multiIndex == 0) await Save($"{physics.Mode}-Multi-Preview");
+            paused = false;
+            while (!live.WindFinished)
+            {
+                StepFlight(default);
+                history.Add(Snapshot());
+                var w = live.Weather!;
+                if (w.Tick == w.Avoid?.Tick) await Save($"{physics.Mode}-Multi-Turn-{w.Profile.Seed}");
+                if (w.Tick == 1680) await Save($"{physics.Mode}-Multi-Pass-{w.Profile.Seed}");
+                if (w.Tick > 7200) throw new InvalidOperationException("Multi-aircraft capture timed out");
+            }
+            ReviewClosest();
+            await Save($"{physics.Mode}-Multi-Closest-{live.Weather!.Profile.Seed}");
+        } while (++multiIndex < multiProfiles!.Count);
         GetTree().Quit();
     }
 }

@@ -24,13 +24,17 @@ public partial class Instruments
         Txt(left + 228, 184, wind.Traffic == null ? "J  进近交通" : "0  风况", 16, Snow, false, true);
 
         string direction = f.Wind.X > 0 ? "向右  →" : f.Wind.X < 0 ? "向左  ←" : "无风";
-        Txt(x, 226, $"横风   {direction}", 17, Snow);
-        Txt(x + 139, 226, $"{Abs(f.Wind.X):F1} m/s", 22, Coral, true);
         if (wind.Traffic is { } traffic)
         {
-            TrafficPanel(wind, traffic, x, center);
+            Txt(x, 226, $"横风  {f.Wind.X:+0.0;-0.0;0.0} m/s", 18, Coral);
+            Tile(left + 178, 202, 101, 36, new Color("23445a"), 7);
+            Txt(left + 228, 226, traffic.Group == null ? "U  多机" : "J  单机", 16, Snow, false, true);
+            if (traffic.Group == null) TrafficPanel(wind, traffic, x, center);
+            else MultiPanel(wind, traffic, x);
             return;
         }
+        Txt(x, 226, $"横风   {direction}", 17, Snow);
+        Txt(x + 139, 226, $"{Abs(f.Wind.X):F1} m/s", 22, Coral, true);
         Tile(left + 12, 244, 270, 143, Ink, 7);
         int span = Math.Max(30, (int)Ceiling((float)Math.Max(wind.Tick, wind.Profile.Keys[^1].Tick) / WindConfig.Hz));
         float amplitude = Max(12, wind.Profile.Keys.Max(key => Abs(key.XMps)));

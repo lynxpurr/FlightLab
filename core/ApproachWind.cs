@@ -115,10 +115,11 @@ public sealed record Touchdown(int Tick, float X, float Z, float Sink)
     public float DeltaZ => Z - Flight.LandingAimZ;
 }
 public sealed record EscapeDecision(int Tick, float X, float Height, string? TrafficId = null);
+public sealed record Avoidance(int Tick, string TrafficId, float TargetX);
 
 // Every field is immutable so a Flight.Copy can retain this exact point in the approach.
 public sealed record WindRun(WindProfile Profile, int Tick = 0, Touchdown? Touch = null, EscapeDecision? Escape = null,
-    TrafficState? Traffic = null)
+    TrafficState? Traffic = null, Avoidance? Avoid = null)
 {
     internal WindRun Commit(Flight f, Vector3 start, Vector3? referenceStart)
     {
@@ -127,7 +128,8 @@ public sealed record WindRun(WindProfile Profile, int Tick = 0, Touchdown? Touch
         if (touch == null && f.Ground) touch = new(next, f.Pos.X, f.Pos.Z, f.Sink);
         var escape = Escape;
         if (escape == null && f.Auto.Phase == Leg.Escape)
-            escape = new(next, f.Pos.X, f.ApproachHeight, Traffic?.Conflict == true ? Profile.Traffic!.Id : null);
-        return new(Profile, next, touch, escape, Profile.Traffic?.Sample(next, Traffic, start, f, referenceStart));
+            escape = new(next, f.Pos.X, f.ApproachHeight, Traffic?.Conflict == true ? Traffic.Forecast.Gap.ObjectId : null);
+        return new(Profile, next, touch, escape, Profile.Traffic?.Sample(next, Traffic, start, f, referenceStart),
+            Avoid ?? f.Auto.Avoid);
     }
 }

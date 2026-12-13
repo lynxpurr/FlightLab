@@ -38,6 +38,10 @@ if /i "%1"=="traffic" (
     dotnet run --project tests/Checks.csproj -- traffic %2 || goto failed
     exit /b 0
 )
+if /i "%1"=="multi" (
+    dotnet run --project tests/Checks.csproj -- multi %2 || goto failed
+    exit /b 0
+)
 if /i "%1"=="ai" (
     start "" "%ENGINE%\%MONO%.exe" --path . -- --ai
     exit /b 0

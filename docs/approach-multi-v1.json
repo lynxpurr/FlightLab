@@ -1,0 +1,28 @@
+{
+  "suite": "approach-multi-v1",
+  "status": "sample",
+  "physics_hz": 120,
+  "profiles": [
+    {
+      "seed": 55001, "name": "错时通行", "source_seed": 54001, "expected": "Landed",
+      "turns": [
+        { "id": "B", "start_tick": 1020, "anchor_tick": 1680, "end_tick": 2040,
+          "x_m": 6, "height_m": 82, "z_m": 1097, "speed_mps": 52, "heading_deg": 180, "rate_deg_s": 8 }
+      ]
+    },
+    {
+      "seed": 55002, "name": "转弯交会", "source_seed": 54002, "expected": "GoAround",
+      "turns": [
+        { "id": "B", "start_tick": 1020, "anchor_tick": 1680, "end_tick": 2040,
+          "x_m": 6, "height_m": 82, "z_m": 1097, "speed_mps": 52, "heading_deg": 180, "rate_deg_s": 8 }
+      ]
+    },
+    {
+      "seed": 55003, "name": "反向转弯", "source_seed": 54002, "expected": "GoAround",
+      "turns": [
+        { "id": "B", "start_tick": 1020, "anchor_tick": 1680, "end_tick": 2040,
+          "x_m": 32, "height_m": 82, "z_m": 1097, "speed_mps": 52, "heading_deg": 180, "rate_deg_s": -8 }
+      ]
+    }
+  ]
+}

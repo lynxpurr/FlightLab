@@ -4,11 +4,13 @@ using System.Text.Json.Serialization;
 
 namespace FlightLab;
 
-// One scripted commuter flies a straight, level path. The source of time is WindRun.Tick.
+// All scripted aircraft share WindRun.Tick. The original straight crossing is also route A.
 public sealed record TrafficPlan(int WindSeed, int CrossingTick, double SpeedXMps, double HeightM, double ZM,
     double PlayerRadiusM, double TrafficRadiusM, double RequiredClearanceM, int LookaheadTicks)
 {
-    public string Id => "commuter";
+    public int? SourceSeed { get; init; }
+    public IReadOnlyList<TurnTrack>? Turns { get; init; }
+    public string Id => Turns == null ? "commuter" : "A";
     public double XAt(int tick) => SpeedXMps * (tick - (double)CrossingTick) / WindConfig.Hz;
     public double LookaheadSeconds => LookaheadTicks / (double)WindConfig.Hz;
     CoastPoint Center(int tick) => new(XAt(tick), HeightM, -ZM);
@@ -27,15 +29,44 @@ public sealed record TrafficPlan(int WindSeed, int CrossingTick, double SpeedXMp
 
     internal TrafficState Sample(int tick, TrafficState? previous, Vector3 start, Flight f, Vector3? referenceStart = null)
     {
-        var before = Center(Math.Max(0, tick - 1));
-        var after = Center(tick);
+        int prior = Math.Max(0, tick - 1);
+        var first = Observe(Id, tick, previous?.Group?.Aircraft[0].State ?? previous, start, f, referenceStart,
+            Center(prior), Center(tick), Predict(tick, f.Pos, f.Vel));
+        if (Turns == null) return first;
+        var members = new TrafficMember[Turns.Count + 1];
+        members[0] = new(Id, new(first.X, HeightM, ZM, SpeedXMps, 0, 0), first);
+        for (int i = 0; i < Turns.Count; i++)
+        {
+            var track = Turns[i];
+            var pose = track.At(tick);
+            var state = Observe(track.Spec.Id, tick, previous?.Group?.Aircraft[i + 1].State, start, f, referenceStart,
+                track.At(prior).Center, pose.Center, track.Predict(this, tick, f.Pos, f.Vel));
+            members[i + 1] = new(track.Spec.Id, pose, state);
+        }
+        // Members are in ordinal ID order. Equal clearances retain the first ID.
+        var step = members.MinBy(a => a.State.Step.Gap.Metres)!.State.Step;
+        var forecast = members.MinBy(a => a.State.Forecast.Gap.Metres)!.State.Forecast;
+        var closest = previous == null || step.Gap.Metres < previous.Closest.Gap.Metres ? step : previous.Closest;
+        var shadow = members.Select(a => a.State.ReferenceClosest).OfType<TrafficRange>()
+            .MinBy(r => (r.Gap.Metres, r.Tick));
+        return new(first.X, step, closest,
+            previous?.FirstLoss ?? (step.Gap.Violation == null ? null : step),
+            previous?.ContactTick ?? (step.Gap.Violation == CoastViolation.Contact ? tick : null),
+            forecast, previous?.FirstAlert ?? (forecast.Gap.Violation == null ? null : forecast),
+            shadow, members.Min(a => a.State.ReferenceContactTick)) { Group = new(members) };
+    }
+
+    TrafficState Observe(string id, int tick, TrafficState? previous, Vector3 start, Flight f, Vector3? referenceStart,
+        CoastPoint before, CoastPoint after, CoastGap prediction)
+    {
         TrafficRange Measure(Vector3 a, Vector3 b) =>
-            new(tick, Gap(CoastPoint.FromPosition(a) - before, CoastPoint.FromPosition(b) - after));
+            new(tick, CoastGap.Sweep(id, CoastPoint.FromPosition(a) - before, CoastPoint.FromPosition(b) - after,
+                PlayerRadiusM + TrafficRadiusM, RequiredClearanceM));
         var step = Measure(start, f.Pos);
         var closest = previous == null || step.Gap.Metres < previous.Closest.Gap.Metres ? step : previous.Closest;
         var firstLoss = previous?.FirstLoss ?? (step.Gap.Violation == null ? null : step);
         var contact = previous?.ContactTick ?? (step.Gap.Violation == CoastViolation.Contact ? tick : (int?)null);
-        var forecast = new TrafficRange(tick, Predict(tick, f.Pos, f.Vel));
+        var forecast = new TrafficRange(tick, prediction);
         var alert = previous?.FirstAlert ?? (forecast.Gap.Violation == null ? null : forecast);
         var shadow = previous?.ReferenceClosest;
         int? shadowContact = previous?.ReferenceContactTick;
@@ -49,7 +80,11 @@ public sealed record TrafficPlan(int WindSeed, int CrossingTick, double SpeedXMp
     }
 
     // Keep observing the pass even if the aircraft reaches climb height before the crossing.
-    public bool Passed(float z) => z < ZM - PlayerRadiusM - TrafficRadiusM - RequiredClearanceM;
+    public bool Passed(int tick, float z)
+    {
+        double limit = z + PlayerRadiusM + TrafficRadiusM + RequiredClearanceM;
+        return limit < ZM && (Turns == null || Turns.All(t => tick >= t.Spec.AnchorTick && limit < t.At(tick).Z));
+    }
 }
 
 public sealed record TrafficRange(int Tick, CoastGap Gap);
@@ -57,6 +92,7 @@ public sealed record TrafficState(double X, TrafficRange Step, TrafficRange Clos
     int? ContactTick, TrafficRange Forecast, TrafficRange? FirstAlert, TrafficRange? ReferenceClosest, int? ReferenceContactTick)
 {
     public bool Conflict => Forecast.Gap.Violation != null;
+    public TrafficGroup? Group { get; init; }
 }
 
 public static class ApproachTraffic

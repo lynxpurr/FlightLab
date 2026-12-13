@@ -162,10 +162,11 @@ internal class Models
     }
 
     // Local forward is -Z. Only the scene clock places the commuter and balloon.
-    public Node3D Commuter()
+    public Node3D Commuter(bool turning = false)
     {
         var body = new Node3D();
-        const string white = "fcfaf0", blue = "145689", cyan = "1dccc2", glass = "143047";
+        const string white = "fcfaf0", glass = "143047";
+        string blue = turning ? "b74320" : "145689", cyan = turning ? "ffb63c" : "1dccc2";
         void Tube(float z, float front, float back, float length, string color)
         {
             Round(body, new(0, 0, z), front, back, length, color, 20).RotationDegrees = new(-90, 0, 0);

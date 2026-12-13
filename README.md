@@ -29,6 +29,7 @@ python setup.py
 - 开发分支提供五条海岸航路。按 **5** 直航、**6** 绕浮标、**7** 避让通勤机、**8** 绕开漂移气球、**9** 挑战混合航路。按 **Enter** 开始，**N** 切换种子，**R** 同种子重试。右侧地图会标出下一道航门、交通位置和首次违规点。
 - 按 **0** 预览变向侧风，按 **Enter** 观看自动进近。首次进入时是 53003，观察飞机纠偏着陆。按 **N** 切到 53004 再按 **Enter**，观察更强的横风怎样触发复飞。结束后按 **O** 查看风况报告。
 - 按 **J** 进入进近交通，按 **Enter** 观看通勤机提前横穿时的着陆。按 **N** 将横穿时刻延后 2.25 秒，再按 **Enter** 观察自动复飞。结束后按 **K** 定位两机最近交会，按 **P** 返回，再按 **O** 查看报告。
+- 按 **U** 进入多机进近。首次进入后按 **N → Enter** 观看 55002。本机先为横穿的 A 机复飞，再向右转避让沿圆弧飞来的 B 机。再按 **N → Enter** 观察 55003 的向左避让。
 - 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
 
 ## 两个值得试的实验
@@ -60,6 +61,7 @@ python setup.py
 .\run.cmd trials
 .\run.cmd wind
 .\run.cmd traffic
+.\run.cmd multi
 ```
 
 装好可选环境后，还可运行以下检查。
@@ -74,6 +76,8 @@ python setup.py
 .\run.cmd wind compare
 .\run.cmd traffic chrono
 .\run.cmd traffic compare
+.\run.cmd multi chrono
+.\run.cmd multi compare
 .\ChronoFlight.cmd --check
 ```
 
@@ -92,6 +96,8 @@ python setup.py
 **风况试飞**　`wind` 单独验证[四组进近样例](docs/approach-wind-v1.json)，在 `reports/approach-wind-v1/` 生成横风和横偏曲线、逐步遥测与接地或复飞记录。`check` 包含原生风况验证，`check-chrono` 还会检查 Chrono 和对比模式。结果与评审范围见[场景规格](docs/scenarios-v0.2.md)。
 
 **进近交通**　`traffic` 在相同侧风下验证[两个横穿时刻](docs/approach-traffic-v1.json)，并复用原着陆操纵做一次预期接触的对照。报告保存在 `reports/approach-traffic-v1/`，可比较预测、实际净距、复飞决策和接触步号。交通专项也已纳入 `check` 和 `check-chrono`。
+
+**多机进近**　`multi` 验证[错时通行和两种转弯交会](docs/approach-multi-v1.json)，另用普通复飞操纵进行两次对照。打开 `reports/approach-multi-v1/` 本次生成的 `index.html`，可以在俯视图和侧视图中拖动时间滑块，比较每架飞机的预警和最近交会时刻。多机专项也纳入了两套完整检查。
 
 **海岸场景试飞**　开发分支的 `.\run.cmd check` 预检 20 个布局，并用 Native 验证直航、侧门绕行和交通接触。`.\run.cmd check-chrono` 还会用 Chrono 独立试飞。每套求解器运行 72 回合，既检查能否通过，也检查在何时与哪个实体失去间隔。S2 沿中线直飞应先间隔不足再接触浮标。
 

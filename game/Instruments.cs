@@ -21,7 +21,7 @@ public partial class Instruments : Control
     int view, replay, count;
     bool paused, slow, help;
     public Action<Lesson>? Selected;
-    public Action? SelectWind, SelectTraffic;
+    public Action? SelectWind, SelectTraffic, SelectMulti;
     public float PassView;
     public Action<string>? SelectCourse;
     public Action? NextSeed, CourseAction;
@@ -45,6 +45,12 @@ public partial class Instruments : Control
     public override void _Input(InputEvent e)
     {
         if (help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (f?.Weather?.Traffic != null && click.Position.Y is >= 202 and <= 238 &&
+            click.Position.X >= W - 140 && click.Position.X <= W - 39)
+        {
+            if (f.Weather.Traffic.Group == null) SelectMulti?.Invoke(); else SelectTraffic?.Invoke();
+            return;
+        }
         if (f?.Weather != null && click.Position.Y is >= 158 and <= 198 &&
             click.Position.X >= W - 140 && click.Position.X <= W - 39)
         {
@@ -115,6 +121,17 @@ public partial class Instruments : Control
             }
             if (wind.Traffic is { } traffic)
             {
+                if (traffic.Group != null)
+                {
+                    if (wind.Tick == 0 && paused && replay < 0) return "Enter  开始进近    N  换场景    F  自动 / 手动";
+                    if (traffic.FirstLoss is { } loss) return $"与 {loss.Gap.ObjectId} 机间隔不足";
+                    if (f.Auto.Active && wind.Avoid is { } avoid)
+                        return $"复飞中    向{(avoid.TargetX < 0 ? "左" : "右")}转避让 {avoid.TrafficId} 机" +
+                            (replay < 0 ? "    F  手动接管" : "");
+                    if (f.Auto.Phase == Leg.Escape) return $"避让 {wind.Escape?.TrafficId} 机    已中止着陆，正在复飞";
+                    if (traffic.Conflict) return $"预计与 {traffic.Forecast.Gap.ObjectId} 机间隔不足";
+                    if (f.Auto.Phase == Leg.Final) return "自动进近    A 机横穿    B 机转弯";
+                }
                 if (wind.Tick == 0 && paused && replay < 0) return "Enter  开始进近    N  换横穿时刻    F  自动 / 手动";
                 if (traffic.FirstLoss != null) return "与通勤机间隔不足    观察右侧净距";
                 if (f.Auto.Phase == Leg.Escape && wind.Escape?.TrafficId != null) return "通勤机横穿    已中止着陆，正在复飞";
@@ -399,7 +416,7 @@ public partial class Instruments : Control
             string[] hints = ["Shift / Ctrl     增减油门      空格   轮刹","S / W    抬头与低头         A / D    左右滚转",
                 "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    教学场景               C   追尾 / 侧视 / 第一人称",
                 "Esc   暂停     T   慢放     R   重试     M   静音","P   回放最近 10 秒       ← →   逐帧       Enter   从此接管",
-                "5 – 9 海岸    0 风况    J 进近交通    N 换种子    K 最近交会",
+                "5–9 海岸    0 风况    J 横穿    U 多机    N 换种子    K 最近交会",
                 "F2 原生   F3 Chrono   F4 对比      O 报告      Tab 返回"];
             for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 141 + i * 44, hints[i], 20, i == 7 ? Coral : Snow);
             Txt(x - 318, H / 2 + 211, "F  教学自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞", 20, Snow);

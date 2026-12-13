@@ -56,7 +56,7 @@ sealed partial class WindChecks
                         Check(resumed.Length + index == run.Length && run.Skip(index).Zip(resumed).All(p => Same(p.First, p.Second)),
                             $"{label} restore committed traffic and aircraft at {index}");
                     }
-                    continued = ContinueLanding(physics, run, alert, baseline);
+                    continued = ReplayApproachInputs(physics, run, alert, baseline);
                     var hit = continued[^1];
                     var events = hit.Weather!.Traffic!;
                     Check(events.FirstLoss?.Tick < events.ContactTick && events.ContactTick == hit.Weather.Tick &&
@@ -73,7 +73,7 @@ sealed partial class WindChecks
                 }
                 runs.Add(run);
             }
-            var report = WindReport.Save(Path.Combine(project, "reports"), runs, continued);
+            var report = WindReport.Save(Path.Combine(project, "reports"), runs, [continued!]);
             VerifyReport(report, [.. runs, continued!]);
             Check(true, $"{mode} traffic telemetry, continuous clearance and all three outcomes");
             Console.WriteLine($"Traffic report: {report}");
@@ -133,8 +133,8 @@ sealed partial class WindChecks
             throw new InvalidDataException($"Invalid traffic telemetry at {runId}/{tick}");
     }
 
-    // Continue with the ordinary wind run's exact controls. Contact detection stays active.
-    static Flight[] ContinueLanding(Dynamics physics, Flight[] run, int alert, Flight[] baseline)
+    // Replay the baseline controls and configuration. Contact detection stays active.
+    static Flight[] ReplayApproachInputs(Dynamics physics, Flight[] run, int alert, Flight[] baseline)
     {
         var trace = run.Take(alert + 1).ToList();
         var f = trace[^1].Copy();
