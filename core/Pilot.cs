@@ -42,6 +42,7 @@ public struct Pilot
             {
                 Lesson.Cobra => f.Peak > .3f ? Leg.Recover : Leg.Entry,
                 _ when f.Ground && f.Airborne => Leg.Stop,
+                _ when f.Weather?.Escape?.TrafficId != null => Leg.Escape,
                 Lesson.Runway => f.Ground ? Leg.Roll : f.Clearance > 60 ? Leg.Outbound : Leg.Climb,
                 _ => Leg.Final
             }
@@ -94,6 +95,7 @@ public struct Pilot
         }
         if (landing && f.Ground) Phase = Leg.Stop;
         if (landing && !f.Captured && (
+            (!f.Ground && f.Weather?.Traffic?.Conflict == true) ||
             (deck && z < 32) || (deck && !f.Hook && z < 400) ||
             (!f.Ground && z < (deck ? 340 : 1180) && Abs(x) > (deck ? 10 : 22)) ||
             (!deck && !f.Ground && z < 0)))
@@ -171,7 +173,7 @@ public struct Pilot
             Stable = Abs(f.Alpha) < .18f && Abs(f.Vel.Y) < 1 && f.Speed > 65 ? Stable + dt : 0;
             if (Stable >= 3 && f.Peak > 90 * Flight.Rad) Phase = Leg.Complete;
         }
-        if (Phase == Leg.Escape && f.GoAround && f.ApproachHeight > 45) { Phase = Leg.Complete; Reason = "已复飞"; }
+        if (Phase == Leg.Escape && f.GoAround && f.ApproachHeight > 45 && f.PastTraffic) { Phase = Leg.Complete; Reason = "已复飞"; }
         if (f.Landed) Phase = Leg.Complete;
         if (Active && Elapsed > (f.Mode == Lesson.Runway ? 260 : 55)) { Phase = Leg.Failed; Reason = "超出试飞时限"; }
     }

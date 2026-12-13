@@ -19,16 +19,17 @@ if (args.FirstOrDefault() == "coast-replay")
     return;
 }
 
-if (args.FirstOrDefault() == "wind")
+if (args.FirstOrDefault() is "wind" or "traffic")
 {
     var mode = args.ElementAtOrDefault(1) switch
     {
         null or "native" => Solver.Native,
         "chrono" => Solver.Chrono,
         "compare" => Solver.Compare,
-        _ => throw new ArgumentException("Expected wind [native|chrono|compare]")
+        _ => throw new ArgumentException($"Expected {args[0]} [native|chrono|compare]")
     };
-    Console.WriteLine($"{new WindChecks().Run(mode)} wind checks passed.");
+    int count = args[0] == "wind" ? new WindChecks().Run(mode) : new WindChecks().RunTraffic(mode);
+    Console.WriteLine($"{count} {args[0]} checks passed.");
     return;
 }
 
@@ -145,6 +146,7 @@ for (int i = 0; i < 3000 && !escape.Auto.Done; i++) escape.Advance(default);
 Check("reject unstable approach", unstable.Reject(escape) == null, escape);
 Check("no false pass", Trial.Plan[2].Reject(escape) != null, escape);
 passed += new WindChecks().Run(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
+passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new CoastChecks().Run(args.Contains("integration"));
 if (args.Contains("integration"))
 {

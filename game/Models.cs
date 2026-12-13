@@ -162,7 +162,7 @@ internal class Models
     }
 
     // Local forward is -Z. Only the scene clock places the commuter and balloon.
-    Node3D Commuter()
+    public Node3D Commuter()
     {
         var body = new Node3D();
         const string white = "fcfaf0", blue = "145689", cyan = "1dccc2", glass = "143047";

@@ -8,20 +8,23 @@ namespace FlightLab;
 // The game can export a manual branch. The test harness exports a complete set of guided approaches.
 public static class WindReport
 {
-    static string Chart(Flight[] samples, Func<Flight, float> read, string title, string unit, string color)
+    static string Chart(Flight[] samples, Func<Flight, float> read, string title, string unit, string color,
+        int? highlight = null, float? threshold = null)
     {
         int first = samples[0].Weather!.Tick;
         var last = samples[^1].Weather!;
         float low = samples.Min(read), high = samples.Max(read);
         string range = low == high ? Invariant($"恒定 {low:F1}") : Invariant($"{low:F1} ～ {high:F1}");
-        float min = Math.Min(0, low), max = Math.Max(0, high);
+        float min = Math.Min(0, low), max = Math.Max(threshold ?? 0, high);
         float span = Math.Max(1, max - min);
         float X(int tick) => 10 + 420f * (tick - first) / Math.Max(1, last.Tick - first);
         float Y(float value) => 54 - (value - (max + min) / 2) * 84 / span;
-        var points = string.Join(" ", samples.Where(f => f.Weather!.Tick % 6 == 0 || f == samples[0] || f == samples[^1])
+        var points = string.Join(" ", samples.Where(f => f.Weather!.Tick % 6 == 0 || f.Weather.Tick == highlight || f == samples[0] || f == samples[^1])
             .Select(f => Invariant($"{X(f.Weather!.Tick):F2},{Y(read(f)):F2}")));
-        string marker = (last.Escape?.Tick ?? last.Touch?.Tick) is { } t && t >= first
+        string marker = (highlight ?? last.Escape?.Tick ?? last.Touch?.Tick) is { } t && t >= first && t <= last.Tick
             ? Invariant($"<line x1='{X(t):F2}' x2='{X(t):F2}' y1='6' y2='102' stroke='#cc591e' stroke-dasharray='4 3'/>") : "";
+        if (threshold is { } limit)
+            marker += Invariant($"<line x1='10' x2='430' y1='{Y(limit):F2}' y2='{Y(limit):F2}' stroke='#ae3c51' stroke-dasharray='6 4'/>");
         return Invariant($"""
             <div><b>{title}</b><span>{range} {unit}</span>
             <svg viewBox="0 0 440 126" role="img" aria-label="{title}">
@@ -32,11 +35,24 @@ public static class WindReport
             """);
     }
 
-    public static string Save(string root, IReadOnlyList<Flight[]> runs)
+    const string TrafficColumns = ",run_id,traffic_id,traffic_x_m,traffic_y_m,traffic_z_m,traffic_vx_mps,step_fraction,min_gap_m,min_gap_tick,min_gap_fraction,forecast_gap_m,forecast_in_s,conflict,first_alert,first_loss,contact,traffic_escape,reference_min_gap_m,reference_contact";
+
+    static string TrafficRow(WindRun w, int runId)
     {
+        if (w.Traffic is not { } t || w.Profile.Traffic is not { } plan) return "";
+        int tick = w.Tick;
+        var min = t.Closest;
+        return Invariant($",{runId},{plan.Id},{t.X:R},{plan.HeightM:R},{plan.ZM:R},{plan.SpeedXMps:R},{t.Step.Gap.Fraction:R},{min.Gap.Metres:R},{min.Tick},{min.Gap.Fraction:R},{t.Forecast.Gap.Metres:R},{t.Forecast.Gap.Fraction * plan.LookaheadSeconds:R},{t.Conflict},{t.FirstAlert?.Tick == tick},{t.FirstLoss?.Tick == tick},{t.ContactTick == tick},{w.Escape?.TrafficId != null && w.Escape.Tick == tick},{t.ReferenceClosest?.Gap.Metres:R},{t.ReferenceContactTick == tick}");
+    }
+
+    public static string Save(string root, IReadOnlyList<Flight[]> runs, Flight[]? continued = null)
+    {
+        bool traffic = runs[0][0].Weather!.Traffic != null;
+        var suite = traffic ? ApproachTraffic.SuiteId : "approach-wind-v1";
+        if (continued != null) runs = [.. runs, continued];
         var modes = runs.SelectMany(trace => trace).Select(f => f.Engine).Distinct().ToArray();
         string engine = modes.Length == 1 ? modes[0].ToString() : "Mixed";
-        var dir = Directory.CreateDirectory(Path.Combine(root, "approach-wind-v1",
+        var dir = Directory.CreateDirectory(Path.Combine(root, suite,
             $"{engine}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}")).FullName;
         var summary = new List<object>();
         var html = new StringBuilder("""
@@ -50,12 +66,16 @@ public static class WindReport
             small,span{color:#47647b}span{float:right;font:15px/1.6 Consolas,monospace}strong{color:#007668;float:right}
             article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px 28px}
             svg{display:block;width:100%;margin-top:5px;background:#f6fafb}text{fill:#4e6577;font:13px Consolas,monospace}
-            </style><main><header><b>FLIGHTLAB　/　120 Hz</b><h1>风况与进近</h1>
+            .loss{color:#ae3c51}em{font-style:normal;color:#007668;font-weight:bold}
+            </style><main><header><b>FLIGHTLAB　/　120 Hz</b>
             """);
-        html.Append($"<p>{engine}　·　{runs.Count} 个样例　·　横风向右为正。橙色虚线标出首次接地或复飞决策。</p>");
+        html.Append(traffic ? "<h1>进近交通 · 通勤机横穿</h1>" : "<h1>风况与进近</h1>");
+        html.Append($"<p>{engine}　·　{runs.Count} 条轨迹　·　横风向右为正。橙色虚线标出首次接地或复飞决策。</p>");
+        if (traffic) html.Append("<p>下排放大最近交会过程，竖线标出最小净距步，红色水平线为样例要求的净距。预测仅使用当时的位置和速度。</p>");
         html.Append("<a href='telemetry.csv'>逐步遥测 CSV</a><a href='summary.json'>风况与事件 JSON</a></header>");
         using var csv = new StreamWriter(Path.Combine(dir, "telemetry.csv"), false, new UTF8Encoding(true));
-        csv.WriteLine("seed,tick,time_s,engine,phase,wind_x_mps,wind_y_mps,wind_z_mps,x_m,y_m,z_m,vx_mps,vy_mps,vz_mps,ground_speed_mps,airspeed_mps,traffic_gap_m,ground,landed,go_around,pitch,roll,yaw,thrust,brake,touch_x_m,touch_dz_m,touch_sink_mps,escape_decision,reference_wind_x_mps,reference_ground_speed_mps,reference_airspeed_mps,reference_end");
+        csv.WriteLine("seed,tick,time_s,engine,phase,wind_x_mps,wind_y_mps,wind_z_mps,x_m,y_m,z_m,vx_mps,vy_mps,vz_mps,ground_speed_mps,airspeed_mps,traffic_gap_m,ground,landed,go_around,pitch,roll,yaw,thrust,brake,touch_x_m,touch_dz_m,touch_sink_mps,escape_decision,reference_wind_x_mps,reference_ground_speed_mps,reference_airspeed_mps,reference_end" +
+            (traffic ? TrafficColumns : ""));
         foreach (var trace in runs)
         {
             var end = trace[^1];
@@ -65,11 +85,16 @@ public static class WindReport
             var outcome = end.WindOutcome;
             var touch = weather.Touch;
             var escape = weather.Escape;
+            var encounter = weather.Traffic;
+            int runId = summary.Count + 1;
+            bool replayed = trace == continued;
             summary.Add(new
             {
+                RunId = runId, ReplayedLandingInputs = replayed,
                 profile.Seed, profile.Name, profile.OffsetM, profile.Keys,
                 StartTick = first, EndTick = weather.Tick, Outcome = outcome, Touchdown = touch, Escape = escape,
-                LastHeightM = end.ApproachHeight, LastClimbMps = end.Vel.Y, MinimumTrafficGapM = (float?)null,
+                LastHeightM = end.ApproachHeight, LastClimbMps = end.Vel.Y, MinimumTrafficGapM = encounter?.Closest.Gap.Metres,
+                TrafficPlan = profile.Traffic, Traffic = encounter,
                 end.Failure, end.Auto.Reason
             });
             foreach (var f in trace)
@@ -79,10 +104,26 @@ public static class WindReport
                 string contact = touch?.Tick == tick ? Invariant($"{touch.X:R},{touch.DeltaZ:R},{touch.Sink:R}") : ",,";
                 string reference = f.Reference is { } r
                     ? Invariant($"{r.Wind.X:R},{r.GroundSpeed:R},{r.Speed:R},{r.End}") : ",,,";
-                csv.WriteLine(Invariant($"{profile.Seed},{tick},{(double)tick / WindConfig.Hz:F6},{f.Engine},{f.Auto.Phase},{f.Wind.X:R},{f.Wind.Y:R},{f.Wind.Z:R},{f.Pos.X:R},{f.Pos.Y:R},{f.Pos.Z:R},{f.Vel.X:R},{f.Vel.Y:R},{f.Vel.Z:R},{f.GroundSpeed:R},{f.Speed:R},,{f.Ground},{f.Landed},{f.GoAround},{c.Pitch:R},{c.Roll:R},{c.Yaw:R},{c.Thrust:R},{c.Brake},{contact},{escape?.Tick == tick},{reference}"));
+                csv.WriteLine(Invariant($"{profile.Seed},{tick},{(double)tick / WindConfig.Hz:F6},{f.Engine},{f.Auto.Phase},{f.Wind.X:R},{f.Wind.Y:R},{f.Wind.Z:R},{f.Pos.X:R},{f.Pos.Y:R},{f.Pos.Z:R},{f.Vel.X:R},{f.Vel.Y:R},{f.Vel.Z:R},{f.GroundSpeed:R},{f.Speed:R},{f.Weather.Traffic?.Step.Gap.Metres:R},{f.Ground},{f.Landed},{f.GoAround},{c.Pitch:R},{c.Roll:R},{c.Yaw:R},{c.Thrust:R},{c.Brake},{contact},{escape?.Tick == tick},{reference}") +
+                    TrafficRow(f.Weather, runId));
             }
-            html.Append($"<section><strong>{outcome}</strong><h2>{profile.Seed}　{WebUtility.HtmlEncode(profile.Name)}</h2>");
-            html.Append($"<small>初始横偏 {profile.OffsetM:F1} m　·　结束步 {weather.Tick}　·　进近空域无交通</small><p>");
+            string label = replayed ? "对照 · 继续进近" : WebUtility.HtmlEncode(profile.Name);
+            string result = encounter?.ContactTick != null ? "接触通勤机" : outcome;
+            html.Append($"<section><strong class='{(encounter?.FirstLoss != null ? "loss" : "")}'>{result}</strong><h2>{profile.Seed}　{label}</h2>");
+            html.Append($"<small>初始横偏 {profile.OffsetM:F1} m　·　结束步 {weather.Tick}　·　");
+            if (profile.Traffic is { } path && encounter != null)
+            {
+                html.Append($"风况 {path.WindSeed}　·　通勤机在 {path.CrossingTick / (double)WindConfig.Hz:F2} 秒穿过中线</small><p>");
+                if (replayed) html.Append($"预期失败对照。预警后回放 {path.WindSeed} 的原着陆操纵。");
+                if (encounter.FirstAlert is { } alert)
+                    html.Append($"第 {alert.Tick} 步预测未来 {path.LookaheadSeconds:F1} 秒内净距将降至 {alert.Gap.Metres:F2} m。");
+                if (encounter.FirstLoss is { } loss) html.Append($"第 {loss.Tick} 步实际间隔不足。");
+                if (encounter.ContactTick is { } hit) html.Append($"第 {hit} 步接触通勤机。");
+                html.Append($"<em>最小净距 {encounter.Closest.Gap.Metres:F2} m</em>（第 {encounter.Closest.Tick} 步），要求 ≥ {path.RequiredClearanceM:F0} m。");
+                if (encounter.ReferenceClosest is { } other) html.Append($"参考机最小净距 {other.Gap.Metres:F2} m。");
+                html.Append("</p><p>");
+            }
+            else html.Append("进近空域无交通</small><p>");
             if (first > 0) html.Append($"仅保留第 {first} 步起的遥测。");
             if (escape != null)
                 html.Append($"第 {escape.Tick} 步决定复飞，横偏 {escape.X:F2} m，轮高 {escape.Height:F2} m。");
@@ -90,15 +131,24 @@ public static class WindReport
                 html.Append($"第 {touch.Tick} 步首次接地，横偏 {touch.X:F2} m，纵偏 {touch.DeltaZ:F2} m，下沉率 {touch.Sink:F2} m/s。");
             else html.Append($"未接地，结束轮高 {end.ApproachHeight:F2} m，垂直速度 {end.Vel.Y:F2} m/s。");
             string reason = end.Auto.Phase == Leg.Failed ? end.Auto.Reason ?? end.Failure : end.Failure;
-            html.Append(WebUtility.HtmlEncode(reason)).Append("</p><article>");
+            if (encounter?.ContactTick == null) html.Append(WebUtility.HtmlEncode(reason));
+            html.Append("</p><article>");
             html.Append(Chart(trace, f => f.Wind.X, "横风", "m/s", "#087b73"));
             html.Append(Chart(trace, f => f.Pos.X, "跑道中线横偏", "m", "#20649b"));
+            if (encounter != null && encounter.Closest.Tick >= first)
+            {
+                int nearest = encounter.Closest.Tick;
+                var zoom = trace.Where(f => Math.Abs(f.Weather!.Tick - nearest) <= 2 * WindConfig.Hz).ToArray();
+                html.Append(Chart(zoom, f => (float)f.Weather!.Traffic!.Step.Gap.Metres, "实际净距", "m", "#087b73",
+                    nearest, (float)profile.Traffic!.RequiredClearanceM));
+                html.Append(Chart(zoom, f => f.Pos.Y - (float)profile.Traffic.HeightM, "相对高度", "m", "#20649b", nearest));
+            }
             html.Append("</article></section>");
         }
         File.WriteAllText(Path.Combine(dir, "summary.json"), JsonSerializer.Serialize(new
         {
-            Suite = "approach-wind-v1", Hz = WindConfig.Hz, Engine = engine, AimZ = Flight.LandingAimZ, Runs = summary
-        }, new JsonSerializerOptions { WriteIndented = true }));
+            Suite = suite, Hz = WindConfig.Hz, Engine = engine, AimZ = Flight.LandingAimZ, Runs = summary
+        }, new JsonSerializerOptions { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } }));
         string index = Path.Combine(dir, "index.html");
         File.WriteAllText(index, html.Append("<small>偏差单位为米。纵偏取接地 Z 减去评分基准 800 m，向跑道入口一侧为正。曲线每 6 步采样，CSV 保留全部物理步。</small></main></html>").ToString());
         return index;

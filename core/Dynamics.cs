@@ -48,16 +48,18 @@ public sealed class Dynamics(string project) : IDisposable
         f.PrepareWind(dt);
         bool guided = f.Auto.Active;
         if (guided) input = f.Auto.Guide(f, dt);
+        var start = f.Pos;
+        V? referenceStart = null;
         if (f.Reference is { End: false } other)
         {
+            referenceStart = other.Pos;
             other.Gear = f.Gear;
             other.Hook = f.Hook;
             other.Wind = f.Wind;
             other.Integrate(input, dt, guided, null);
         }
         f.Integrate(input, dt, guided, pipe);
-        if (guided) f.Auto.Evaluate(f, dt);
-        if (f.Weather != null) f.Weather = f.Weather.Commit(f);
+        f.FinishStep(start, referenceStart, guided, dt);
     }
     public void Dispose() { pipe?.Dispose(); pipe = null; bound = null; Mode = Solver.Native; }
 }

@@ -13,6 +13,7 @@ public sealed class WindProfile
     public float OffsetM { get; }
     public bool ExpectClimb { get; }
     public IReadOnlyList<WindKey> Keys { get; }
+    public TrafficPlan? Traffic { get; init; }
 
     internal WindProfile(int seed, string name, float offset, bool climb, WindKey[] keys)
     {
@@ -43,7 +44,7 @@ public sealed class WindProfile
     public Flight Start()
     {
         var f = Trial.Start();
-        f.Weather = new(this);
+        f.Weather = new(this, Traffic: Traffic?.Sample(0, null, f.Pos, f));
         return f;
     }
 }
@@ -54,7 +55,7 @@ public sealed class WindConfig
     public const string FileName = "approach-wind-v1.json";
     sealed record Sample(int Seed, string Name, float OffsetM, string Expected, WindKey[] Keys);
     sealed record Suite([property: JsonPropertyName("suite")] string SuiteId, string Status, int PhysicsHz, int PreviewSeed, Sample[] Profiles);
-    static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -113,18 +114,20 @@ public sealed record Touchdown(int Tick, float X, float Z, float Sink)
 {
     public float DeltaZ => Z - Flight.LandingAimZ;
 }
-public sealed record EscapeDecision(int Tick, float X, float Height);
+public sealed record EscapeDecision(int Tick, float X, float Height, string? TrafficId = null);
 
 // Every field is immutable so a Flight.Copy can retain this exact point in the approach.
-public sealed record WindRun(WindProfile Profile, int Tick = 0, Touchdown? Touch = null, EscapeDecision? Escape = null)
+public sealed record WindRun(WindProfile Profile, int Tick = 0, Touchdown? Touch = null, EscapeDecision? Escape = null,
+    TrafficState? Traffic = null)
 {
-    internal WindRun Commit(Flight f)
+    internal WindRun Commit(Flight f, Vector3 start, Vector3? referenceStart)
     {
         int next = Tick + 1;
         var touch = Touch;
         if (touch == null && f.Ground) touch = new(next, f.Pos.X, f.Pos.Z, f.Sink);
         var escape = Escape;
-        if (escape == null && f.Auto.Phase == Leg.Escape) escape = new(next, f.Pos.X, f.ApproachHeight);
-        return new(Profile, next, touch, escape);
+        if (escape == null && f.Auto.Phase == Leg.Escape)
+            escape = new(next, f.Pos.X, f.ApproachHeight, Traffic?.Conflict == true ? Profile.Traffic!.Id : null);
+        return new(Profile, next, touch, escape, Profile.Traffic?.Sample(next, Traffic, start, f, referenceStart));
     }
 }

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
 
-sealed class WindChecks
+sealed partial class WindChecks
 {
     int passed;
     void Check(bool ok, string name)
@@ -81,13 +81,22 @@ sealed class WindChecks
         if (!rows.MoveNext() || data.Count != runs.Count) throw new InvalidDataException("Incomplete wind report");
         var names = rows.Current.Split(',');
         var columns = names.Select((name, i) => (name, i)).ToDictionary(item => item.name, item => item.i);
+        int runId = 0;
         foreach (var trace in runs)
         {
             var weather = trace[^1].Weather!;
-            var summary = data.Single(d => d!["Seed"]!.GetValue<int>() == weather.Profile.Seed)!;
-            if (summary["StartTick"]!.GetValue<int>() != 0 || summary["EndTick"]!.GetValue<int>() != trace.Length - 1 ||
-                summary["Outcome"]!.GetValue<string>() != (weather.Profile.ExpectClimb ? "复飞完成" : "着陆停稳") ||
-                !summary.AsObject().ContainsKey("MinimumTrafficGapM") || summary["MinimumTrafficGapM"] != null ||
+            var summary = data[runId++]!;
+            var traffic = weather.Traffic;
+            var expected = traffic?.ContactTick != null ? "进近未完成" : weather.Profile.ExpectClimb ? "复飞完成" : "着陆停稳";
+            if (summary["Seed"]!.GetValue<int>() != weather.Profile.Seed || summary["RunId"]!.GetValue<int>() != runId ||
+                summary["StartTick"]!.GetValue<int>() != 0 || summary["EndTick"]!.GetValue<int>() != trace.Length - 1 ||
+                summary["Outcome"]!.GetValue<string>() != expected ||
+                !summary.AsObject().ContainsKey("MinimumTrafficGapM") || summary["MinimumTrafficGapM"]?.GetValue<double>() != traffic?.Closest.Gap.Metres ||
+                summary["Traffic"]?["FirstAlert"]?["Tick"]?.GetValue<int>() != traffic?.FirstAlert?.Tick ||
+                summary["Traffic"]?["Closest"]?["Tick"]?.GetValue<int>() != traffic?.Closest.Tick ||
+                summary["Traffic"]?["FirstLoss"]?["Tick"]?.GetValue<int>() != traffic?.FirstLoss?.Tick ||
+                summary["Traffic"]?["ContactTick"]?.GetValue<int>() != traffic?.ContactTick ||
+                summary["ReplayedLandingInputs"]!.GetValue<bool>() != (traffic?.ContactTick != null) ||
                 summary["Touchdown"]?["Tick"]?.GetValue<int>() != weather.Touch?.Tick ||
                 summary["Escape"]?["Tick"]?.GetValue<int>() != weather.Escape?.Tick)
                 throw new InvalidDataException("Wind summary events differ");
@@ -100,13 +109,14 @@ sealed class WindChecks
                 var wind = new Vector3(Number("wind_x_mps"), Number("wind_y_mps"), Number("wind_z_mps"));
                 var velocity = new Vector3(Number("vx_mps"), Number("vy_mps"), Number("vz_mps"));
                 if (fields.Length != names.Length || Number("seed") != weather.Profile.Seed || Number("tick") != tick ||
-                    wind != weather.Profile.At(tick) || velocity != trace[tick].Vel || Get("traffic_gap_m") != "" ||
+                    wind != weather.Profile.At(tick) || velocity != trace[tick].Vel || (traffic == null && Get("traffic_gap_m") != "") ||
                     Number("ground_speed_mps") != new Vector2(velocity.X, velocity.Z).Length() ||
                     Number("airspeed_mps") != (velocity - wind).Length() ||
                     (Get("touch_x_m") != "") != (weather.Touch?.Tick == tick) ||
                     bool.Parse(Get("escape_decision")) != (weather.Escape?.Tick == tick) ||
                     trace[tick].Reference is { } other && Number("reference_wind_x_mps") != other.Wind.X)
                     throw new InvalidDataException($"Inconsistent wind telemetry at {weather.Profile.Seed}/{tick}");
+                if (traffic != null) VerifyTrafficRow(Get, trace, tick, runId);
             }
         }
         if (rows.MoveNext()) throw new InvalidDataException("Unexpected wind telemetry");

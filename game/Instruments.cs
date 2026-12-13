@@ -21,7 +21,8 @@ public partial class Instruments : Control
     int view, replay, count;
     bool paused, slow, help;
     public Action<Lesson>? Selected;
-    public Action? SelectWind;
+    public Action? SelectWind, SelectTraffic;
+    public float PassView;
     public Action<string>? SelectCourse;
     public Action? NextSeed, CourseAction;
     public Action<Solver>? SwitchEngine;
@@ -44,6 +45,12 @@ public partial class Instruments : Control
     public override void _Input(InputEvent e)
     {
         if (help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (f?.Weather != null && click.Position.Y is >= 158 and <= 198 &&
+            click.Position.X >= W - 140 && click.Position.X <= W - 39)
+        {
+            if (f.Weather.Traffic == null) SelectTraffic?.Invoke(); else SelectWind?.Invoke();
+            return;
+        }
         if (click.Position.Y is >= 102 and <= 151 && click.Position.X is >= 24 and < 348)
         {
             SwitchEngine?.Invoke((Solver)((click.Position.X - 24) / 108)); return;
@@ -101,8 +108,18 @@ public partial class Instruments : Control
         {
             if (f.WindFinished && replay < 0)
             {
+                if (wind.Traffic != null)
+                    return $"{(f.Failure != "" ? f.Failure : f.WindOutcome)}    K  最近交会    O  报告    R  重试";
                 string outcome = f.Failure != "" ? f.Failure : f.Auto.Reason ?? f.WindOutcome;
                 return $"{outcome}    P  回看    O  风况报告    R  重试";
+            }
+            if (wind.Traffic is { } traffic)
+            {
+                if (wind.Tick == 0 && paused && replay < 0) return "Enter  开始进近    N  换横穿时刻    F  自动 / 手动";
+                if (traffic.FirstLoss != null) return "与通勤机间隔不足    观察右侧净距";
+                if (f.Auto.Phase == Leg.Escape && wind.Escape?.TrafficId != null) return "通勤机横穿    已中止着陆，正在复飞";
+                if (traffic.Conflict && !f.Ground) return "预计间隔不足    注意通勤机横穿";
+                if (f.Auto.Phase == Leg.Final) return "自动进近    观察通勤机与本机的净距";
             }
             if (wind.Tick == 0 && paused && replay < 0)
                 return "Enter  开始进近    N  切换风况    F  切换自动 / 手动";
@@ -255,6 +272,13 @@ public partial class Instruments : Control
             Tile(24, y + 230, 324, 43, Navy);
             Txt(41, y + 258, $"参考机接触{BodyName(course, hit.ObjectId)} · 第 {hit.Tick} 步", 16, Coral);
         }
+        if (f.Weather?.Traffic is { ReferenceClosest: { } min } traffic)
+        {
+            Tile(24, y + 230, 324, 43, Navy);
+            string diagnosis = traffic.ReferenceContactTick is { } at ? $"参考机接触通勤机 · 第 {at} 步" :
+                $"参考机最小净距    {min.Gap.Metres:F2} m";
+            Txt(41, y + 258, diagnosis, 16, traffic.ReferenceContactTick == null ? Sub : Coral);
+        }
     }
     public override void _Draw()
     {
@@ -294,7 +318,7 @@ public partial class Instruments : Control
             Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
             DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
         }
-        else if (course?.Termination == null && !f.WindFinished)
+        else if (course?.Termination == null && !f.WindFinished && PassView == 0)
         {
             float mid = cam.UnprojectPosition(new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Nose.X, f.Nose.Y, f.Nose.Z) * 600).Y;
             if (mid > 90 && mid < H - 218)
@@ -375,7 +399,7 @@ public partial class Instruments : Control
             string[] hints = ["Shift / Ctrl     增减油门      空格   轮刹","S / W    抬头与低头         A / D    左右滚转",
                 "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    教学场景               C   追尾 / 侧视 / 第一人称",
                 "Esc   暂停     T   慢放     R   重试     M   静音","P   回放最近 10 秒       ← →   逐帧       Enter   从此接管",
-                "5 – 9   海岸航路     0  风况进近     Enter 开始    N 换种子",
+                "5 – 9 海岸    0 风况    J 进近交通    N 换种子    K 最近交会",
                 "F2 原生   F3 Chrono   F4 对比      O 报告      Tab 返回"];
             for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 141 + i * 44, hints[i], 20, i == 7 ? Coral : Snow);
             Txt(x - 318, H / 2 + 211, "F  教学自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞", 20, Snow);

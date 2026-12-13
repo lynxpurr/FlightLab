@@ -21,7 +21,21 @@ public enum CoastViolation
     Contact, InsufficientClearance, MissedGate, OutOfBounds, Takeover, FlightFailure,
     SolverFault, Timeout, IncompleteWindow, UnstableFinish
 }
-public readonly record struct CoastGap(string ObjectId, double Metres, double Fraction, CoastViolation? Violation);
+public readonly record struct CoastGap(string ObjectId, double Metres, double Fraction, CoastViolation? Violation)
+{
+    // Player minus traffic at each end of the interval, in metres.
+    internal static CoastGap Sweep(string id, CoastPoint start, CoastPoint end, double radii, double clearance)
+    {
+        var delta = end - start;
+        double lengthSquared = delta.Dot(delta);
+        double fraction = lengthSquared == 0 ? 0 : Math.Clamp(-start.Dot(delta) / lengthSquared, 0, 1);
+        var offset = start.Lerp(end, fraction);
+        double gap = Math.Sqrt(offset.Dot(offset)) - radii;
+        CoastViolation? violation = gap <= 0 ? CoastViolation.Contact :
+            gap < clearance ? CoastViolation.InsufficientClearance : null;
+        return new(id, gap, fraction, violation);
+    }
+}
 public readonly record struct CoastCrossing(int Tick, CoastPoint Point, string? GateId);
 public record CoastGate(string Id, CoastPoint Center);
 public enum CoastKind { Solid, Traffic, Drifter }
@@ -114,15 +128,8 @@ public sealed class CoastGeometry
             var sphere = Solids[i];
             var relative = start - sphere.Center;
             var final = end - next[i].Center;
-            var delta = final - relative;
-            double lengthSquared = delta.Dot(delta);
-            double fraction = lengthSquared == 0 ? 0 : Math.Clamp(-relative.Dot(delta) / lengthSquared, 0, 1);
-            var offset = relative.Lerp(final, fraction);
-            double gap = Math.Sqrt(offset.Dot(offset)) - (playerRadius + sphere.Radius);
-            if (nearest.HasValue && gap >= nearest.Value.Metres) continue;
-            CoastViolation? violation = gap <= 0 ? CoastViolation.Contact :
-                gap < requiredClearance ? CoastViolation.InsufficientClearance : null;
-            nearest = new(sphere.Id, gap, fraction, violation);
+            var gap = CoastGap.Sweep(sphere.Id, relative, final, playerRadius + sphere.Radius, requiredClearance);
+            if (!nearest.HasValue || gap.Metres < nearest.Value.Metres) nearest = gap;
         }
         return nearest;
     }

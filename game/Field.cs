@@ -16,6 +16,9 @@ public partial class Field : Node3D
     Flight live = new(Lesson.Runway);
     WindConfig? windConfig;
     int windIndex = -1;
+    IReadOnlyList<WindProfile>? trafficProfiles;
+    int trafficIndex;
+    Node3D? commuter;
     Node3D? socks;
     readonly List<Node3D> sleeves = new();
     string windReport = "";
@@ -54,7 +57,8 @@ public partial class Field : Node3D
         airfield = models.World(this, carrier);
         (gear, hook) = models.Plane(jet);
         hud.Selected = Reset;
-        hud.SelectWind = StartWind;
+        hud.SelectWind = () => StartWind();
+        hud.SelectTraffic = () => StartWind(true);
         hud.SelectCourse = StartCoast;
         hud.NextSeed = NextSeed;
         hud.CourseAction = CourseAction;
@@ -149,23 +153,26 @@ public partial class Field : Node3D
         clips.Clear();
         LoadFlight(Flight.Level(), course: judge);
     }
-    void StartWind()
+    void StartWind(bool withTraffic = false)
     {
         if (fault) return;
+        var root = ProjectSettings.GlobalizePath("res://");
         try
         {
-            windConfig ??= WindConfig.Load(ProjectSettings.GlobalizePath("res://"));
+            windConfig ??= WindConfig.Load(root);
             if (windIndex < 0) windIndex = windConfig.PreviewIndex;
+            if (withTraffic) trafficProfiles ??= ApproachTraffic.Load(root, windConfig);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             GD.PushError(error.Message);
-            hud.SolverMessage = "风况配置读取失败，请检查 " + WindConfig.FileName;
+            hud.SolverMessage = "进近配置读取失败，请检查 " +
+                (windConfig == null ? WindConfig.FileName : ApproachTraffic.FileName);
             return;
         }
         suite = null;
         clips.Clear();
-        LoadFlight(windConfig.Profiles[windIndex].Start());
+        LoadFlight((withTraffic ? trafficProfiles![trafficIndex] : windConfig.Profiles[windIndex]).Start());
     }
     string SaveWindReport()
     {
@@ -198,8 +205,10 @@ public partial class Field : Node3D
         if (help || replay >= 0 || fault || capturing) return;
         if (live.Weather != null)
         {
-            windIndex = (windIndex + 1) % windConfig!.Profiles.Count;
-            StartWind();
+            bool traffic = live.Weather.Traffic != null;
+            if (traffic) trafficIndex = (trafficIndex + 1) % trafficProfiles!.Count;
+            else windIndex = (windIndex + 1) % windConfig!.Profiles.Count;
+            StartWind(traffic);
             return;
         }
         if (coast == null) return;
@@ -209,7 +218,7 @@ public partial class Field : Node3D
     void CourseAction()
     {
         if (!FullHistory || help || replay >= 0 || fault || capturing) return;
-        if (live.WindFinished) StartWind();
+        if (live.WindFinished) StartWind(live.Weather!.Traffic != null);
         else if (coast?.Termination != null) StartCoast(coast.CaseId);
         else paused = !paused;
     }
@@ -228,6 +237,12 @@ public partial class Field : Node3D
             airfield.AddChild(socks);
         }
         if (socks != null) socks.Visible = live.Weather != null;
+        if (commuter == null && live.Weather?.Traffic != null)
+        {
+            commuter = new Models().Commuter();
+            airfield.AddChild(commuter);
+        }
+        if (commuter != null) commuter.Visible = live.Weather?.Traffic != null;
         coast = course;
         airfield.Visible = carrier.Visible = coast == null;
         if (shore == null && coast != null)
@@ -289,7 +304,7 @@ public partial class Field : Node3D
     void Toggle()
     {
         if (help || replay >= 0 || capturing || fault || coast != null) return;
-        if (live.WindFinished) { StartWind(); return; }
+        if (live.WindFinished) { StartWind(live.Weather!.Traffic != null); return; }
         if (live.End || suite?.Finished == true)
         {
             Reset(live.Mode);
@@ -314,6 +329,14 @@ public partial class Field : Node3D
             report = "";
         }
     }
+    void ReviewClosest()
+    {
+        if (live.Weather?.Traffic is not { } traffic || !live.WindFinished) return;
+        int index = traffic.Closest.Tick - history[0].Plane.Weather!.Tick;
+        if (index < 0) { hud.SolverMessage = "最近交会已超出回放范围"; return; }
+        if (replay < 0) pausedBeforeReplay = paused;
+        replay = index; paused = true; help = false;
+    }
     public override void _Input(InputEvent ev)
     {
         if (capturing || ev is not InputEventKey { Pressed: true, Echo: false } key) return;
@@ -333,9 +356,10 @@ public partial class Field : Node3D
             case Key.Key8: StartCoast("S4"); break;
             case Key.Key9: StartCoast("S5"); break;
             case Key.Key0: StartWind(); break;
+            case Key.J: StartWind(true); break;
             case Key.N: NextSeed(); break;
             case Key.R:
-                if (live.Weather != null) StartWind();
+                if (live.Weather != null) StartWind(live.Weather.Traffic != null);
                 else if (coast != null) StartCoast(coast.CaseId);
                 else Reset(live.Mode);
                 break;
@@ -353,6 +377,7 @@ public partial class Field : Node3D
                 break;
             case Key.T: fast = false; slow = !slow; break;
             case Key.V: slow = false; fast = !fast; break;
+            case Key.K: ReviewClosest(); break;
             case Key.P:
                 if (coast?.Tick == 0 || live.Weather?.Tick == 0) break;
                 if (replay < 0) pausedBeforeReplay = paused;
@@ -442,6 +467,12 @@ public partial class Field : Node3D
         var f = Current;
         if (f.Weather != null)
             foreach (var sleeve in sleeves) sleeve.Rotation = new(0, 0, Atan2(f.Wind.X, 2.5f));
+        if (f.Weather is { Traffic: { } traffic, Profile.Traffic: { } path })
+        {
+            commuter!.Position = new((float)traffic.X, (float)path.HeightM, (float)path.ZM);
+            commuter.Rotation = new(0, -Sign((float)path.SpeedXMps) * PI / 2, 0);
+            commuter.Scale = V.One * (float)(path.TrafficRadiusM / 12);
+        }
         if (CurrentCourse is { } course)
         {
             foreach (var body in course.Geometry.Solids)
@@ -470,6 +501,7 @@ public partial class Field : Node3D
         dir = dir.Normalized();
         var up = V.Up;
         var center = jet.Position;
+        hud.PassView = 0;
         jet.Visible = view != 2;
         if (view == 1)
         {
@@ -502,7 +534,20 @@ public partial class Field : Node3D
             var climb = f.Mode == Lesson.Cobra ? 0 : Math.Clamp(f.Vel.Y / Max(1, f.Speed), -.24f, .45f);
             float pullback = f.Weather == null ? 0 : Max(0, climb) * 25;
             camera.Position = center - dir * (25 + pullback) + up * Max(1, 7 - climb * 23);
-            camera.LookAt(center + dir * 12 + up * (.7f + climb * 12 - pullback * .32f));
+            var target = center + dir * 12 + up * (.7f + climb * 12 - pullback * .32f);
+            if (f.Weather?.Traffic != null && (f.Auto.Active || f.WindFinished || replay >= 0))
+            {
+                // Widen the chase shot for the pass, using only the selected frame.
+                var other = commuter!.Position;
+                float distance = center.DistanceTo(other);
+                float blend = 1 - Mathf.SmoothStep(120, 320, distance);
+                hud.PassView = blend;
+                var midpoint = (center + other) / 2;
+                var eye = midpoint + new V(-1.05f, 1.36f, 1.32f) * Max(45, distance);
+                camera.Position = camera.Position.Lerp(eye, blend);
+                target = target.Lerp(midpoint - up * (.055f * distance), blend);
+            }
+            camera.LookAt(target);
         }
         hud.Display(f, camera, view, paused, slow, help, replay, history.Count, fast, suite, report != "", CurrentCourse);
     }
@@ -786,8 +831,64 @@ public partial class Field : Node3D
             Tap(Key.Key0);
             Tap(Key.N);
             Require(live.Weather?.Profile.Seed == 53002 && live.Wind.X == 4, "fixed wind preview");
+            Click(width - 90, 179);
+            _Process(0);
+            Require(paused && live.Weather is { Profile.Seed: 54001, Traffic.X: -720, Tick: 0 } &&
+                commuter!.Visible && commuter.Position == new V(-720, 14, 1095) &&
+                (commuter.Basis * V.Forward).X > .99f, "crossing preview and commuter direction");
+            Tap(Key.Enter);
+            ApproachUntil(1440);
+            Tap(Key.Escape); _PhysicsProcess(Flight.StepTime); _Process(0);
+            Require(live.Weather!.Tick == 1440 && commuter!.Position.X == 0 && live.Weather.Traffic!.FirstAlert == null,
+                "paused commuter at scheduled crossing");
+            Tap(Key.Escape); Tap(Key.V);
+            ApproachUntil(7000);
+            Require(live.Landed && live.Weather!.Traffic is { FirstLoss: null, FirstAlert: null } &&
+                live.Weather.Escape == null, "early crossing landing in accelerated playback");
+            Tap(Key.N);
+            Require(paused && live.Weather is { Profile.Seed: 54002, Tick: 0, Traffic.X: -855 },
+                "switch to later crossing");
+            Tap(Key.Enter);
+            ApproachUntil(1147);
+            Require(live.Weather is { Traffic.Conflict: true, Traffic.FirstAlert.Tick: 1147, Escape: null },
+                "traffic alert precedes automatic decision");
+            Tap(Key.Left); _Process(0);
+            Require(Current.Weather!.Traffic!.FirstAlert == null && commuter!.Position.X == -282 &&
+                live.Weather!.Tick == 1147, "historical commuter and alert follow rewind");
+            Tap(Key.Enter);
+            ApproachUntil(1149);
+            Require(live.Weather is { Traffic.Conflict: true, Escape: null } && !live.Auto.Active,
+                "manual branch warns without automatic climb");
+            Tap(Key.F);
+            ApproachUntil(1150);
+            Require(live.Weather!.Escape is { Tick: 1150, TrafficId: "commuter" }, "re-engage during conflict");
+            Tap(Key.R);
+            Require(paused && live.Weather is { Profile.Seed: 54002, Tick: 0, Escape: null, Traffic.FirstAlert: null },
+                "retry clears traffic decision and closest pass");
+            Tap(Key.Enter); Tap(Key.V);
+            ApproachUntil(7000);
+            var cleared = live.Weather!;
+            Require(live.WindFinished && live.GoAround && cleared.Escape is { Tick: 1148, TrafficId: "commuter" } &&
+                cleared.Traffic is { FirstLoss: null, Closest.Gap.Metres: > 15 } && cleared.Touch == null &&
+                cleared.Tick > cleared.Traffic.Closest.Tick, "automatic climb observes full closest pass");
+            Require(File.Exists(SaveWindReport()) && windReport.Contains(ApproachTraffic.SuiteId),
+                "traffic report is independent of wind samples");
+            Tap(Key.K); _Process(0);
+            Require(paused && Current.Weather!.Tick == cleared.Traffic!.Closest.Tick &&
+                commuter!.Position.X == (float)Current.Weather.Traffic!.X, "jump directly to closest crossing");
+            Tap(Key.Left); Tap(Key.Enter); Tap(Key.F);
+            ApproachUntil(7000);
+            Require(live.WindFinished && live.GoAround && live.Weather == cleared && windReport == "",
+                "branch before closest pass restores escape, separation and traffic clock");
+            Tap(Key.N);
+            Require(live.Weather is { Profile.Seed: 54001, Tick: 0 }, "traffic samples wrap separately");
+            Click(width - 90, 179);
+            Require(live.Weather is { Profile.Seed: 53002, Traffic: null } && !commuter!.Visible,
+                "wind panel returns to prior wind seed without traffic");
+            Tap(Key.J);
+            Require(live.Weather?.Profile.Seed == 54001 && commuter!.Visible, "direct traffic shortcut");
             Tap(Key.Key5);
-            Require(coast != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible,
+            Require(coast != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible && !commuter!.Visible,
                 "coast remains wind-free");
             Tap(Key.Key0); Tap(Key.F6);
             Require(suite != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible &&
@@ -881,6 +982,27 @@ public partial class Field : Node3D
             if (live.Weather!.Tick == 1800) await Save($"{physics.Mode}-Wind-Escape");
         }
         await Save($"{physics.Mode}-Wind-Climb");
+        trafficIndex = 0;
+        do
+        {
+            StartWind(true);
+            if (live.Weather?.Traffic == null) throw new InvalidOperationException("Traffic preview unavailable");
+            if (trafficIndex == 0) await Save($"{physics.Mode}-Traffic-Preview");
+            paused = false;
+            while (!live.WindFinished)
+            {
+                StepFlight(default);
+                history.Add(Snapshot());
+                var w = live.Weather!;
+                if (w.Escape?.Tick == w.Tick) await Save($"{physics.Mode}-Traffic-Decision");
+                if (w.Tick == w.Profile.Traffic!.CrossingTick)
+                    await Save($"{physics.Mode}-Traffic-{w.Profile.Seed}");
+                if (w.Tick > 7200) throw new InvalidOperationException("Traffic capture timed out");
+            }
+            await Save($"{physics.Mode}-Traffic-{(live.Landed ? "Landed" : "Climb")}");
+            ReviewClosest();
+            await Save($"{physics.Mode}-Traffic-Closest-{live.Weather!.Profile.Seed}");
+        } while (++trafficIndex < trafficProfiles!.Count);
         GetTree().Quit();
     }
 }

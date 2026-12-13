@@ -178,6 +178,13 @@ public partial class Instruments
         DrawCircle(cam.UnprojectPosition(here + axis * (float)judge.Config.PlayerRadius), 5, Snow, true, -1, true);
     }
 
+    void CommuterIcon(P icon, float dir, Color ink)
+    {
+        P Wing(float dx, float dy) => icon + new P(dx * dir, dy);
+        DrawColoredPolygon([Wing(12, 0), Wing(5, 2), Wing(-3, 11), Wing(-5, 11), Wing(-2, 2),
+            Wing(-8, 1), Wing(-11, 4), Wing(-11, -4), Wing(-8, -1), Wing(-2, -2),
+            Wing(-5, -11), Wing(-3, -11), Wing(5, -2)], ink);
+    }
     void CoastMap(CoastJudge judge, float center)
     {
         var geometry = judge.Geometry;
@@ -241,13 +248,7 @@ public partial class Instruments
             DrawLine(p, icon, ink, 1.3f, true);
             DrawArc(p, Max(5, (float)body.Radius * scaleX), 0, Tau, 24, ink, 2, true);
             DrawCircle(icon, 14, Ink);
-            if (airliner)
-            {
-                P Wing(float dx, float dy) => icon + new P(dx * dir, dy);
-                DrawColoredPolygon([Wing(12, 0), Wing(5, 2), Wing(-3, 11), Wing(-5, 11), Wing(-2, 2),
-                    Wing(-8, 1), Wing(-11, 4), Wing(-11, -4), Wing(-8, -1), Wing(-2, -2),
-                    Wing(-5, -11), Wing(-3, -11), Wing(5, -2)], ink);
-            }
+            if (airliner) CommuterIcon(icon, dir, ink);
             else
             {
                 DrawCircle(icon - new P(0, 3), 8, ink, true, -1, true);

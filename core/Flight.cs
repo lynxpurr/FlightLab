@@ -56,10 +56,12 @@ public sealed class Flight
     public bool OnLand => Pos.X < 490;
     public bool Runway => Abs(Pos.X) < StripWidth / 2 && Abs(Pos.Z - StripZ) < StripLength / 2;
     public bool End => Failure != "" || Landed;
+    internal bool PastTraffic => Weather?.Profile.Traffic?.Passed(Pos.Z) ?? true;
     public bool WindFinished => Weather != null && (End || Auto.Done ||
-        (GoAround && !Ground && ApproachHeight > 45 && Vel.Y > 0));
+        (GoAround && !Ground && ApproachHeight > 45 && Vel.Y > 0 && PastTraffic));
     public string WindOutcome => !WindFinished ? "飞行中" :
         Failure != "" || Auto.Phase == Leg.Failed ? "进近未完成" :
+        Weather?.Traffic?.FirstLoss != null ? "间隔不足" :
         Landed ? "着陆停稳" : GoAround ? "复飞完成" : "进近未完成";
     public float RelativeSpeed => (Vel - (OverDeck ? Ship.At(Pos) : V.Zero)).Length();
     public const float LandingAimZ = 800;
@@ -109,9 +111,18 @@ public sealed class Flight
         PrepareWind(dt);
         bool guided = Auto.Active;
         if (guided) input = Auto.Guide(this, dt);
+        var start = Pos;
         Integrate(input, dt, guided, null);
+        FinishStep(start, null, guided, dt);
+    }
+    internal void FinishStep(V start, V? referenceStart, bool guided, float dt)
+    {
+        if (Weather != null)
+        {
+            Weather = Weather.Commit(this, start, referenceStart);
+            if (Weather.Traffic?.ContactTick != null) Failure = "接触通勤机";
+        }
         if (guided) Auto.Evaluate(this, dt);
-        if (Weather != null) Weather = Weather.Commit(this);
     }
     internal void Integrate(Controls input, float dt, bool guided, ChronoPipe? chrono)
     {
