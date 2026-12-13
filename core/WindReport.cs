@@ -1,0 +1,106 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using static System.FormattableString;
+
+namespace FlightLab;
+
+// The game can export a manual branch. The test harness exports a complete set of guided approaches.
+public static class WindReport
+{
+    static string Chart(Flight[] samples, Func<Flight, float> read, string title, string unit, string color)
+    {
+        int first = samples[0].Weather!.Tick;
+        var last = samples[^1].Weather!;
+        float low = samples.Min(read), high = samples.Max(read);
+        string range = low == high ? Invariant($"恒定 {low:F1}") : Invariant($"{low:F1} ～ {high:F1}");
+        float min = Math.Min(0, low), max = Math.Max(0, high);
+        float span = Math.Max(1, max - min);
+        float X(int tick) => 10 + 420f * (tick - first) / Math.Max(1, last.Tick - first);
+        float Y(float value) => 54 - (value - (max + min) / 2) * 84 / span;
+        var points = string.Join(" ", samples.Where(f => f.Weather!.Tick % 6 == 0 || f == samples[0] || f == samples[^1])
+            .Select(f => Invariant($"{X(f.Weather!.Tick):F2},{Y(read(f)):F2}")));
+        string marker = (last.Escape?.Tick ?? last.Touch?.Tick) is { } t && t >= first
+            ? Invariant($"<line x1='{X(t):F2}' x2='{X(t):F2}' y1='6' y2='102' stroke='#cc591e' stroke-dasharray='4 3'/>") : "";
+        return Invariant($"""
+            <div><b>{title}</b><span>{range} {unit}</span>
+            <svg viewBox="0 0 440 126" role="img" aria-label="{title}">
+            <line x1="10" x2="430" y1="{Y(0):F2}" y2="{Y(0):F2}" stroke="#b7cbd4"/>
+            <polyline fill="none" stroke="{color}" stroke-width="2.6" points="{points}"/>{marker}
+            <text x="10" y="121">{first / (double)WindConfig.Hz:F2} s</text><text x="430" y="121" text-anchor="end">{last.Tick / (double)WindConfig.Hz:F2} s</text>
+            </svg></div>
+            """);
+    }
+
+    public static string Save(string root, IReadOnlyList<Flight[]> runs)
+    {
+        var modes = runs.SelectMany(trace => trace).Select(f => f.Engine).Distinct().ToArray();
+        string engine = modes.Length == 1 ? modes[0].ToString() : "Mixed";
+        var dir = Directory.CreateDirectory(Path.Combine(root, "approach-wind-v1",
+            $"{engine}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}")).FullName;
+        var summary = new List<object>();
+        var html = new StringBuilder("""
+            <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>FlightLab · 风况与进近</title>
+            <style>
+            body{background:#eff4f6;color:#143249;font:16px/1.6 "Microsoft YaHei",sans-serif;margin:0}
+            main{max-width:1040px;margin:auto;padding:32px 4%}header,section{border-radius:15px;padding:22px 28px;margin-bottom:18px}
+            header{background:#0b263b;color:white}header b,a{color:#6ef0d7}a{margin-right:20px}h1,h2{margin:5px 0}
+            section{background:white;border:1px solid #dfe9ed;break-inside:avoid}h2{font-size:21px}
+            small,span{color:#47647b}span{float:right;font:15px/1.6 Consolas,monospace}strong{color:#007668;float:right}
+            article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px 28px}
+            svg{display:block;width:100%;margin-top:5px;background:#f6fafb}text{fill:#4e6577;font:13px Consolas,monospace}
+            </style><main><header><b>FLIGHTLAB　/　120 Hz</b><h1>风况与进近</h1>
+            """);
+        html.Append($"<p>{engine}　·　{runs.Count} 个样例　·　横风向右为正。橙色虚线标出首次接地或复飞决策。</p>");
+        html.Append("<a href='telemetry.csv'>逐步遥测 CSV</a><a href='summary.json'>风况与事件 JSON</a></header>");
+        using var csv = new StreamWriter(Path.Combine(dir, "telemetry.csv"), false, new UTF8Encoding(true));
+        csv.WriteLine("seed,tick,time_s,engine,phase,wind_x_mps,wind_y_mps,wind_z_mps,x_m,y_m,z_m,vx_mps,vy_mps,vz_mps,ground_speed_mps,airspeed_mps,traffic_gap_m,ground,landed,go_around,pitch,roll,yaw,thrust,brake,touch_x_m,touch_dz_m,touch_sink_mps,escape_decision,reference_wind_x_mps,reference_ground_speed_mps,reference_airspeed_mps,reference_end");
+        foreach (var trace in runs)
+        {
+            var end = trace[^1];
+            var weather = end.Weather!;
+            var profile = weather.Profile;
+            int first = trace[0].Weather!.Tick;
+            var outcome = end.WindOutcome;
+            var touch = weather.Touch;
+            var escape = weather.Escape;
+            summary.Add(new
+            {
+                profile.Seed, profile.Name, profile.OffsetM, profile.Keys,
+                StartTick = first, EndTick = weather.Tick, Outcome = outcome, Touchdown = touch, Escape = escape,
+                LastHeightM = end.ApproachHeight, LastClimbMps = end.Vel.Y, MinimumTrafficGapM = (float?)null,
+                end.Failure, end.Auto.Reason
+            });
+            foreach (var f in trace)
+            {
+                int tick = f.Weather!.Tick;
+                var c = f.Input;
+                string contact = touch?.Tick == tick ? Invariant($"{touch.X:R},{touch.DeltaZ:R},{touch.Sink:R}") : ",,";
+                string reference = f.Reference is { } r
+                    ? Invariant($"{r.Wind.X:R},{r.GroundSpeed:R},{r.Speed:R},{r.End}") : ",,,";
+                csv.WriteLine(Invariant($"{profile.Seed},{tick},{(double)tick / WindConfig.Hz:F6},{f.Engine},{f.Auto.Phase},{f.Wind.X:R},{f.Wind.Y:R},{f.Wind.Z:R},{f.Pos.X:R},{f.Pos.Y:R},{f.Pos.Z:R},{f.Vel.X:R},{f.Vel.Y:R},{f.Vel.Z:R},{f.GroundSpeed:R},{f.Speed:R},,{f.Ground},{f.Landed},{f.GoAround},{c.Pitch:R},{c.Roll:R},{c.Yaw:R},{c.Thrust:R},{c.Brake},{contact},{escape?.Tick == tick},{reference}"));
+            }
+            html.Append($"<section><strong>{outcome}</strong><h2>{profile.Seed}　{WebUtility.HtmlEncode(profile.Name)}</h2>");
+            html.Append($"<small>初始横偏 {profile.OffsetM:F1} m　·　结束步 {weather.Tick}　·　进近空域无交通</small><p>");
+            if (first > 0) html.Append($"仅保留第 {first} 步起的遥测。");
+            if (escape != null)
+                html.Append($"第 {escape.Tick} 步决定复飞，横偏 {escape.X:F2} m，轮高 {escape.Height:F2} m。");
+            if (touch != null)
+                html.Append($"第 {touch.Tick} 步首次接地，横偏 {touch.X:F2} m，纵偏 {touch.DeltaZ:F2} m，下沉率 {touch.Sink:F2} m/s。");
+            else html.Append($"未接地，结束轮高 {end.ApproachHeight:F2} m，垂直速度 {end.Vel.Y:F2} m/s。");
+            string reason = end.Auto.Phase == Leg.Failed ? end.Auto.Reason ?? end.Failure : end.Failure;
+            html.Append(WebUtility.HtmlEncode(reason)).Append("</p><article>");
+            html.Append(Chart(trace, f => f.Wind.X, "横风", "m/s", "#087b73"));
+            html.Append(Chart(trace, f => f.Pos.X, "跑道中线横偏", "m", "#20649b"));
+            html.Append("</article></section>");
+        }
+        File.WriteAllText(Path.Combine(dir, "summary.json"), JsonSerializer.Serialize(new
+        {
+            Suite = "approach-wind-v1", Hz = WindConfig.Hz, Engine = engine, AimZ = Flight.LandingAimZ, Runs = summary
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        string index = Path.Combine(dir, "index.html");
+        File.WriteAllText(index, html.Append("<small>偏差单位为米。纵偏取接地 Z 减去评分基准 800 m，向跑道入口一侧为正。曲线每 6 步采样，CSV 保留全部物理步。</small></main></html>").ToString());
+        return index;
+    }
+}

@@ -100,6 +100,23 @@ internal class Models
         return (gear, hook);
     }
 
+    public Node3D WindSocks(List<Node3D> sleeves)
+    {
+        var root = new Node3D();
+        foreach (float z in new[] { 1100f, 780f, 460f })
+        {
+            var foot = new V(43, 0, z);
+            Round(root, foot + V.Up * 4, .09f, .16f, 8, "f8fbff");
+            var sleeve = new Node3D { Position = foot + V.Up * 8 };
+            root.AddChild(sleeve);
+            for (int i = 0; i < 5; i++)
+                Round(sleeve, V.Down * (.5f + i), .78f - i * .1f, .68f - i * .1f, 1,
+                    i % 2 == 0 ? "ff5516" : "fff9ec");
+            sleeves.Add(sleeve);
+        }
+        return root;
+    }
+
     public Node3D Shore()
     {
         var root = new Node3D();
@@ -301,7 +318,9 @@ internal class Models
         });
         var world = new Node3D();
         scene.AddChild(world);
-        var water = (MeshInstance3D)Box(world, new(0, -2, 0), new(80000, 1, 80000), "135c7f");
+        // Shorter triangles keep runway paint and turf separated at shallow camera angles.
+        var water = Add(world, new PlaneMesh { Size = new(40000, 80000), SubdivideWidth = 79, SubdivideDepth = 159 },
+            new(20468, -1.5f, 0), "135c7f");
         water.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type spatial;
             varying vec2 sea;
@@ -316,11 +335,15 @@ internal class Models
                 ROUGHNESS=.87;
             }
             """ } };
-        Box(world, new(-19510, -.6f, 0), new(40000, 1.2f, 60000), "70905a");
+        Add(world, new PlaneMesh { Size = new(40000, 60000), SubdivideWidth = 159, SubdivideDepth = 239 },
+            new(-19510, 0, 0), "70905a");
         Box(world, new(479, .01f, 0), new(22, .1f, 6000), "e2c988");
-        Box(world, new(0, .015f, -200), new(68, .04f, 2700), "909697");
-        Box(world, new(0, .046f, Flight.StripZ), new(Flight.StripWidth, .035f, Flight.StripLength), "454e5a");
-        Box(world, new(-140, .06f, -200), new(64, .04f, 2530), "70797b");
+        void Pavement(float x, float y, float width, float length, string color) =>
+            Add(world, new PlaneMesh { Size = new(width, length), SubdivideDepth = 53 },
+                new(x, y, Flight.StripZ), color);
+        Pavement(0, .035f, 68, Flight.StripLength, "909697");
+        Pavement(0, .0635f, Flight.StripWidth, Flight.StripLength, "454e5a");
+        Pavement(-140, .08f, 64, 2530, "70797b");
         for (int i = 0; i < 9; i++)
             Box(world, new(-101, .04f, 960 - i * 279), new(142, .04f, 34), "70797b");
         for (int z = -1500; z < 1140; z += 45)

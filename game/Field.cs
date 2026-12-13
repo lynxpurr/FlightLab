@@ -14,6 +14,11 @@ public partial class Field : Node3D
     readonly AudioStreamPlayer engine = new();
     bool muted;
     Flight live = new(Lesson.Runway);
+    WindConfig? windConfig;
+    int windIndex = -1;
+    Node3D? socks;
+    readonly List<Node3D> sleeves = new();
+    string windReport = "";
     CoastConfig? coastConfig;
     CoastJudge? coast;
     Node3D? coastWorld;
@@ -31,10 +36,11 @@ public partial class Field : Node3D
     Frame Snapshot() => new(live.Copy(), coast?.Copy());
     int replay = -1, view, tick;
     bool paused, pausedBeforeReplay, slow, help, capturing;
-    bool CanConfigure => !live.End && coast?.Termination == null && replay < 0 && !paused && !help;
+    bool CanConfigure => !live.End && !live.WindFinished && coast?.Termination == null && replay < 0 && !paused && !help;
     Flight Current => replay < 0 ? live : history[replay].Plane;
     CoastJudge? CurrentCourse => replay < 0 ? coast : history[replay].Course;
-    int ReplayHz => coast == null ? 60 : 120;
+    bool FullHistory => coast != null || live.Weather != null;
+    int ReplayHz => FullHistory ? 120 : 60;
     static V Vec(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
     static bool Pressed(Key key) => Input.IsPhysicalKeyPressed(key) || Input.IsKeyPressed(key);
     static float Pair(Key a, Key b) => (Pressed(a) ? 1 : 0) - (Pressed(b) ? 1 : 0);
@@ -48,6 +54,7 @@ public partial class Field : Node3D
         airfield = models.World(this, carrier);
         (gear, hook) = models.Plane(jet);
         hud.Selected = Reset;
+        hud.SelectWind = StartWind;
         hud.SelectCourse = StartCoast;
         hud.NextSeed = NextSeed;
         hud.CourseAction = CourseAction;
@@ -142,16 +149,68 @@ public partial class Field : Node3D
         clips.Clear();
         LoadFlight(Flight.Level(), course: judge);
     }
+    void StartWind()
+    {
+        if (fault) return;
+        try
+        {
+            windConfig ??= WindConfig.Load(ProjectSettings.GlobalizePath("res://"));
+            if (windIndex < 0) windIndex = windConfig.PreviewIndex;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            GD.PushError(error.Message);
+            hud.SolverMessage = "风况配置读取失败，请检查 " + WindConfig.FileName;
+            return;
+        }
+        suite = null;
+        clips.Clear();
+        LoadFlight(windConfig.Profiles[windIndex].Start());
+    }
+    string SaveWindReport()
+    {
+        if (windReport == "")
+            windReport = WindReport.Save(ProjectSettings.GlobalizePath("res://reports"),
+                [history.Select(frame => frame.Plane).ToArray()]);
+        return windReport;
+    }
+    void OpenReport()
+    {
+        string path = report;
+        if (live.Weather != null)
+        {
+            if (replay >= 0 || !live.WindFinished) return;
+            try
+            {
+                path = SaveWindReport();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                GD.PushError(e.Message);
+                hud.SolverMessage = "风况报告写入失败，请检查 reports 目录";
+                return;
+            }
+        }
+        if (path != "") OS.ShellOpen(new Uri(path).AbsoluteUri);
+    }
     void NextSeed()
     {
-        if (coast == null || help || replay >= 0 || fault || capturing) return;
+        if (help || replay >= 0 || fault || capturing) return;
+        if (live.Weather != null)
+        {
+            windIndex = (windIndex + 1) % windConfig!.Profiles.Count;
+            StartWind();
+            return;
+        }
+        if (coast == null) return;
         variant = (variant + 1) % coast.Config.Variants.Count;
         StartCoast(coast.CaseId);
     }
     void CourseAction()
     {
-        if (coast == null || help || replay >= 0 || fault || capturing) return;
-        if (coast.Termination != null) StartCoast(coast.CaseId);
+        if (!FullHistory || help || replay >= 0 || fault || capturing) return;
+        if (live.WindFinished) StartWind();
+        else if (coast?.Termination != null) StartCoast(coast.CaseId);
         else paused = !paused;
     }
     void NextTrial()
@@ -162,6 +221,13 @@ public partial class Field : Node3D
     void LoadFlight(Flight fresh, bool bound = false, CoastJudge? course = null)
     {
         live = fresh;
+        windReport = "";
+        if (socks == null && live.Weather != null)
+        {
+            socks = new Models().WindSocks(sleeves);
+            airfield.AddChild(socks);
+        }
+        if (socks != null) socks.Visible = live.Weather != null;
         coast = course;
         airfield.Visible = carrier.Visible = coast == null;
         if (shore == null && coast != null)
@@ -180,7 +246,7 @@ public partial class Field : Node3D
         if (coastWorld != null) AddChild(coastWorld);
         hud.SolverMessage = "";
         replay = -1; tick = sample = 0;
-        paused = coast != null; help = false; view = live.Mode == Lesson.Cobra ? 1 : 0;
+        paused = FullHistory; help = false; view = live.Mode == Lesson.Cobra ? 1 : 0;
         fast = suite != null && live.Mode != Lesson.Cobra;
         slow = live.Mode == Lesson.Cobra && suite == null;
         intermission = 0;
@@ -223,6 +289,7 @@ public partial class Field : Node3D
     void Toggle()
     {
         if (help || replay >= 0 || capturing || fault || coast != null) return;
+        if (live.WindFinished) { StartWind(); return; }
         if (live.End || suite?.Finished == true)
         {
             Reset(live.Mode);
@@ -265,34 +332,37 @@ public partial class Field : Node3D
             case Key.Key7: StartCoast("S3"); break;
             case Key.Key8: StartCoast("S4"); break;
             case Key.Key9: StartCoast("S5"); break;
+            case Key.Key0: StartWind(); break;
             case Key.N: NextSeed(); break;
             case Key.R:
-                if (coast != null) StartCoast(coast.CaseId); else Reset(live.Mode);
+                if (live.Weather != null) StartWind();
+                else if (coast != null) StartCoast(coast.CaseId);
+                else Reset(live.Mode);
                 break;
             case Key.C: view = (view + 1) % 3; break;
             case Key.M: muted = !muted; break;
             case Key.F: Toggle(); break;
             case Key.F6: StartTrials(); break;
-            case Key.O: if (report != "") OS.ShellOpen(new Uri(report).AbsoluteUri); break;
+            case Key.O: OpenReport(); break;
             case Key.G: if (CanConfigure && !live.Ground) { TakeControl(); live.Gear = !live.Gear; } break;
             case Key.H: if (CanConfigure && !live.HookFault && !live.Captured) { TakeControl(); live.Hook = !live.Hook; } break;
             case Key.Tab: help = !help; break;
             case Key.Escape:
                 if (help) help = false;
-                else if (replay >= 0 || coast?.Termination == null) paused = !paused;
+                else if (replay >= 0 || (coast?.Termination == null && !live.WindFinished)) paused = !paused;
                 break;
             case Key.T: fast = false; slow = !slow; break;
             case Key.V: slow = false; fast = !fast; break;
             case Key.P:
-                if (coast?.Tick == 0) break;
+                if (coast?.Tick == 0 || live.Weather?.Tick == 0) break;
                 if (replay < 0) pausedBeforeReplay = paused;
                 replay = replay < 0 ? Math.Max(0, history.Count - 10 * ReplayHz - 1) : -1;
                 if (replay < 0 && suite?.Finished == true) { view = 1; fast = slow = false; }
-                paused = replay < 0 && coast != null && pausedBeforeReplay;
+                paused = replay < 0 && FullHistory && pausedBeforeReplay;
                 help = false; break;
             case Key.Left:
             case Key.Right:
-                if (coast?.Tick == 0) break;
+                if (coast?.Tick == 0 || live.Weather?.Tick == 0) break;
                 if (replay < 0)
                 {
                     pausedBeforeReplay = paused;
@@ -305,7 +375,8 @@ public partial class Field : Node3D
                 {
                     live = Current.Copy();
                     coast = CurrentCourse?.Copy();
-                    TakeControl();
+                    windReport = "";
+                    if (!live.WindFinished) TakeControl();
                     history.RemoveRange(replay + 1, history.Count - replay - 1);
                     replay = -1; paused = false;
                     try
@@ -340,7 +411,7 @@ public partial class Field : Node3D
             if (--intermission == 0 && suite != null) NextTrial();
             return;
         }
-        if (live.End || coast?.Termination != null || suite?.Finished == true) return;
+        if (live.End || live.WindFinished || coast?.Termination != null || suite?.Finished == true) return;
         var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
             Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
         if (live.Auto.Phase != Leg.Off && controls != default) TakeControl();
@@ -356,19 +427,21 @@ public partial class Field : Node3D
                 coast?.SolverFault();
                 BridgeError(ex); return;
             }
-            if (coast != null || ++sample % 2 == 0 || live.End || live.Auto.Done)
+            if (FullHistory || ++sample % 2 == 0 || live.End || live.Auto.Done)
             {
                 history.Add(Snapshot());
                 if (history.Count > 18000) history.RemoveRange(0, 600);
             }
             if (suite?.Observe(live) == true) CompleteTrial();
-            if (live.End || coast?.Termination != null || live.Auto.Done) break;
+            if (live.End || live.WindFinished || coast?.Termination != null || live.Auto.Done) break;
         }
     }
     int sample;
     public override void _Process(double delta)
     {
         var f = Current;
+        if (f.Weather != null)
+            foreach (var sleeve in sleeves) sleeve.Rotation = new(0, 0, Atan2(f.Wind.X, 2.5f));
         if (CurrentCourse is { } course)
         {
             foreach (var body in course.Geometry.Solids)
@@ -381,7 +454,7 @@ public partial class Field : Node3D
         }
         if (engine.Stream != null)
         {
-            engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done || CurrentCourse?.Termination != null
+            engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done || f.WindFinished || CurrentCourse?.Termination != null
                 ? -80 : -27 + 10 * f.Power + Min(f.Speed / 18, 6);
             engine.PitchScale = .78f + .65f * f.Power + Min(.35f, f.Speed * .002f);
         }
@@ -427,8 +500,9 @@ public partial class Field : Node3D
         else
         {
             var climb = f.Mode == Lesson.Cobra ? 0 : Math.Clamp(f.Vel.Y / Max(1, f.Speed), -.24f, .45f);
-            camera.Position = center - dir * 25 + up * Max(1, 7 - climb * 23);
-            camera.LookAt(center + dir * 12 + up * (.7f + climb * 12));
+            float pullback = f.Weather == null ? 0 : Max(0, climb) * 25;
+            camera.Position = center - dir * (25 + pullback) + up * Max(1, 7 - climb * 23);
+            camera.LookAt(center + dir * 12 + up * (.7f + climb * 12 - pullback * .32f));
         }
         hud.Display(f, camera, view, paused, slow, help, replay, history.Count, fast, suite, report != "", CurrentCourse);
     }
@@ -533,9 +607,9 @@ public partial class Field : Node3D
             float width = GetViewport().GetVisibleRect().Size.X;
             Click(width - 90, 128);
             Require(coast?.Seed == 52003 && paused, "coast seed button");
-            Click(width / 2, 50);
+            Click(width / 2 - 43, 50);
             Require(coast?.CaseId == "S1", "coast lesson button");
-            Click(width / 2 + 96, 50);
+            Click(width / 2 + 43, 50);
             Click(width - 240, 128);
             Require(coast?.CaseId == "S2" && !paused, "S2 start button");
             for (int i = 0; i < 900; i++) _PhysicsProcess(Flight.StepTime);
@@ -625,7 +699,7 @@ public partial class Field : Node3D
             TurnIntoTraffic(Key.Q, Key.E);
             Require(coast is { FirstViolationObjectId: "balloon", Termination.Reason: "Contact" } &&
                 coast.Geometry.Closest?.ObjectId == "balloon", "S4 drifting balloon contact");
-            Click(width / 2 + 384, 50);
+            Click(width / 2 + 301, 50);
             Require(coast is { CaseId: "S5", Tick: 0 } && moving.Count == 1 && coast.Geometry.Solids.Count == 2,
                 "S5 mixed course button");
             TurnIntoTraffic(Key.E, Key.Q);
@@ -651,6 +725,73 @@ public partial class Field : Node3D
             Require(coast == null && coastWorld == null && moving.Count == 0 && airfield.Visible && !shore!.Visible && carrier.Visible &&
                 suite != null && Trial.Plan.Length == 5,
                 "F6 returns to five standard trials");
+            Click(width / 2 + 387, 50);
+            _PhysicsProcess(Flight.StepTime); _Process(0);
+            Require(suite == null && paused && live.Weather is { Tick: 0, Profile.Seed: 53003 } &&
+                live.Auto.Active && live.Wind.X == -12 && socks!.Visible, "wind preview with fixed initial state");
+            Click(width - 240, 128);
+            void ApproachUntil(int step)
+            {
+                for (int i = live.Weather!.Tick; i < step && !live.WindFinished; i++)
+                    _PhysicsProcess(Flight.StepTime);
+            }
+            ApproachUntil(1380);
+            Tap(Key.Escape);
+            _PhysicsProcess(Flight.StepTime); _Process(0);
+            Require(paused && live.Weather!.Tick == 1380 && live.Wind.X == -3 && sleeves[0].Rotation.Z < 0 &&
+                history.Count == 1381, "pause mid-gust freezes profile and windsock");
+            Tap(Key.Left);
+            Require(Current.Weather?.Tick == 1379 && Current.Wind.X < -3 && live.Weather!.Tick == 1380,
+                "wind rewind shows the historical sample");
+            Tap(Key.P); Tap(Key.Escape);
+            ApproachUntil(1440);
+            _Process(0);
+            Require(live.Wind.X == 6 && sleeves[0].Rotation.Z > 0 &&
+                (live.Reference == null || live.Reference.Wind == live.Wind), "wind reversal reaches main and reference");
+            Tap(Key.V);
+            ApproachUntil(7000);
+            var landing = live.Weather!;
+            Require(live.Landed && landing.Touch != null && landing.Escape == null && history.Count == landing.Tick + 1,
+                "variable wind landing at 4x keeps every committed step");
+            string savedWind = SaveWindReport();
+            Require(File.Exists(savedWind) && SaveWindReport() == savedWind &&
+                File.ReadLines(Path.Combine(Path.GetDirectoryName(savedWind)!, "telemetry.csv")).Count() == history.Count + 1,
+                "wind report saves every frame and reopens the same file");
+            Tap(Key.P);
+            Require(Current.Weather?.Tick == landing.Tick - 1200 && Current.Weather.Touch == null,
+                "wind rewind hides future touchdown");
+            Tap(Key.Enter);
+            Require(!live.Auto.Active && live.Weather!.Touch == null && history.Count == live.Weather.Tick + 1 && windReport == "",
+                "wind takeover discards the old outcome");
+            Tap(Key.F);
+            ApproachUntil(7000);
+            Require(live.Landed && live.Weather == landing, "wind re-engagement reproduces touchdown");
+            Tap(Key.R);
+            Require(paused && live.Weather is { Tick: 0, Profile.Seed: 53003, Touch: null } && live.Wind.X == -12,
+                "wind retry resets events and clock");
+            Click(width - 90, 128);
+            Tap(Key.Enter);
+            ApproachUntil(1800);
+            Require(live.Weather is { Profile.Seed: 53004, Escape: not null, Touch: null } &&
+                live.Auto.Phase == Leg.Escape && !live.Landed, "strong reversal triggers the existing escape rule");
+            Tap(Key.P); Tap(Key.Enter);
+            Require(live.Weather is { Tick: 600, Escape: null } && live.Wind.X == -12, "rewind clears future escape");
+            Tap(Key.F);
+            ApproachUntil(7000);
+            Require(live.WindFinished && live.GoAround && live.Weather!.Touch == null && live.Vel.Y > 0 &&
+                live.ApproachHeight > 45, "wind branch completes climb without touchdown");
+            Tap(Key.N);
+            Require(paused && live.Weather is { Profile.Seed: 53001, Tick: 0 } && live.Wind == System.Numerics.Vector3.Zero,
+                "wind seed wraps to calm");
+            Tap(Key.Key0);
+            Tap(Key.N);
+            Require(live.Weather?.Profile.Seed == 53002 && live.Wind.X == 4, "fixed wind preview");
+            Tap(Key.Key5);
+            Require(coast != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible,
+                "coast remains wind-free");
+            Tap(Key.Key0); Tap(Key.F6);
+            Require(suite != null && live.Weather == null && live.Wind == System.Numerics.Vector3.Zero && !socks!.Visible &&
+                Trial.Plan.Length == 5, "wind practice leaves F6 unchanged");
             GetTree().Quit();
         }
         catch (Exception ex) { GD.PushError(ex.Message); GetTree().Quit(1); }
@@ -721,6 +862,25 @@ public partial class Field : Node3D
             if (coast.Tick == 2080) await Save($"{physics.Mode}-Coast-Crossing");
         }
         await Save($"{physics.Mode}-Coast-TrafficContact");
+        StartWind();
+        await Save($"{physics.Mode}-Wind-Preview");
+        paused = false;
+        while (!live.WindFinished)
+        {
+            StepFlight(default);
+            if (live.Weather!.Tick == 1380) await Save($"{physics.Mode}-Wind-Reversal");
+            if (live.Weather.Tick == 1860) await Save($"{physics.Mode}-Wind-Final");
+        }
+        await Save($"{physics.Mode}-Wind-Landed");
+        windIndex = (windIndex + 1) % windConfig!.Profiles.Count;
+        StartWind();
+        paused = false;
+        while (!live.WindFinished)
+        {
+            StepFlight(default);
+            if (live.Weather!.Tick == 1800) await Save($"{physics.Mode}-Wind-Escape");
+        }
+        await Save($"{physics.Mode}-Wind-Climb");
         GetTree().Quit();
     }
 }

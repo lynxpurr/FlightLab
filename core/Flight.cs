@@ -23,6 +23,8 @@ public sealed class Flight
     public const float MainX = 1.33f, MainZ = 1, NoseZ = -4.35f, WheelRadius = .31f;
     public const float StripZ = -200, StripWidth = 60, StripLength = 2700, DeckWidth = 40, DeckLength = 296;
     public V Pos, Vel, Wind;
+    public WindRun? Weather { get; internal set; }
+    public float GroundSpeed => new Vector2(Vel.X, Vel.Z).Length();
     public Quaternion Att = Quaternion.Identity;
     public V Nose => V.Transform(-V.UnitZ, Att);
     public V Up => V.Transform(V.UnitY, Att);
@@ -54,8 +56,14 @@ public sealed class Flight
     public bool OnLand => Pos.X < 490;
     public bool Runway => Abs(Pos.X) < StripWidth / 2 && Abs(Pos.Z - StripZ) < StripLength / 2;
     public bool End => Failure != "" || Landed;
+    public bool WindFinished => Weather != null && (End || Auto.Done ||
+        (GoAround && !Ground && ApproachHeight > 45 && Vel.Y > 0));
+    public string WindOutcome => !WindFinished ? "飞行中" :
+        Failure != "" || Auto.Phase == Leg.Failed ? "进近未完成" :
+        Landed ? "着陆停稳" : GoAround ? "复飞完成" : "进近未完成";
     public float RelativeSpeed => (Vel - (OverDeck ? Ship.At(Pos) : V.Zero)).Length();
-    public int Score => (int)Math.Clamp(100 - Abs(Sink - 1.4f) * 7 - Abs(ContactZ - (Mode == Lesson.Deck ? 80 : 800)) * .045f
+    public const float LandingAimZ = 800;
+    public int Score => (int)Math.Clamp(100 - Abs(Sink - 1.4f) * 7 - Abs(ContactZ - (Mode == Lesson.Deck ? 80 : LandingAimZ)) * .045f
         - Abs(Pos.X - (Mode == Lesson.Deck ? 2300 : 0)) * 1.2f, 0, 100);
     float stable, stop, stick, lateral, rudder, climbTime;
     public static Flight Level() => new Flight(Lesson.Cobra) { Mode = Lesson.Runway, Auto = default };
@@ -88,14 +96,22 @@ public sealed class Flight
         return snapshot;
     }
     static float Approach(float a, float b, float step) => a + Math.Clamp(b - a, -step, step);
+    internal void PrepareWind(float dt)
+    {
+        if (Weather == null) return;
+        if (dt != StepTime) throw new InvalidOperationException("Wind profiles require 120 Hz");
+        Wind = Weather.Profile.At(Weather.Tick + 1);
+    }
     public void Advance(Controls input, float dt = StepTime)
     {
         if (End) return;
         if (Engine != Solver.Native) throw new InvalidOperationException("Use the bound solver");
+        PrepareWind(dt);
         bool guided = Auto.Active;
         if (guided) input = Auto.Guide(this, dt);
         Integrate(input, dt, guided, null);
         if (guided) Auto.Evaluate(this, dt);
+        if (Weather != null) Weather = Weather.Commit(this);
     }
     internal void Integrate(Controls input, float dt, bool guided, ChronoPipe? chrono)
     {

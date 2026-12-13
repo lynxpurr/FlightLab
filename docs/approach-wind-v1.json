@@ -1,0 +1,32 @@
+{
+  "suite": "approach-wind-v1",
+  "status": "sample",
+  "physics_hz": 120,
+  "preview_seed": 53003,
+  "profiles": [
+    {
+      "seed": 53001, "name": "无风对照", "offset_m": 30, "expected": "Landed",
+      "keys": [{ "tick": 0, "x_mps": 0 }]
+    },
+    {
+      "seed": 53002, "name": "固定侧风", "offset_m": 30, "expected": "Landed",
+      "keys": [{ "tick": 0, "x_mps": 4 }]
+    },
+    {
+      "seed": 53003, "name": "变向侧风", "offset_m": 30, "expected": "Landed",
+      "keys": [
+        { "tick": 0, "x_mps": -12 },
+        { "tick": 1320, "x_mps": -12 },
+        { "tick": 1440, "x_mps": 6 }
+      ]
+    },
+    {
+      "seed": 53004, "name": "强风反转", "offset_m": 30, "expected": "GoAround",
+      "keys": [
+        { "tick": 0, "x_mps": -12 },
+        { "tick": 1320, "x_mps": -12 },
+        { "tick": 1440, "x_mps": 12 }
+      ]
+    }
+  ]
+}

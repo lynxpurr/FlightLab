@@ -30,6 +30,10 @@ if /i "%1"=="trials" (
     dotnet run --project tests/Checks.csproj -- trials %2 || goto failed
     exit /b 0
 )
+if /i "%1"=="wind" (
+    dotnet run --project tests/Checks.csproj -- wind %2 || goto failed
+    exit /b 0
+)
 if /i "%1"=="ai" (
     start "" "%ENGINE%\%MONO%.exe" --path . -- --ai
     exit /b 0
