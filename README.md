@@ -62,6 +62,7 @@ python setup.py
 .\run.cmd wind
 .\run.cmd traffic
 .\run.cmd multi
+.\run.cmd level native
 ```
 
 装好可选环境后，还可运行以下检查。
@@ -78,6 +79,7 @@ python setup.py
 .\run.cmd traffic compare
 .\run.cmd multi chrono
 .\run.cmd multi compare
+.\run.cmd level both
 .\ChronoFlight.cmd --check
 ```
 
@@ -103,7 +105,9 @@ python setup.py
 
 每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
-教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。[游戏设计](docs/design.md)中的海岸接力、自主 NPC 和 [FlyBrain 规格](docs/flybrain-spec.md)中的神经控制仍处于设计阶段，仓库未包含全脑连接数据、训练权重或可运行的神经驾驶员。
+**平飞恢复对照**　`.\run.cmd level native` 运行 [FLY-001](docs/flybrain-spec.md) 的零输入 Z 和手写控制 R 两组基线。可选 `chrono` 或 `both`。每组、每个引擎分别统计 32 次扰动恢复和 4 次配平诊断。打开输出目录的 `index.html` 可切换初态和种子，比较高度、空速、航向与坡度误差。双引擎批次约 170 MiB。用 `.\run.cmd level-replay "<批次目录>"` 从记录复算，无需安装脑模型或启动求解器。
+
+教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。平飞对照保留游戏自稳，未接入果蝇连接组，也没有训练神经驾驶员。仓库未包含全脑连接数据或训练权重。
 
 ## 参与开发
 

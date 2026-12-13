@@ -12,6 +12,18 @@ set "NUGET_PACKAGES=%TOOLS%\packages"
 set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 if not exist "%DOTNET_ROOT%\dotnet.exe" goto missing
+if /i "%1"=="level" (
+    dotnet run --project tests/Checks.csproj -- level %2 || goto failed
+    exit /b 0
+)
+if /i "%1"=="level-replay" (
+    if "%~2"=="" (
+        echo Usage: run.cmd level-replay "batch-directory"
+        goto failed
+    )
+    dotnet run --project tests/Checks.csproj -- level-replay "%~2\." || goto failed
+    exit /b 0
+)
 if /i "%1"=="coast-replay" (
     if "%~2"=="" (
         echo Usage: run.cmd coast-replay "batch-directory"

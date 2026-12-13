@@ -2,6 +2,23 @@ using FlightLab;
 using System.Numerics;
 using static System.MathF;
 
+if (args.FirstOrDefault() is "level" or "level-replay")
+{
+    try
+    {
+        if (args is ["level-replay", var path] && !string.IsNullOrWhiteSpace(path)) LevelBatch.Replay(path);
+        else if (args[0] == "level" && args.Length <= 2)
+            LevelBatch.Run(Directory.GetCurrentDirectory(), args.ElementAtOrDefault(1) ?? "native");
+        else throw new ArgumentException("Expected level [native|chrono|both] or level-replay <batch-directory>");
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"Level baseline failed: {error.Message}");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (args.FirstOrDefault() == "coast-replay")
 {
     try
@@ -151,6 +168,7 @@ var escape = unstable.Start(); escape.Pos = new(58, 18, 1130);
 for (int i = 0; i < 3000 && !escape.Auto.Done; i++) escape.Advance(default);
 Check("reject unstable approach", unstable.Reject(escape) == null, escape);
 Check("no false pass", Trial.Plan[2].Reject(escape) != null, escape);
+passed += new LevelChecks().Run(args.Contains("integration"));
 passed += new WindChecks().Run(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
