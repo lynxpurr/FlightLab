@@ -17,6 +17,7 @@ public partial class Field : Node3D
     CoastConfig? coastConfig;
     CoastJudge? coast;
     Node3D? coastWorld;
+    readonly Dictionary<string, Node3D> moving = new();
     Node3D airfield = null!;
     Node3D? shore;
     int variant;
@@ -127,7 +128,9 @@ public partial class Field : Node3D
         try
         {
             coastConfig ??= CoastConfig.Load(ProjectSettings.GlobalizePath("res://"));
-            judge = new CoastJudge(coastConfig, caseId, coastConfig.Variants[variant].Seed);
+            int seed = coastConfig.Variants[variant].Seed;
+            coastConfig.Preflight(caseId, seed);
+            judge = new CoastJudge(coastConfig, caseId, seed);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
         {
@@ -172,7 +175,8 @@ public partial class Field : Node3D
             coastWorld.Visible = false;
             coastWorld.QueueFree();
         }
-        coastWorld = coast == null ? null : new Models().Coast(coast);
+        moving.Clear();
+        coastWorld = coast == null ? null : new Models().Coast(coast, moving);
         if (coastWorld != null) AddChild(coastWorld);
         hud.SolverMessage = "";
         replay = -1; tick = sample = 0;
@@ -258,6 +262,9 @@ public partial class Field : Node3D
             case Key.Key4: Reset(Lesson.Cobra); break;
             case Key.Key5: StartCoast("S1"); break;
             case Key.Key6: StartCoast("S2"); break;
+            case Key.Key7: StartCoast("S3"); break;
+            case Key.Key8: StartCoast("S4"); break;
+            case Key.Key9: StartCoast("S5"); break;
             case Key.N: NextSeed(); break;
             case Key.R:
                 if (coast != null) StartCoast(coast.CaseId); else Reset(live.Mode);
@@ -314,8 +321,9 @@ public partial class Field : Node3D
     }
     void StepFlight(Controls controls)
     {
+        CoastPoint? referenceStart = live.Reference is { End: false } other ? CoastPoint.FromPosition(other.Pos) : null;
         physics.Step(live, controls);
-        coast?.Observe(live);
+        coast?.Observe(live, referenceStart: referenceStart);
     }
     public override void _PhysicsProcess(double delta)
     {
@@ -361,6 +369,16 @@ public partial class Field : Node3D
     public override void _Process(double delta)
     {
         var f = Current;
+        if (CurrentCourse is { } course)
+        {
+            foreach (var body in course.Geometry.Solids)
+            {
+                if (!moving.TryGetValue(body.Id, out var node)) continue;
+                node.Position = new((float)body.Center.X, (float)body.Center.H, -(float)body.Center.S);
+                if (body.Kind == CoastKind.Traffic)
+                    node.Rotation = new(0, Atan2(-(float)body.Velocity.X, (float)body.Velocity.S), 0);
+            }
+        }
         if (engine.Stream != null)
         {
             engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done || CurrentCourse?.Termination != null
@@ -390,11 +408,21 @@ public partial class Field : Node3D
             camera.Position = center + Vec(f.Up) * 1.4f;
             camera.LookAt(camera.Position + Vec(f.Nose), Vec(f.Up));
         }
-        else if (CurrentCourse?.Termination?.Reason == nameof(CoastViolation.Contact))
+        else if (CurrentCourse is { Termination.Reason: nameof(CoastViolation.Contact) } stopped)
         {
-            // Frame the aircraft, buoy and both alternatives together at the stop.
-            camera.Position = center + new V(20, 198, 255);
-            camera.LookAt(center + V.Forward * 42);
+            var obstacle = stopped.Geometry.Solids.Single(o => o.Id == stopped.Nearest?.ObjectId);
+            if (obstacle.Kind == CoastKind.Solid)
+            {
+                camera.Position = center + new V(20, 198, 255);
+                camera.LookAt(center + V.Forward * 42);
+            }
+            else
+            {
+                var other = new V((float)obstacle.Center.X, (float)obstacle.Center.H, -(float)obstacle.Center.S);
+                var midpoint = (center + other) / 2;
+                camera.Position = midpoint + new V(-36, 32, 63);
+                camera.LookAt(midpoint);
+            }
         }
         else
         {
@@ -505,9 +533,9 @@ public partial class Field : Node3D
             float width = GetViewport().GetVisibleRect().Size.X;
             Click(width - 90, 128);
             Require(coast?.Seed == 52003 && paused, "coast seed button");
-            Click(width / 2 + 195, 50);
+            Click(width / 2, 50);
             Require(coast?.CaseId == "S1", "coast lesson button");
-            Click(width / 2 + 325, 50);
+            Click(width / 2 + 96, 50);
             Click(width - 240, 128);
             Require(coast?.CaseId == "S2" && !paused, "S2 start button");
             for (int i = 0; i < 900; i++) _PhysicsProcess(Flight.StepTime);
@@ -561,8 +589,66 @@ public partial class Field : Node3D
             Require(coast!.Passed && coast.Geometry.Crossings.Select(c => c.GateId).SequenceEqual(["A", "L", "C"]) &&
                 coast.Geometry.Closest?.Metres >= coast.Config.RequiredClearance,
                 $"S2 rudder inputs A L C (min {coast.Geometry.Closest?.Metres:F1} m, end {coast.Termination?.Reason})");
+            Tap(Key.Key7);
+            _Process(0);
+            Require(paused && coast is { CaseId: "S3", Seed: 52003 } && moving.Count == 1 &&
+                moving["commuter"].Position == new V(-920, 600, -1800), "S3 shifted traffic preview");
+            Tap(Key.N);
+            Tap(Key.Enter);
+            FlyUntil(2160);
+            Tap(Key.Escape);
+            _PhysicsProcess(Flight.StepTime); _Process(0);
+            Require(coast is { Tick: 2160, Seed: 52004 } && moving["commuter"].Position.X == -160 &&
+                (moving["commuter"].Basis * V.Forward).X < -.99f, "S3 mirrored heading and frozen traffic");
+            Tap(Key.P);
+            _Process(0);
+            Require(CurrentCourse?.Tick == 960 && moving["commuter"].Position.X == 440 &&
+                coast!.Geometry.Solids[0].Center.X == -160, "S3 rewind positions the model from its snapshot");
+            Tap(Key.Enter);
+            FlyUntil(2160);
+            _Process(0);
+            Require(coast!.Tick == 2160 && moving["commuter"].Position.X == -160,
+                "S3 replay branch reaches the same crossing tick");
+            Tap(Key.N); Tap(Key.Key8);
+            _Process(0);
+            Require(coast is { CaseId: "S4", Seed: 52001 } && moving.Count == 1 &&
+                moving["balloon"].Position == new V(-168, 600, -1700), "S4 replaces commuter with balloon");
+            void TurnIntoTraffic(Key outward, Key inward)
+            {
+                Tap(Key.Enter);
+                FlyUntil(5 * hz);
+                FlyUntil(5 * hz + pulse, outward);
+                FlyUntil(15 * hz);
+                FlyUntil(15 * hz + 2 * pulse, inward);
+                FlyUntil(20 * hz);
+            }
+            TurnIntoTraffic(Key.Q, Key.E);
+            Require(coast is { FirstViolationObjectId: "balloon", Termination.Reason: "Contact" } &&
+                coast.Geometry.Closest?.ObjectId == "balloon", "S4 drifting balloon contact");
+            Click(width / 2 + 384, 50);
+            Require(coast is { CaseId: "S5", Tick: 0 } && moving.Count == 1 && coast.Geometry.Solids.Count == 2,
+                "S5 mixed course button");
+            TurnIntoTraffic(Key.E, Key.Q);
+            Require(coast is { FirstViolationObjectId: "commuter", Termination.Reason: "Contact" } &&
+                coast.Geometry.Crossings is [{ GateId: "A" }, { GateId: "R" }], "S5 traffic contact after side gate");
+            var stopped = coast!.Copy();
+            foreach (int steps in new[] { 4, 2 * hz })
+            {
+                for (int i = 0; i < steps; i++) Tap(Key.Left);
+                Tap(Key.Enter);
+                FlyUntil(20 * hz);
+                Require(coast!.Termination == stopped.Termination && coast.FirstViolation == stopped.FirstViolation &&
+                    coast.FirstViolationPoint == stopped.FirstViolationPoint &&
+                    coast.Geometry.Solids.SequenceEqual(stopped.Geometry.Solids) &&
+                    coast.Geometry.Crossings.SequenceEqual(stopped.Geometry.Crossings) &&
+                    coast.Geometry.ClosestTick == stopped.Geometry.ClosestTick && coast.Nearest == stopped.Nearest,
+                    $"S5 rewind {steps} steps restores traffic, gates, events and exact clearance");
+            }
+            Tap(Key.R); _Process(0);
+            Require(coast is { Tick: 0, FirstViolation: null } && moving["commuter"].Position.X == -980,
+                "S5 retry rewinds the traffic clock");
             Tap(Key.F6);
-            Require(coast == null && coastWorld == null && airfield.Visible && !shore!.Visible && carrier.Visible &&
+            Require(coast == null && coastWorld == null && moving.Count == 0 && airfield.Visible && !shore!.Visible && carrier.Visible &&
                 suite != null && Trial.Plan.Length == 5,
                 "F6 returns to five standard trials");
             GetTree().Quit();
@@ -619,6 +705,22 @@ public partial class Field : Node3D
             if (coast.Tick == 1440) await Save($"{physics.Mode}-Coast-Gates");
         }
         await Save($"{physics.Mode}-Coast-Contact");
+        foreach (string id in new[] { "S3", "S4", "S5" })
+        {
+            StartCoast(id);
+            paused = false;
+            while (coast!.Tick < (id == "S5" ? 1650 : 1670)) StepFlight(default);
+            await Save($"{physics.Mode}-Coast-{id}");
+        }
+        StartCoast("S5");
+        paused = false;
+        while (coast!.Termination == null)
+        {
+            float yaw = coast.Tick switch { >= 600 and < 643 => 1, >= 1800 and < 1886 => -1, _ => 0 };
+            StepFlight(new(0, 0, yaw, 0, false));
+            if (coast.Tick == 2080) await Save($"{physics.Mode}-Coast-Crossing");
+        }
+        await Save($"{physics.Mode}-Coast-TrafficContact");
         GetTree().Quit();
     }
 }

@@ -26,7 +26,7 @@ python setup.py
 
 - 双击 **[AI.cmd](AI.cmd)** 观看自动绕场。按 **V** 加速，按 **F** 接管。按 **P** 回看最近一段飞行，按 **Enter** 从所选帧接管。
 - 双击 **[run.cmd](run.cmd)** 手动飞行。按 **1–4** 切换跑道起飞、陆地着陆、移动甲板着舰和眼镜蛇演示。按 **Tab** 查看操作说明。
-- 在开发分支按 **5** 预览海岸直航，按 **6** 预览浮标绕行。按 **Enter** 开始飞行，**N** 切换种子，**R** 用同一种子重试。右侧地图会标出下一道航门和首次违规位置。
+- 开发分支提供五条海岸航路。按 **5** 直航、**6** 绕浮标、**7** 避让通勤机、**8** 绕开漂移气球、**9** 挑战混合航路。按 **Enter** 开始，**N** 切换种子，**R** 同种子重试。右侧地图会标出下一道航门、交通位置和首次违规点。
 - 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
 
 ## 两个值得试的实验
@@ -62,6 +62,7 @@ python setup.py
 
 ```powershell
 .\run.cmd check-chrono
+.\run.cmd smoke-chrono
 .\run.cmd smoke-compare
 .\run.cmd trials chrono
 .\run.cmd trials compare
@@ -80,11 +81,11 @@ python setup.py
 | [tests](tests/) | C# 无窗口回归、求解器集成、Python 单元测试与桌面图形回归 |
 | [docs](docs/) | 设计、图解与拟议实验用例 |
 
-**海岸场景试飞**　开发分支的 `.\run.cmd check` 运行 G01～G04 几何检查和 Native 的 SC-F01～SC-F03。`.\run.cmd check-chrono` 还会用 Chrono 独立试飞。两套求解器都从配平状态直航。S1 应穿过 A、B、C 并稳定抵达终点。S2 应先间隔不足再接触浮标，这是预期失败的回归用例。
+**海岸场景试飞**　开发分支的 `.\run.cmd check` 预检 20 个布局，并用 Native 验证直航、侧门绕行和交通接触。`.\run.cmd check-chrono` 还会用 Chrono 独立试飞。每套求解器运行 72 回合，既检查能否通过，也检查在何时与哪个实体失去间隔。S2 沿中线直飞应先间隔不足再接触浮标。
 
-每次检查都会在 `reports/coast-v1/` 下保存一个批次。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
+每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
-当前驾驶员使用[规则与反馈控制](core/Pilot.cs)。[游戏设计](docs/design.md)中的海岸接力、NPC 与障碍场景，以及 [FlyBrain 规格](docs/flybrain-spec.md)中的神经控制仍处于设计阶段。[平飞](docs/flybrain-level-v1.json)和[海岸](docs/flybrain-coast-v1.json)配置用于规划验收，仓库未包含全脑连接数据、训练权重或可运行的神经驾驶员。
+教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。[游戏设计](docs/design.md)中的海岸接力、自主 NPC 和 [FlyBrain 规格](docs/flybrain-spec.md)中的神经控制仍处于设计阶段，仓库未包含全脑连接数据、训练权重或可运行的神经驾驶员。
 
 ## 参与开发
 

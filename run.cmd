@@ -42,29 +42,29 @@ if /i "%1"=="compare" (
     start "" "%ENGINE%\%MONO%.exe" --path . -- --compare --ai
     exit /b 0
 )
-if /i "%1"=="capture-compare" (
-    "%ENGINE%\%MONO%_console.exe" --path . -- --capture --compare
-    exit /b
-)
-if /i "%1"=="capture" (
-    "%ENGINE%\%MONO%_console.exe" --path . -- --capture
-    exit /b
-)
 if /i "%1"=="build" exit /b 0
-if /i "%1"=="smoke" (
-    "%ENGINE%\%MONO%_console.exe" --headless --path . -- --smoke
-    exit /b
-)
-if /i "%1"=="smoke-compare" (
-    "%ENGINE%\%MONO%_console.exe" --headless --path . -- --smoke --compare
-    exit /b
-)
+if /i "%1"=="capture-compare" goto capture
+if /i "%1"=="capture" goto capture
+if /i "%1"=="smoke" goto smoke
+if /i "%1"=="smoke-compare" goto smoke
+if /i "%1"=="smoke-chrono" goto smoke
 if /i "%1"=="check-chrono" (
     dotnet run --project tests/Checks.csproj -- integration || goto failed
     exit /b 0
 )
 start "" "%ENGINE%\%MONO%.exe" --path .
 exit /b 0
+:capture
+set "MODE="
+if /i "%1"=="capture-compare" set "MODE=--compare"
+"%ENGINE%\%MONO%_console.exe" --path . -- --capture %MODE%
+exit /b %ERRORLEVEL%
+:smoke
+set "MODE="
+if /i "%1"=="smoke-compare" set "MODE=--compare"
+if /i "%1"=="smoke-chrono" set "MODE=--chrono"
+"%ENGINE%\%MONO%_console.exe" --headless --path . -- --smoke %MODE%
+exit /b %ERRORLEVEL%
 :missing
 echo Missing SDK or engine. See README.md for setup.
 :failed

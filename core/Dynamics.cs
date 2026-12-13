@@ -27,6 +27,7 @@ public sealed class Dynamics(string project) : IDisposable
         if (Mode == Solver.Native) { f.Travel = V.Zero; f.WheelSink = 0; }
         if (!restore)
         {
+            f.ChronoState = default;
             f.Reference = null;
             if (Mode == Solver.Compare)
             {
@@ -62,7 +63,7 @@ internal sealed class ChronoPipe : IDisposable
     readonly Process worker;
     readonly Stream input, output;
     readonly Timer watchdog;
-    readonly double[] reply = new double[18];
+    readonly double[] reply = new double[24];
     string? error;
     int steps;
     public ChronoPipe(string project)
@@ -92,7 +93,7 @@ internal sealed class ChronoPipe : IDisposable
         {
             Span<byte> hello = stackalloc byte[8];
             output.ReadExactly(hello);
-            if (!hello.SequenceEqual("FLCH0002"u8)) throw new IOException("Chrono bridge version mismatch");
+            if (!hello.SequenceEqual("FLCH0003"u8)) throw new IOException("Chrono bridge version mismatch");
             ReadOnlySpan<double> geometry = [Flight.MainX, Flight.MainZ, Flight.NoseZ, Flight.Wheel, Flight.StripZ, Flight.StripWidth, Flight.StripLength, Flight.DeckWidth, Flight.DeckLength];
             input.Write(MemoryMarshal.AsBytes(geometry));
             input.Flush();
@@ -120,7 +121,18 @@ internal sealed class ChronoPipe : IDisposable
     {
         var p = f.Pos; var v = f.Vel; var q = f.Att; var w = f.Omega;
         steps = 0;
-        Exchange([-1, p.X, p.Y, p.Z, v.X, v.Y, v.Z, q.X, q.Y, q.Z, q.W, w.X, w.Y, w.Z, f.Time, 0]);
+        if (f.ChronoState.IsEmpty)
+        {
+            Exchange([-1, p.X, p.Y, p.Z, v.X, v.Y, v.Z, q.X, q.Y, q.Z, q.W, w.X, w.Y, w.Z, f.Time, 0]);
+            return;
+        }
+        Span<double> reset = stackalloc double[22];
+        reset[0] = -1;
+        f.ChronoState.Span[..13].CopyTo(reset[1..14]);
+        reset[14] = f.Time;
+        reset[15] = 1;
+        f.ChronoState.Span[18..].CopyTo(reset[16..]);
+        Exchange(reset);
     }
     public void Advance(Flight f, float dt, V acceleration, V localRate, Surface deck, bool brake)
     {
@@ -130,6 +142,7 @@ internal sealed class ChronoPipe : IDisposable
         Exchange([flags,dt,acceleration.X,acceleration.Y,acceleration.Z,localRate.X,localRate.Y,localRate.Z,
                   d.X,d.Y,d.Z,u.X,u.Y,u.Z,deck.Pitch,deck.Rate]);
         V Vec(int i) => new((float)reply[i], (float)reply[i + 1], (float)reply[i + 2]);
+        f.ChronoState = reply[..];
         f.Pos = Vec(0); f.Vel = Vec(3);
         f.Att = Quaternion.Normalize(new Quaternion(Vec(6), (float)reply[9]));
         f.Omega = Vec(10); f.Travel = Vec(13); f.WheelSink = (float)reply[16];

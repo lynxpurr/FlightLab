@@ -43,6 +43,8 @@ public sealed class Flight
     public Flight? Reference;
     public Controls Input;
     public V Omega, Travel;
+    // Immutable double-precision worker state, including pending loads for replay.
+    internal ReadOnlyMemory<double> ChronoState;
     public float WheelSink;
     public int Contacts => (Travel.X > 0 ? 1 : 0) + (Travel.Y > 0 ? 1 : 0) + (Travel.Z > 0 ? 1 : 0);
     public float Clearance => Pos.Y - Wheel - (OverDeck ? Ship.Height(Pos.Z) : 0);

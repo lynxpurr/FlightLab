@@ -16,6 +16,7 @@ public sealed class CoastJudge
     public int StableTicks { get; private set; }
     public CoastEvent? FirstViolation { get; private set; }
     public CoastPoint? FirstViolationPoint { get; private set; }
+    public string? FirstViolationObjectId { get; private set; }
     public CoastEvent? Termination { get; private set; }
     public bool Passed => Termination != null && FirstViolation == null;
 
@@ -24,7 +25,7 @@ public sealed class CoastJudge
         Config = config;
         CaseId = caseId;
         Seed = seed;
-        Geometry = config.CreateStatic(caseId, seed);
+        Geometry = config.Create(caseId, seed);
         previous = CoastPoint.FromPosition(level.Pos);
         Nearest = Geometry.Measure(previous, previous);
     }
@@ -50,16 +51,18 @@ public sealed class CoastJudge
         Stop(binding ? 0 : Tick + 1, CoastViolation.SolverFault);
     }
 
-    public void Observe(Flight flight, bool takeover = false)
+    public void Observe(Flight flight, bool takeover = false, CoastPoint? referenceStart = null)
     {
         if (Termination != null) throw new InvalidOperationException("Coastal flight already ended");
         var position = CoastPoint.FromPosition(flight.Pos);
         bool finished = previous.S < Config.FinishS && position.S >= Config.FinishS;
         Tick++;
-        Nearest = Geometry.Observe(Tick, previous, position);
+        Nearest = Geometry.Observe(Tick, previous, position, referenceStart is { } start && flight.Reference is { } other
+            ? (start, CoastPoint.FromPosition(other.Pos)) : null);
         if (FirstViolation == null && Geometry.FirstViolation is { } violation)
         {
             FirstViolation = new(violation.Tick, violation.Reason.ToString());
+            if (violation.Reason != CoastViolation.MissedGate) FirstViolationObjectId = Nearest!.Value.ObjectId;
             FirstViolationPoint = violation.Reason == CoastViolation.MissedGate
                 ? Geometry.Crossings.First(c => c.GateId == null).Point
                 : previous.Lerp(position, Nearest!.Value.Fraction);

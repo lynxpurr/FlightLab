@@ -144,7 +144,68 @@ internal class Models
         return root;
     }
 
-    public Node3D Coast(CoastJudge course)
+    // Local forward is -Z. Only the scene clock places the commuter and balloon.
+    Node3D Commuter()
+    {
+        var body = new Node3D();
+        const string white = "fcfaf0", blue = "145689", cyan = "1dccc2", glass = "143047";
+        void Tube(float z, float front, float back, float length, string color)
+        {
+            Round(body, new(0, 0, z), front, back, length, color, 20).RotationDegrees = new(-90, 0, 0);
+        }
+        Tube(-9, .28f, 1.3f, 2, white);
+        Tube(-7.4f, 1.3f, 1.46f, 1.2f, glass);
+        Tube(-1.4f, 1.46f, 1.46f, 10.8f, white);
+        Tube(4.38f, 1.46f, 1.31f, .76f, blue);
+        Tube(4.96f, 1.31f, 1.23f, .4f, cyan);
+        Tube(7.48f, 1.23f, .24f, 4.64f, white);
+        Panel(body, blue, V.Right * .24f, new(0, 0, 5.5f), new(0, 4, 8.2f), new(0, 4, 9.7f), new(0, 0, 9.6f));
+        foreach (int side in new[] { -1, 1 })
+        {
+            V Wing(float x, float z) => new(side * x, .95f, z);
+            Panel(body, white, V.Up * .3f, Wing(0, -3), Wing(11.4f, -.9f), Wing(11.4f, .7f), Wing(0, 1));
+            Panel(body, cyan, V.Up * .34f, Wing(10, -1.15f), Wing(11.4f, -.9f), Wing(11.4f, .7f), Wing(10, .74f));
+            Panel(body, white, V.Up * .21f, Wing(0, 6), Wing(4.4f, 7.9f), Wing(4.4f, 9), Wing(0, 8.8f));
+            for (int j = 0; j < 10; j++)
+                Box(body, new(side * 1.44f, .15f, -5.9f + j * .95f), new(.08f, .44f, .55f), glass);
+            Box(body, new(side * 1.4f, -.36f, -1.45f), new(.12f, .18f, 10.6f), blue);
+            Box(body, new(side * 1.31f, -.66f, -1.45f), new(.12f, .12f, 10.6f), cyan);
+            var nacelle = new V(side * 4, .1f, -1.6f);
+            Round(body, nacelle, .7f, .5f, 3.8f, blue).RotationDegrees = new(-90, 0, 0);
+            Round(body, nacelle + V.Forward * 2, .58f, .6f, .25f, glass).RotationDegrees = new(-90, 0, 0);
+        }
+        return body;
+    }
+
+    Node3D Balloon()
+    {
+        var body = new Node3D();
+        var canopy = Add(body, new SphereMesh { Radius = 12, Height = 26, RadialSegments = 64, Rings = 32 },
+            V.Up * 4, "ffae34");
+        canopy.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            void vertex() {
+                float rib = 0.98 + 0.02 * cos(UV.x * 100.53096);
+                VERTEX.xz *= rib * (1.0 - 0.55 * smoothstep(0.52, 1.0, UV.y));
+            }
+            void fragment() {
+                float stripe = step(0.5, fract(UV.x * 8.0));
+                vec3 fabric = mix(vec3(0.98,0.18,0.32), vec3(1.0,0.71,0.13), stripe);
+                float band = abs(UV.y - 0.55);
+                if (band < 0.045 || abs(band - 0.08) < 0.01) fabric = vec3(1.0,0.97,0.84);
+                ALBEDO = fabric;
+            }
+            """ } };
+        Round(body, V.Down * 8.6f, 2.7f, 2.1f, 1.7f, "a23441");
+        foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+                Box(body, new(x * 1.36f, -11.5f, z * 1.36f), new(.14f, 5.5f, .14f), "422e31");
+        Box(body, V.Down * 15.25f, new(3.4f, 3.2f, 3.4f), "ae552a");
+        Box(body, V.Down * 13.7f, new(3.7f, .6f, 3.7f), "f7b251");
+        return body;
+    }
+
+    public Node3D Coast(CoastJudge course, Dictionary<string, Node3D> moving)
     {
         var root = new Node3D();
         static V Position(CoastPoint p) => new((float)p.X, (float)p.H, -(float)p.S);
@@ -171,6 +232,16 @@ internal class Models
         {
             float r = (float)sphere.Radius;
             var center = Position(sphere.Center);
+            if (sphere.Kind != CoastKind.Solid)
+            {
+                bool airliner = sphere.Kind == CoastKind.Traffic;
+                var node = airliner ? Commuter() : Balloon();
+                node.Position = center;
+                node.Scale = V.One * (r / (airliner ? 12 : 18));
+                root.AddChild(node);
+                moving.Add(sphere.Id, node);
+                continue;
+            }
             var buoy = Add(root, new SphereMesh { Radius = r, Height = r * 2 }, center, "fa4b1c");
             buoy.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
                 shader_type spatial;

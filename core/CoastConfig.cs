@@ -33,11 +33,13 @@ public sealed class CoastConfig
     public IEnumerable<string> CaseIds => data.Cases.Select(scene => scene.Id);
     public IReadOnlyList<CoastVariant> Variants { get; }
     public int PhysicsHz => data.PhysicsHz;
+    public int ControlTicks => data.PhysicsHz / data.ControlHz;
     public int MaxTicks => data.MaxTicks;
     public double FinishS => data.FinishS;
     public int FinishWindowTicks => data.FinishWindowTicks;
     public double MaxAbsX => data.MaxAbsX;
     public double RequiredClearance => data.RequiredClearanceM;
+    public double PlayerRadius => data.PlayerRadiusM;
 
     internal bool InBounds(Flight flight) =>
         Math.Abs(flight.Pos.X) <= data.MaxAbsX &&
@@ -204,6 +206,48 @@ public sealed class CoastConfig
 
     public CoastGeometry CreateStatic(string caseId, int seed)
     {
+        var geometry = Create(caseId, seed);
+        if (geometry.HasMotion)
+            throw new NotSupportedException($"{caseId}: dynamic objects require the time-dependent course");
+        return geometry;
+    }
+
+    // Geometry-only witnesses at trim speed, never used as flight inputs. Keep sampling
+    // after contact so a failed branch reports the full overlap for regression checks.
+    internal IReadOnlyList<CoastGeometry> Preflight(string caseId, int seed)
+    {
+        var probes = new List<CoastGeometry>();
+        var level = Flight.Level();
+        var start = CoastPoint.FromPosition(level.Pos);
+        var route = Create(caseId, seed);
+        int alternatives = route.Stages.Max(stage => stage.Count);
+        for (int side = 0; side < alternatives; side++)
+        {
+            if (side > 0) route = Create(caseId, seed);
+            var targets = route.Stages.Select(stage => stage[Math.Min(side, stage.Count - 1)].Center)
+                .Append(start with { S = FinishS }).ToArray();
+            var from = start;
+            var previous = start;
+            int stage = 0;
+            for (int tick = 1; tick <= MaxTicks && previous.S < FinishS; tick++)
+            {
+                double s = (double)level.Speed * tick / PhysicsHz;
+                while (stage < targets.Length - 1 && s > targets[stage].S) from = targets[stage++];
+                var to = targets[stage];
+                double t = Math.Min(1, (s - from.S) / (to.S - from.S));
+                var point = from.Lerp(to, (1 - Math.Cos(Math.PI * t)) / 2) with { S = s };
+                route.Observe(tick, previous, point);
+                previous = point;
+            }
+            if (previous.S >= FinishS) probes.Add(route);
+        }
+        if (!probes.Any(p => p.FirstViolation == null && p.Crossings.Count == p.StageCount))
+            throw new InvalidDataException($"{caseId} seed {seed}: no clear coast-v1 preflight curve");
+        return probes;
+    }
+
+    public CoastGeometry Create(string caseId, int seed)
+    {
         var scene = data.Cases.SingleOrDefault(c => c.Id == caseId)
             ?? throw new ArgumentException($"Unknown coast-v1 case {caseId}", nameof(caseId));
         var variant = data.Variants.SingleOrDefault(v => v.Seed == seed)
@@ -211,9 +255,10 @@ public sealed class CoastConfig
         CoastPoint Transform(double[] p) => new CoastPoint(p[0], p[1], p[2]).Mirror(variant.Mirror);
         var stages = scene.Stages.Select(stage => stage.Select(id =>
             new CoastGate(id, Transform(data.Gates[id]))).OrderBy(g => g.Center.X).ToArray()).ToArray();
-        var solids = new List<CoastSphere>();
+        var tracks = new List<CoastTrack>();
         var beacons = new List<CoastPoint>();
-        foreach (var id in scene.Objects)
+        // Equal distances use ordinal ID as the tie breaker, regardless of input order.
+        foreach (var id in scene.Objects.Order(StringComparer.Ordinal))
         {
             var item = data.Objects[id];
             if (item.Kind == "landmark")
@@ -221,12 +266,18 @@ public sealed class CoastConfig
                 beacons.Add(Transform(item.At!));
                 continue;
             }
-            if (item.Kind != "solid_sphere")
-                throw new NotSupportedException($"{caseId}: dynamic object {id} is unsupported in static geometry");
-            solids.Add(new(id, Transform(item.At!), item.RadiusM!.Value));
+            if (item.Kind == "solid_sphere")
+                tracks.Add(new(new(id, Transform(item.At!), item.RadiusM!.Value)));
+            else
+            {
+                var kind = item.Kind == "traffic" ? CoastKind.Traffic : CoastKind.Drifter;
+                var frames = item.Keyframes!.Select(f =>
+                    (f[0] - variant.MotionShiftTicks, new CoastPoint(f[1], f[2], f[3]).Mirror(variant.Mirror))).ToArray();
+                tracks.Add(new(new(id, default, item.RadiusM!.Value, kind), frames, PhysicsHz));
+            }
         }
-        var geometry = new CoastGeometry(stages, solids.ToArray(), beacons.ToArray(),
-            data.GateRadiusM, data.PlayerRadiusM, data.RequiredClearanceM);
+        var geometry = new CoastGeometry(stages, tracks.ToArray(), beacons.ToArray(),
+            data.GateRadiusM, data.PlayerRadiusM, data.RequiredClearanceM, MaxTicks);
         var spawn = CoastPoint.FromPosition(Flight.Level().Pos);
         if (geometry.Measure(spawn, spawn) is { Violation: not null } obstruction)
             throw new InvalidDataException($"{caseId} seed {seed}: insufficient spawn clearance at objects.{obstruction.ObjectId}");

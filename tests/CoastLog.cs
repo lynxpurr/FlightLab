@@ -3,13 +3,15 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-sealed record CoastRunId(Solver Solver, string CaseId, int Seed, int Attempt)
+enum CoastInput { Trim, Clear, Opposite }
+
+sealed record CoastRunId(Solver Solver, string CaseId, int Seed, int Attempt, CoastInput Input = CoastInput.Trim)
 {
-    public string Folder => $"{Solver}-{CaseId}-{Seed}-{Attempt}";
+    public string Folder => $"{Solver}-{CaseId}-{Seed}-{Attempt}" + (Input == CoastInput.Trim ? "" : $"-{Input}");
 }
 
 sealed record CoastResult(CoastRunId Run, string Gates, CoastEvent? FirstViolation, CoastEvent Termination,
-    int StableTicks, CoastGap? Closest, bool Passed);
+    int StableTicks, CoastGap? Closest, bool Passed, int? ClosestTick = null, string? FirstViolationObjectId = null);
 
 // Capture raw aircraft state so replay can reconstruct the scoring inputs without a physics worker.
 static class CoastLog
@@ -53,13 +55,49 @@ static class CoastLog
     {
         var end = judge.Termination ?? throw new InvalidDataException($"{run.Folder}: missing terminal frame");
         string gates = string.Join(" ", judge.Geometry.Crossings.Select(c => c.GateId ?? "miss"));
-        return new(run, gates, judge.FirstViolation, end, judge.StableTicks, judge.Geometry.Closest, judge.Passed);
+        return new(run, gates, judge.FirstViolation, end, judge.StableTicks, judge.Geometry.Closest, judge.Passed,
+            judge.Geometry.ClosestTick, judge.FirstViolationObjectId);
+    }
+
+    // A yaw-only flight fixture. Infer where traffic will cross from its current
+    // relative position and velocity. No keyframe, case ID, seed or sample curve.
+    static Controls Steer(Flight plane, CoastGeometry geometry, CoastInput input)
+    {
+        var gates = geometry.NextGates;
+        double heading = Math.Atan2(plane.Nose.X, -plane.Nose.Z);
+        double target = 0;
+        if (gates.Count > 0)
+        {
+            var here = CoastPoint.FromPosition(plane.Pos);
+            double Margin(CoastGate gate)
+            {
+                double margin = double.PositiveInfinity;
+                foreach (var body in geometry.Solids)
+                {
+                    var d = body.Center - here;
+                    double closing = -plane.Vel.Z - body.Velocity.S;
+                    if (d.Dot(d) > 1500 * 1500 || closing <= 0 || d.S < 0) continue;
+                    double x = body.Center.X + body.Velocity.X * d.S / closing;
+                    margin = Math.Min(margin, Math.Abs(gate.Center.X - x) - body.Radius);
+                }
+                return margin;
+            }
+            int choice = 0;
+            if (gates.Count == 2)
+            {
+                if (Margin(gates[1]) > Margin(gates[0])) choice = 1;
+                if (input == CoastInput.Opposite) choice = 1 - choice;
+            }
+            var remaining = gates[choice].Center - here;
+            target = Math.Atan2(remaining.X, Math.Max(180, remaining.S - 90));
+        }
+        return new(0, 0, (float)Math.Clamp(6 * (target - heading), -1, 1), 0, false);
     }
 
     public static CoastResult Fly(string batch, CoastConfig config, string hash, CoastRunId run, Dynamics physics)
     {
         if (physics.Mode != run.Solver || physics.Mode == Solver.Compare)
-            throw new InvalidOperationException("Static trials require an independent solver");
+            throw new InvalidOperationException("Coastal trials require an independent solver");
         string folder = Directory.CreateDirectory(Path.Combine(batch, run.Folder)).FullName;
         var flight = Flight.Level();
         var judge = new CoastJudge(config, run.CaseId, run.Seed);
@@ -72,12 +110,18 @@ static class CoastLog
         }
 
         bool binding = true;
+        Controls controls = default;
         while (judge.Termination == null)
         {
             try
             {
                 if (binding) physics.Bind(flight);
-                else physics.Step(flight, default);
+                else
+                {
+                    if (run.Input != CoastInput.Trim && judge.Tick % config.ControlTicks == 0)
+                        controls = Steer(flight, judge.Geometry, run.Input);
+                    physics.Step(flight, controls);
+                }
                 if (!float.IsFinite(flight.Pos.LengthSquared()) || !float.IsFinite(flight.Speed) ||
                     !float.IsFinite(flight.Att.LengthSquared()))
                     throw new InvalidDataException("Nonfinite solver state");
@@ -109,9 +153,13 @@ static class CoastLog
             if (frame.Run != run || frame.ConfigSha256 != hash || frame.Tick != tick || judge.Termination != null)
                 throw new InvalidDataException($"{location}: inconsistent run or step sequence");
             var state = frame.State;
-            if ((tick == 0 && state != trim) || state.Input != default || state.Guided || state.Wind != Vector3.Zero ||
+            if ((tick == 0 && state != trim) || state.Guided || state.Wind != Vector3.Zero ||
                 state.Gear || state.Hook || state.Throttle != trim.Throttle)
-                throw new InvalidDataException($"{location}: expected the zero-input trim trial");
+                throw new InvalidDataException($"{location}: unexpected aircraft configuration");
+            if ((run.Input == CoastInput.Trim && state.Input != default) ||
+                state.Input with { Yaw = 0 } != default || Math.Abs(state.Input.Yaw) > 1 ||
+                (tick > 0 && (tick - 1) % config.ControlTicks != 0 && flight.Input != state.Input))
+                throw new InvalidDataException($"{location}: invalid controls or hold interval");
 
             // Recorded decisions are compared only after evaluating the raw state on a fresh course.
             state.Restore(flight);

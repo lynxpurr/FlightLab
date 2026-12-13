@@ -24,14 +24,41 @@ public enum CoastViolation
 public readonly record struct CoastGap(string ObjectId, double Metres, double Fraction, CoastViolation? Violation);
 public readonly record struct CoastCrossing(int Tick, CoastPoint Point, string? GateId);
 public record CoastGate(string Id, CoastPoint Center);
-public record CoastSphere(string Id, CoastPoint Center, double Radius);
+public enum CoastKind { Solid, Traffic, Drifter }
+public sealed record CoastSphere(string Id, CoastPoint Center, double Radius,
+    CoastKind Kind = CoastKind.Solid, CoastPoint Velocity = default);
+
+// Keyframes are in player ticks after the configured time shift. No mutable animation clock.
+internal sealed class CoastTrack(CoastSphere body, (double Tick, CoastPoint Point)[]? frames = null, int hz = 0)
+{
+    public bool Moving => frames != null;
+
+    public CoastSphere At(int tick)
+    {
+        if (frames == null) return body;
+        int i = 0;
+        // At a knot use the outgoing slope, except at the final endpoint.
+        while (i + 2 < frames.Length && tick >= frames[i + 1].Tick) i++;
+        var a = frames[i];
+        var b = frames[i + 1];
+        double duration = b.Tick - a.Tick;
+        var d = b.Point - a.Point;
+        double t = (tick - a.Tick) / duration;
+        var center = t == 1 ? b.Point : new CoastPoint(a.Point.X + t * d.X, a.Point.H + t * d.H, a.Point.S + t * d.S);
+        return body with { Center = center, Velocity = new(d.X * hz / duration, d.H * hz / duration, d.S * hz / duration) };
+    }
+}
 
 // One instance per run. The caller owns the clock and decides when to stop sampling.
 public sealed class CoastGeometry
 {
     readonly double playerRadius, requiredClearance;
     List<CoastCrossing> crossings = new();
-    public IReadOnlyList<CoastSphere> Solids { get; }
+    readonly CoastTrack[] tracks;
+    readonly int maxTicks;
+    int sampledTick;
+    public bool HasMotion { get; }
+    public IReadOnlyList<CoastSphere> Solids { get; private set; }
     public IReadOnlyList<CoastPoint> Beacons { get; }
     public IReadOnlyList<IReadOnlyList<CoastGate>> Stages { get; }
     public double GateRadius { get; }
@@ -39,19 +66,32 @@ public sealed class CoastGeometry
     public IReadOnlyList<CoastGate> NextGates => crossings.Count < StageCount ? Stages[crossings.Count] : [];
     public IReadOnlyList<CoastCrossing> Crossings { get; private set; }
     public CoastGap? Closest { get; private set; }
+    public int? ClosestTick { get; private set; }
     public (int Tick, CoastViolation Reason)? FirstViolation { get; private set; }
     public int? ContactTick { get; private set; }
+    public (int Tick, string ObjectId)? ReferenceContact { get; private set; }
 
-    internal CoastGeometry(CoastGate[][] stages, CoastSphere[] solids, CoastPoint[] beacons, double gateRadius,
-        double playerRadius, double requiredClearance)
+    internal CoastGeometry(CoastGate[][] stages, CoastTrack[] tracks, CoastPoint[] beacons, double gateRadius,
+        double playerRadius, double requiredClearance, int maxTicks)
     {
         Stages = Array.AsReadOnly(stages.Select(stage => Array.AsReadOnly(stage)).ToArray());
-        Solids = Array.AsReadOnly(solids);
+        this.tracks = tracks;
+        this.maxTicks = maxTicks;
+        HasMotion = tracks.Any(track => track.Moving);
+        Solids = Sample(0);
         Beacons = Array.AsReadOnly(beacons);
         GateRadius = gateRadius;
         this.playerRadius = playerRadius;
         this.requiredClearance = requiredClearance;
         Crossings = crossings.AsReadOnly();
+    }
+
+    public IReadOnlyList<CoastSphere> Sample(int tick)
+    {
+        if (tick < 0 || tick > maxTicks) throw new ArgumentOutOfRangeException(nameof(tick));
+        var states = new CoastSphere[tracks.Length];
+        for (int i = 0; i < states.Length; i++) states[i] = tracks[i].At(tick);
+        return Array.AsReadOnly(states);
     }
 
     internal CoastGeometry Copy()
@@ -63,17 +103,21 @@ public sealed class CoastGeometry
         return copy;
     }
 
-    // Project the sphere centre onto the entire step, including both endpoints.
-    public CoastGap? Measure(CoastPoint start, CoastPoint end)
+    // Freeze the current layout for spawn and static segment probes.
+    public CoastGap? Measure(CoastPoint start, CoastPoint end) => Measure(start, end, Solids);
+
+    CoastGap? Measure(CoastPoint start, CoastPoint end, IReadOnlyList<CoastSphere> next)
     {
         CoastGap? nearest = null;
-        var delta = end - start;
-        double lengthSquared = delta.Dot(delta);
-        foreach (var sphere in Solids)
+        for (int i = 0; i < Solids.Count; i++)
         {
+            var sphere = Solids[i];
             var relative = start - sphere.Center;
+            var final = end - next[i].Center;
+            var delta = final - relative;
+            double lengthSquared = delta.Dot(delta);
             double fraction = lengthSquared == 0 ? 0 : Math.Clamp(-relative.Dot(delta) / lengthSquared, 0, 1);
-            var offset = relative.Lerp(end - sphere.Center, fraction);
+            var offset = relative.Lerp(final, fraction);
             double gap = Math.Sqrt(offset.Dot(offset)) - (playerRadius + sphere.Radius);
             if (nearest.HasValue && gap >= nearest.Value.Metres) continue;
             CoastViolation? violation = gap <= 0 ? CoastViolation.Contact :
@@ -83,13 +127,27 @@ public sealed class CoastGeometry
         return nearest;
     }
 
-    public CoastGap? Observe(int tick, CoastPoint start, CoastPoint end)
+    public CoastGap? Observe(int tick, CoastPoint start, CoastPoint end,
+        (CoastPoint Start, CoastPoint End)? reference = null)
     {
+        // Integer knots and consecutive steps guarantee one linear segment per moving body.
+        if (HasMotion && tick != sampledTick + 1)
+            throw new InvalidOperationException($"Expected coastal tick {sampledTick + 1}, received {tick}");
+        var next = HasMotion ? Sample(tick) : Solids;
+        var nearest = Measure(start, end, next);
+        if (ReferenceContact == null && reference is { } other &&
+            Measure(other.Start, other.End, next) is { Violation: CoastViolation.Contact } hit)
+            ReferenceContact = (tick, hit.ObjectId);
+        Solids = next;
+        sampledTick = tick;
         // Record contact before a simultaneous miss, but retain the crossing either way.
-        var nearest = Measure(start, end);
         if (nearest is { } gap)
         {
-            if (Closest == null || gap.Metres < Closest.Value.Metres) Closest = gap;
+            if (Closest == null || gap.Metres < Closest.Value.Metres)
+            {
+                Closest = gap;
+                ClosestTick = tick;
+            }
             if (gap.Violation is { } violation) FirstViolation ??= (tick, violation);
             if (gap.Violation == CoastViolation.Contact) ContactTick ??= tick;
         }

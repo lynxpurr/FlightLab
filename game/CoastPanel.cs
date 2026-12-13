@@ -7,11 +7,19 @@ namespace FlightLab;
 public partial class Instruments
 {
     static readonly Color Danger = new("ff896d");
+    static readonly Color Drift = new("ffc752");
 
-    static string EventName(CoastEvent item) => item.Reason switch
+    static string BodyName(CoastKind kind) => kind switch
     {
-        nameof(CoastViolation.Contact) => "接触浮标",
-        nameof(CoastViolation.InsufficientClearance) => "间隔不足",
+        CoastKind.Traffic => "通勤机", CoastKind.Drifter => "气球", _ => "浮标"
+    };
+    static string BodyName(CoastJudge judge, string? id) =>
+        judge.Geometry.Solids.FirstOrDefault(b => b.Id == id) is { } body ? BodyName(body.Kind) : "";
+
+    static string EventName(CoastEvent item, string body) => item.Reason switch
+    {
+        nameof(CoastViolation.Contact) => $"接触{body}",
+        nameof(CoastViolation.InsufficientClearance) => $"{body}间隔不足",
         nameof(CoastViolation.MissedGate) => "漏门",
         nameof(CoastViolation.OutOfBounds) => "超出飞行范围",
         nameof(CoastViolation.UnstableFinish) => "末段未改平",
@@ -28,16 +36,29 @@ public partial class Instruments
     {
         if (judge.Termination is { } end)
         {
-            string outcome = judge.Passed ? "航路通过" : end.Reason == "Finish" ? "抵达终点 · 未通过" : EventName(end);
+            string outcome = judge.Passed ? "航路通过" : end.Reason == "Finish" ? "抵达终点 · 未通过" :
+                EventName(end, BodyName(judge, judge.Nearest?.ObjectId));
             return $"{outcome}    第 {end.Tick} 步     P  回看     R  重试";
         }
+        string advice = judge.CaseId switch
+        {
+            "S3" => "观察通勤机横穿方向，留出间隔",
+            "S4" => "观察气球漂移，选择空出的侧门",
+            "S5" => "避开浮标，留意侧门后的通勤机",
+            _ => ""
+        };
+        if (judge.Tick == 0 && paused && advice != "") return $"Enter  开始    {advice}";
         if (judge.Tick == 0 && paused)
             return judge.CaseId == "S1" ? "Enter  开始直航    依次穿过 A、B、C，保持平飞" :
                 $"Enter  开始绕行    穿过 A 后选一侧航门，净距至少 {judge.Config.RequiredClearance} m";
-        if (judge.FirstViolation is { } error) return $"首次违规    {EventName(error)}    第 {error.Tick} 步     R  重试";
+        if (judge.FirstViolation is { } error)
+            return $"首次违规    {EventName(error, BodyName(judge, judge.FirstViolationObjectId))}    第 {error.Tick} 步     R  重试";
         if (judge.Geometry.NextGates.Count == 0)
             return $"保持平飞至终点    连续达标 {judge.StableTicks} / {judge.Config.FinishWindowTicks} 步";
         if (judge.CaseId == "S1") return "保持配平直航    V  四倍速     Esc  暂停";
+        if (advice != "")
+            return judge.Geometry.Crossings.Count >= 2 ? "穿过 C 门后改平    保持净距至终点" :
+                $"{advice}    净距至少 {judge.Config.RequiredClearance} m";
         return judge.Geometry.NextGates.Count == 2 ? "轻点 Q / E 偏航    穿过任一侧门后回到中线" :
             $"保持高度 600 m    与浮标保持至少 {judge.Config.RequiredClearance} m 净距";
     }
@@ -73,8 +94,9 @@ public partial class Instruments
         }
         else
         {
-            Txt(left + 18, 522, "当前净距", 16, Sub);
-            Txt(left + 156, 522, "最小净距", 16, Sub);
+            Txt(left + 18, 522, $"净距 · {BodyName(judge, judge.Nearest?.ObjectId)}", 16, Sub);
+            Txt(left + 156, 522, geometry.Closest == null ? "最小净距" :
+                $"最小 · {BodyName(judge, geometry.Closest?.ObjectId)}", 16, Sub);
             void Gap(float x, CoastGap? gap)
             {
                 string label = gap is { } g ? $"{g.Metres:F1} m" : "—";
@@ -86,15 +108,39 @@ public partial class Instruments
         Line(left + 17, 571, left + 277, 571, new Color("39566d"), 1);
         string passed = string.Join("  ›  ", geometry.Crossings.Select(c => c.GateId ?? "漏门"));
         Txt(left + 18, 602, passed == "" ? "等待穿过首门" : $"过门    {passed}", 17, Snow);
+        if (geometry.ClosestTick is { } nearestTick)
+        {
+            double time = (nearestTick - 1 + geometry.Closest!.Value.Fraction) / judge.Config.PhysicsHz;
+            Txt(left + 166, 602, $"最近 {time:F1} s", 15, Sub);
+        }
         if (judge.FirstViolation is { } first)
-            Txt(left + 18, 640, $"首次违规   {EventName(first)}   ·   {first.Tick} 步", 16, Danger);
+            Txt(left + 18, 640, $"首次违规  {EventName(first, BodyName(judge, judge.FirstViolationObjectId))} · {first.Tick} 步", 15, Danger);
         else
         {
             double progress = Math.Min(judge.Config.FinishS, Max(0, -f.Pos.Z));
             Txt(left + 18, 640, $"航程    {progress:F0} / {judge.Config.FinishS:F0} m", 17, Sub);
         }
 
+        if (view == 0 && judge.Termination?.Reason == nameof(CoastViolation.Contact))
+            ContactRings(judge);
         if (done || view == 1) return;
+        foreach (var body in geometry.Solids)
+        {
+            if (body.Kind == CoastKind.Solid) continue;
+            var p = new Vector3((float)body.Center.X, (float)body.Center.H, -(float)body.Center.S);
+            if (cam.IsPositionBehind(p)) continue;
+            var screen = cam.UnprojectPosition(p);
+            if (screen.X < 86 || screen.X > W - 330 || screen.Y < 180 || screen.Y > H - 290 ||
+                screen.X < 356 && f.Engine != Solver.Native) continue;
+            var color = body.Kind == CoastKind.Drifter ? Drift : Snow;
+            float y = screen.Y + 57;
+            float x = Math.Clamp(screen.X, f.Engine == Solver.Native ? 86 : 430, W - 402);
+            if (Abs(x - W / 2) < 90) x += x < W / 2 ? -98 : 98;
+            DrawLine(screen + new P(0, 16), new(x, y), color, 1.5f, true);
+            Tile(x - 74, y, 148, 32, Navy, 6);
+            Txt(x, y + 22, $"{BodyName(body.Kind)}  {(body.Velocity.X > 0 ? "→" : "←")} {Abs((float)body.Velocity.X):F0} m/s",
+                16, color, false, true);
+        }
         foreach (var gate in gates)
         {
             var p = new Vector3((float)gate.Center.X, (float)(gate.Center.H + geometry.GateRadius), -(float)gate.Center.S);
@@ -105,6 +151,31 @@ public partial class Instruments
             Txt(screen.X, screen.Y - 22, $"{gate.Id} {distance:F0}m", 16, Mint, true, true);
             Line(screen.X, screen.Y - 13, screen.X, screen.Y - 4, Mint);
         }
+    }
+
+    void ContactRings(CoastJudge judge)
+    {
+        var hit = judge.Geometry.Solids.Single(o => o.Id == judge.Nearest?.ObjectId);
+        var here = new Vector3(f.Pos.X, f.Pos.Y, f.Pos.Z);
+        var there = new Vector3((float)hit.Center.X, (float)hit.Center.H, -(float)hit.Center.S);
+        var axis = (there - here).Normalized();
+        var side = axis.Cross(cam.GlobalBasis.Z).Normalized();
+        if (side.LengthSquared() < .5f) return;
+        // Both circles lie in the plane of the two centres and meet along their shared axis.
+        void Ring(Vector3 origin, float radius, Color ink)
+        {
+            var path = new P[65];
+            for (int i = 0; i < path.Length; i++)
+            {
+                float angle = Tau * i / (path.Length - 1);
+                path[i] = cam.UnprojectPosition(origin + radius * (axis * Cos(angle) + side * Sin(angle)));
+            }
+            DrawPolyline(path, Ink, 4, true);
+            DrawPolyline(path, ink, 2, true);
+        }
+        Ring(here, (float)judge.Config.PlayerRadius, Mint);
+        Ring(there, (float)hit.Radius, Danger);
+        DrawCircle(cam.UnprojectPosition(here + axis * (float)judge.Config.PlayerRadius), 5, Snow, true, -1, true);
     }
 
     void CoastMap(CoastJudge judge, float center)
@@ -139,6 +210,7 @@ public partial class Instruments
         DrawLine(Map(stages[^1][0].Center), finish, route, 2, true);
         foreach (var sphere in geometry.Solids)
         {
+            if (sphere.Kind != CoastKind.Solid) continue;
             var p = Map(sphere.Center);
             DrawCircle(p, (float)sphere.Radius * scaleX, new Color("f26338"), true, -1, true);
             Line(p.X - 9, p.Y, p.X + 9, p.Y, Snow, 3);
@@ -155,6 +227,36 @@ public partial class Instruments
                 DrawArc(p, 12, 0, Tau, 32, color, 1.6f, true);
                 Txt(p.X, p.Y + 6, gate.Id, 18, current ? Ink : color, true, true);
             }
+        }
+        foreach (var body in geometry.Solids)
+        {
+            if (body.Kind == CoastKind.Solid) continue;
+            var p = Map(body.Center);
+            float dir = body.Velocity.X > 0 ? 1 : -1;
+            bool airliner = body.Kind == CoastKind.Traffic;
+            var ink = airliner ? Snow : Drift;
+            // A leader keeps the traffic icon legible when it occupies a gate.
+            float x = Math.Clamp(p.X, center - 87, center + 87);
+            var icon = new P(x, p.Y - 40);
+            DrawLine(p, icon, ink, 1.3f, true);
+            DrawArc(p, Max(5, (float)body.Radius * scaleX), 0, Tau, 24, ink, 2, true);
+            DrawCircle(icon, 14, Ink);
+            if (airliner)
+            {
+                P Wing(float dx, float dy) => icon + new P(dx * dir, dy);
+                DrawColoredPolygon([Wing(12, 0), Wing(5, 2), Wing(-3, 11), Wing(-5, 11), Wing(-2, 2),
+                    Wing(-8, 1), Wing(-11, 4), Wing(-11, -4), Wing(-8, -1), Wing(-2, -2),
+                    Wing(-5, -11), Wing(-3, -11), Wing(5, -2)], ink);
+            }
+            else
+            {
+                DrawCircle(icon - new P(0, 3), 8, ink, true, -1, true);
+                DrawArc(icon - new P(0, 3), 8, -PI / 2, PI / 2, 16, Danger, 3, true);
+                DrawRect(new Rect2(icon + new P(-3, 7), new P(6, 4)), ink);
+            }
+            string direction = dir > 0 ? "→" : "←";
+            string range = Abs((float)body.Center.X) > judge.Config.MaxAbsX ? "图外 " : "";
+            Txt(center + 39, 218, $"{range}{BodyName(body.Kind)}  {direction} {Abs((float)body.Velocity.X):F0} m/s", 15, ink, false, true);
         }
         var plane = Map(CoastPoint.FromPosition(f.Pos));
         var heading = Atan2(f.Nose.X, -f.Nose.Z);
