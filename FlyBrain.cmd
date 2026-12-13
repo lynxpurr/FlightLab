@@ -4,6 +4,13 @@ cd /d "%~dp0"
 if not defined FLIGHTLAB_BRAIN_PYTHON if exist ".local\brain-python.txt" set /p "FLIGHTLAB_BRAIN_PYTHON="<".local\brain-python.txt"
 if not defined FLIGHTLAB_BRAIN_DATA if exist ".local\brain-data.txt" set /p "FLIGHTLAB_BRAIN_DATA="<".local\brain-data.txt"
 if not defined FLIGHTLAB_BRAIN_HOME if exist ".local\brain-home.txt" set /p "FLIGHTLAB_BRAIN_HOME="<".local\brain-home.txt"
+if /i "%~1"=="report" (
+    if /i not "%~2"=="--free" exit /b 2
+    if "%~3"=="" exit /b 2
+    if not defined FLIGHTLAB_BRAIN_PYTHON exit /b 2
+    "%FLIGHTLAB_BRAIN_PYTHON%" -I -B -u flybrain\free_report.py "%~3\."
+    goto done
+)
 if /i "%~1"=="prepare" goto probe
 if /i "%~1"=="probe" goto probe
 set "TOOLS=%LOCALAPPDATA%\FlightLab\tools"
@@ -18,6 +25,8 @@ if not exist "%DOTNET_ROOT%\dotnet.exe" (
     echo Missing FlightLab .NET SDK. See README.md.
     exit /b 2
 )
+if /i "%~1"=="free" goto game
+if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
 if /i "%~1"=="smoke" goto game
 dotnet run --project tests/Checks.csproj -- flybrain %*
@@ -44,14 +53,24 @@ if /i "%~2"=="--verify" (
 exit /b %errorlevel%
 :game
 set "BACKEND=mock"
-if /i "%~2"=="--backend" (
+if /i "%~1"=="free" (
+    if not "%~2"=="" exit /b 2
+    set "BACKEND=free"
+) else if /i "%~2"=="--free" (
+    if /i not "%~1"=="smoke" if /i not "%~1"=="capture" exit /b 2
+    if not "%~3"=="" exit /b 2
+    set "BACKEND=free"
+) else if /i "%~2"=="--backend" (
     if /i not "%~3"=="mock" if /i not "%~3"=="full" exit /b 2
     if /i "%~3"=="full" set "BACKEND=full"
 ) else if not "%~2"=="" exit /b 2
+if /i "%~1"=="capture" if "%BACKEND%"=="mock" exit /b 2
 set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 dotnet build FlightLab.csproj --verbosity quiet || exit /b 3
-if /i "%~1"=="smoke" (
+if /i "%~1"=="capture" (
+    "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --%BACKEND%-capture
+) else if /i "%~1"=="smoke" (
     "%ENGINE%\%MONO%_console.exe" --headless --path . -- --%BACKEND%-smoke
 ) else (
     "%ENGINE%\%MONO%.exe" --path . -- --%BACKEND%

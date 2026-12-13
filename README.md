@@ -112,6 +112,8 @@ python setup.py
 
 **FlyBrain 全脑诊断**　按[准备与复现说明](docs/flybrain-full.md)单独配置模型后，`.\FlyBrain.cmd demo --backend full` 可在 Native 查看全脑闭环，`.\FlyBrain.cmd check --backend full` 生成带零动作对照的可复算报告。当前固定映射未经训练，未通过平飞恢复目标。
 
+**观察全脑操纵**　已准备好全脑后端时，运行 `.\FlyBrain.cmd free`。用 0～4 切换输出增益，按 N 换初态。左侧比较实际高度和同初态零输入飞机，右侧显示脉冲与四轴动作。见[自由试飞与弱信号检查](docs/flybrain-free.md)。
+
 **FlyBrain 模拟数据**　开发分支用 `.\FlyBrain.cmd demo` 体验外部脚本驾驶，按 F 可接管。`.\FlyBrain.cmd check --backend mock` 验证通信与逐步操纵，附加 `--chrono` 可检查独立闭环和同输入对比。模拟驾驶仅需普通 Python。全脑连续运行探测在独立环境进行。见[诊断与复现说明](docs/flybrain-probe.md)。
 
 **平飞恢复对照**　`.\run.cmd level native` 运行 [FLY-001](docs/flybrain-spec.md) 的零输入 Z 和手写控制 R 两组基线。可选 `chrono` 或 `both`。每组、每个引擎分别统计 32 次扰动恢复和 4 次配平诊断。打开输出目录的 `index.html` 可切换初态和种子，比较高度、空速、航向与坡度误差。双引擎批次约 170 MiB。用 `.\run.cmd level-replay "<批次目录>"` 从记录复算，无需安装脑模型或启动求解器。

@@ -62,6 +62,7 @@ public partial class Field : Node3D
         var models = new Models();
         airfield = models.World(this, carrier);
         (gear, hook) = models.Plane(jet);
+        hud.SelectBrainGain = SelectBrainGain;
         hud.Selected = Reset;
         hud.SelectWind = () => StartWind();
         hud.SelectTraffic = () => StartWind(Approach.Crossing);
@@ -78,8 +79,14 @@ public partial class Field : Node3D
         if (args.Contains("--chrono")) SwitchEngine(Solver.Chrono);
         if (args.Contains("--compare")) SwitchEngine(Solver.Compare);
         if (args.Contains("--ai") && !fault) Toggle();
-        fullBrain = args.Contains("--full") || args.Contains("--full-smoke");
-        if (args.Contains("--mock-smoke") || args.Contains("--full-smoke")) { BrainSmoke(); return; }
+        freeBrain = args.Contains("--free") || args.Contains("--free-smoke") || args.Contains("--free-capture");
+        fullBrain = freeBrain || args.Contains("--full") || args.Contains("--full-smoke") || args.Contains("--full-capture");
+        if (args.Contains("--free-capture") || args.Contains("--full-capture")) { BrainSmoke(true); return; }
+        if (args.Contains("--mock-smoke") || args.Contains("--full-smoke") || args.Contains("--free-smoke"))
+        {
+            BrainSmoke();
+            return;
+        }
         if (args.Contains("--mock") || fullBrain) StartBrain();
         if (!capturing && !args.Contains("--smoke")) StartSound();
         if (fault && (capturing || args.Contains("--smoke"))) GetTree().Quit(1);
@@ -252,8 +259,8 @@ public partial class Field : Node3D
     {
         brainHistory = false;
         hud.BrainHistory = false;
-        hud.BrainSuite = null;
-        hud.BrainWindows.Clear();
+        hud.ClearBrain();
+        zeroFlight = null;
         brainClock.Reset();
         live = fresh;
         windReport = "";
@@ -479,6 +486,7 @@ public partial class Field : Node3D
             if (--intermission == 0 && suite != null) NextTrial();
             return;
         }
+        if (experiment?.Stage == ExperimentStage.Closing) { PollBrain(); return; }
         if (live.End || live.WindFinished || coast?.Termination != null || suite?.Finished == true) return;
         var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
             Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
@@ -515,7 +523,7 @@ public partial class Field : Node3D
         var f = Current;
         if (fullBrain && experiment != null)
         {
-            if (paused || help || replay >= 0 || experiment.Result != null) brainClock.Stop();
+            if (paused || help || replay >= 0 || experiment.Finished) brainClock.Stop();
             else if (experiment.Stage != ExperimentStage.Loading) brainClock.Start();
         }
         if (f.Weather != null)

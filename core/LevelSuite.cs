@@ -85,6 +85,11 @@ public sealed class LevelSuite
     public Flight Start(LevelCase c)
     {
         if (!Cases.Contains(c)) throw new ArgumentException("Unknown level case", nameof(c));
+        return InitialState(c);
+    }
+
+    internal Flight InitialState(LevelCase c)
+    {
         var f = Flight.Level();
         f.Auto = f.Suspended = default;
         f.Pos.Y = (float)Target.HeightM + c.DeltaHeightM;

@@ -30,10 +30,7 @@ public partial class Instruments : Control
     public ExperimentStage? BrainStage;
     public bool BrainHistory;
     public LevelSuite? BrainSuite;
-    int shownWindow = -1;
-    ulong refreshBrainAt;
-    public readonly List<(BrainReadout Sample, double Seconds)> BrainWindows = [];
-    string BrainLabel => BrainSuite == null ? "模拟数据" : "全脑 A1";
+    string BrainLabel => BrainSuite == null ? "模拟数据" : FreePreset == null ? "全脑 A1" : "全脑自由试飞";
     public Action? Toggle, RunTests;
     public Action<int>? Review;
     bool fast, hasReport;
@@ -51,7 +48,15 @@ public partial class Instruments : Control
     }
     public override void _Input(InputEvent e)
     {
-        if (BrainStage != null || help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (BrainStage != null)
+        {
+            if (FreePreset != null && replay < 0 && click.Position.Y is >= 202 and <= 243)
+                for (int i = 0; i < BrainTrial.Gains.Count; i++)
+                    if (click.Position.X >= 40 + i * 59 && click.Position.X < 94 + i * 59)
+                        SelectBrainGain?.Invoke(BrainTrial.Gains[i]);
+            return;
+        }
         if (f?.Weather?.Traffic != null && click.Position.Y is >= 202 and <= 238 &&
             click.Position.X >= W - 140 && click.Position.X <= W - 39)
         {
@@ -117,6 +122,7 @@ public partial class Instruments : Control
     {
         if (SolverMessage != "") return SolverMessage;
         if (BrainStage != null) return replay >= 0 ? BrainLabel + "    Enter  从此帧转为手动驾驶" :
+            FreePreset != null ? "0–4  调增益     N  换初态     Esc  暂停     F  接管" :
             "Esc  暂停 / 继续     F  接管     R  重置     P  回放";
         if (course != null) return CoastInstruction(course);
         if (f.Weather is { } wind)
@@ -193,44 +199,19 @@ public partial class Instruments : Control
         float left = W - 318;
         if (BrainStage is { } stage)
         {
-            Tile(left, 102, 294, BrainSuite == null ? 182 : 414, Navy);
+            Tile(left, 102, 294, 182, Navy);
             string label = stage switch
             {
                 ExperimentStage.Loading => "连接中", ExperimentStage.Waiting => "等待动作",
                 ExperimentStage.Closing => "结束中", ExperimentStage.Complete => "已结束",
                 ExperimentStage.Fault => "已中止", _ => "外部控制"
             };
-            Txt(left + 18, 136, BrainSuite == null ? "模拟数据   /   反馈控制" : "全脑 A1   /   低速同步实验", 20, Coral);
+            Txt(left + 18, 136, "模拟数据   /   反馈控制", 20, Coral);
             Txt(left + 18, 169, replay >= 0 ? "回放" : label, 18, Mint);
             int k = replay >= 0 ? replay : count - 1;
             Txt(left + 18, 200, $"物理步  {k}    控制窗  {(k + 5) / 6}", 16, Snow);
             Txt(left + 18, 231, $"俯仰 {f.Input.Pitch,6:F3}     滚转 {f.Input.Roll,6:F3}", 16, Snow);
             Txt(left + 18, 262, $"偏航 {f.Input.Yaw,6:F3}     推力 {f.Input.Thrust,6:F3}", 16, Snow);
-            if (BrainSuite != null && k > 0 && (k - 1) / 6 < BrainWindows.Count)
-            {
-                int current = (k - 1) / 6;
-                ulong now = Time.GetTicksMsec();
-                if (shownWindow < 0 || current < shownWindow || replay >= 0 || paused || now >= refreshBrainAt)
-                {
-                    shownWindow = current;
-                    refreshBrainAt = now + 100;
-                }
-                int i = shownWindow;
-                var (sample, seconds) = BrainWindows[i];
-                var e = BrainSuite.Errors(BrainSuite.Observe(f));
-                double simulated = (i * 6 + 1) / 120.0;
-                Line(left + 18, 278, left + 276, 278, Sub, 1);
-                void Row(int y, string text, Color color) => Txt(left + 18, y, text, 16, color);
-                Row(304, $"高度差 {e.HeightM:F1} m    速度差 {e.AirspeedMps:F1} m/s", Snow);
-                Row(331, $"航向差 {e.HeadingDeg:F1}°    坡度差 {e.BankDeg:F1}°", Snow);
-                Row(358, $"{simulated:F2} s / {seconds:F2} s     {simulated / Math.Max(.001, seconds):F2}×", Sub);
-                Row(389, $"窗 {i + 1}    50 ms    全脑 {sample.Spikes} 脉冲", Mint);
-                Row(416, $"放电 {sample.Active} / 138639   ({sample.Active / 138639.0:P3})", Snow);
-                Row(443, "单元放电率  + / −   Hz", Mint);
-                string Pair(int a) => $"{sample.Counts[a] * 20} / {sample.Counts[a + 1] * 20}";
-                Row(470, $"俯仰 {Pair(0)}      滚转 {Pair(2)}", Snow);
-                Row(497, $"偏航 {Pair(4)}      推力 {Pair(6)}", Snow);
-            }
             return;
         }
         bool engaged = f.Auto.Phase != Leg.Off;
@@ -359,7 +340,8 @@ public partial class Instruments : Control
         int selected = BrainStage != null ? -1 : f.Weather != null ? Labels.Length - 1 :
             course == null ? (int)f.Mode : 4 + Array.IndexOf(Courses, course.CaseId);
         if (BrainStage != null)
-            Txt(W / 2, 59, "FlyBrain    /    " + BrainLabel + "    ·    平飞恢复    +20 m    ·    Native", 20, Snow, false, true);
+            Txt(W / 2, 59, FreePreset == null ? "FlyBrain    /    " + BrainLabel + "    ·    平飞恢复    +20 m    ·    Native" :
+                $"FlyBrain    /    自由试飞    ·    {FreePreset.Name}    ·    Native    ·    不计分", 20, Snow, false, true);
         else DrawLessonTabs(selected);
         Tile(W - 255, 24, 231, 56, Navy);
         string status = replay >= 0 ? "回放" : course?.Termination != null || f.WindFinished ? "结束" :
@@ -377,7 +359,8 @@ public partial class Instruments : Control
             }
         }
         Txt(W - 236, 59, status, 19, Coral);
-        int seconds = course != null ? course.Tick / course.Config.PhysicsHz :
+        int seconds = BrainStage != null ? (replay >= 0 ? replay : count - 1) / 120 :
+            course != null ? course.Tick / course.Config.PhysicsHz :
             f.Weather != null ? f.Weather.Tick / WindConfig.Hz : (int)f.Time;
         Txt(W - 151, 59, $"{seconds / 60:00}:{seconds % 60:00}", 22, Snow, true);
         Txt(W - 77, 59, "TAB", 17, Sub, true);
@@ -387,10 +370,13 @@ public partial class Instruments : Control
             P Project(System.Numerics.Vector3 d) => cam.UnprojectPosition(new(f.Pos.X + d.X, f.Pos.Y + d.Y, f.Pos.Z + d.Z));
             Vector(start, Project(f.Nose * 10), Snow);
             if (f.Speed > 1) Vector(start, Project(f.Air * .12f), Mint);
-            Tile(24, 168, 324, 107, Navy);
-            Txt(43, 202, f.Mode == Lesson.Cobra ? "辅助演示  /  侧视" : "机头与空速  /  侧视", 19, Coral);
-            Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
-            DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
+            if (BrainStage == null || BrainSuite == null)
+            {
+                Tile(24, 168, 324, 107, Navy);
+                Txt(43, 202, f.Mode == Lesson.Cobra ? "辅助演示  /  侧视" : "机头与空速  /  侧视", 19, Coral);
+                Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
+                DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
+            }
         }
         else if (course?.Termination == null && !f.WindFinished && PassView == 0)
         {
@@ -449,10 +435,14 @@ public partial class Instruments : Control
             if (f.Mode == Lesson.Cobra && f.Nose.Z >= -.05f && i >= 4) number = "--";
             Txt(left + 28, H - 49, number, 37, i == 3 && !hideAlpha && Abs(data[i]) > 15 ? Coral : Mint, true);
         }
-        SolverPanel();
-        if (course != null) CoastPanel(course);
-        else if (f.Weather is { } wind) WindPanel(wind);
-        else PilotPanel();
+        if (BrainStage is { } brainStage && BrainSuite != null) DrawBrain(brainStage);
+        else
+        {
+            SolverPanel();
+            if (course != null) CoastPanel(course);
+            else if (f.Weather is { } wind) WindPanel(wind);
+            else PilotPanel();
+        }
         Summary();
         if (replay >= 0)
         {
@@ -472,8 +462,15 @@ public partial class Instruments : Control
             Tile(x - 363, H / 2 - 254, 726, 508, Navy, 16);
             if (BrainStage != null)
             {
-                Txt(x - 318, H / 2 - 193, BrainLabel + "    /    平飞恢复", 29, Mint);
-                string[] keys = [
+                Txt(x - 318, H / 2 - 193, BrainLabel + (FreePreset == null ? "    /    平飞恢复" : "    /    不计分"), 29, Mint);
+                string[] keys = FreePreset != null ? [
+                    "0  切断操纵输出，保留放电。1 / 2 / 3 / 4  选择 1 / 4 / 8 / 16 倍。",
+                    "点击左侧倍率也可切换。新倍率从下一次请求生效。",
+                    "青线为实际操纵，橙线为原始读出。零输入对照从初态独立推进。",
+                    "N   换初态重开      R   同初态重试      Esc   暂停或继续",
+                    "P   回放或返回      ← / →   逐帧      Enter   从选中帧接管",
+                    "F   接管      操纵键也会结束外部控制      C   切换视角",
+                    "每轮 30 秒，固定网络未经训练。高增益可能失控。Tab   返回"] : [
                     BrainSuite != null ? "CPU 全脑模型每 50 ms 输出四轴动作。固定映射，未经训练。" :
                         "外部脚本读取飞机状态，返回四轴动作。没有神经信号。",
                     "Esc   暂停或继续       R   从初始高度 620 m 重置",

@@ -13,6 +13,7 @@ if (args.FirstOrDefault() == "flybrain")
         }
         else if (args is ["flybrain", "verify", "--run", var batchPath, "--recompute"])
             FullBatch.Verify(batchPath, Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "check", "--free"]) FreeChecks.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "check", "--backend", "full"])
         {
             string root = Directory.GetCurrentDirectory();
@@ -27,7 +28,7 @@ if (args.FirstOrDefault() == "flybrain")
         }
         else
         {
-            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | verify --run <directory> [--recompute] | demo | smoke");
+            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | verify --run <directory> [--recompute] | demo | free | check --free | smoke [--free]");
             Environment.ExitCode = 2;
         }
     }

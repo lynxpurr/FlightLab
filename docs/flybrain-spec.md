@@ -335,6 +335,8 @@ M1 在独立 Windows x64 环境运行 Brian2 CPU 探测，使用完整 v783 连�
 .\FlyBrain.cmd verify --run "<全脑批次目录>" --recompute
 ```
 
+另设[自由试飞与弱信号检查](flybrain-free.md)，入口为 `.\FlyBrain.cmd free`。采用独立初态和种子，不产生 level-v1 评分。原 A1 演示的 1 倍读出不可调。两种入口都显示独立的同初态零输入参考轨迹。
+
 ### 8.6　计划中的训练和归因命令
 
 以下命令尚未实现。

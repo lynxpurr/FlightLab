@@ -5,7 +5,9 @@ namespace FlightLab;
 public partial class Field
 {
     ExperimentRunner? experiment;
-    bool brainHistory, fullBrain;
+    bool brainHistory, fullBrain, freeBrain;
+    int freePreset, freeGain = BrainTrial.DefaultGain;
+    ZeroFlight? zeroFlight;
     readonly System.Diagnostics.Stopwatch brainClock = new();
 
     void StartBrain(string injection = "")
@@ -18,11 +20,17 @@ public partial class Field
         {
             physics.Select(Solver.Native);
             var level = LevelSuite.Load(root);
-            var scenario = level.Cases.Single(c => c.Id == "high");
-            experiment = new ExperimentRunner(root, physics, level, scenario, level.Seeds[0], fullBrain ? "full-600" : "feedback",
-                injection: injection);
+            var trial = freeBrain ? BrainTrial.Presets[freePreset] : null;
+            experiment = trial == null
+                ? new ExperimentRunner(root, physics, level, level.Cases.Single(c => c.Id == "high"),
+                    level.Seeds[0], fullBrain ? "full-600" : "feedback", injection: injection)
+                : new ExperimentRunner(root, physics, level, trial, freeGain);
             LoadFlight(experiment.Plane, bound: true);
-            if (fullBrain) hud.BrainSuite = level;
+            if (fullBrain)
+            {
+                zeroFlight = new(live);
+                hud.StartTrace(level, trial, experiment.RequestedGain, live);
+            }
             hud.BrainStage = experiment.Stage;
             hud.BrainHistory = brainHistory = true;
         }
@@ -45,8 +53,30 @@ public partial class Field
         paused = false;
     }
 
+    void SelectBrainGain(int gain)
+    {
+        if (!freeBrain || replay >= 0 || help || experiment == null || experiment.Finished ||
+            experiment.Stage == ExperimentStage.Closing) return;
+        experiment.SelectGain(gain);
+        hud.RequestedGain = freeGain = gain;
+    }
+
     bool HandleBrainKey(Key key)
     {
+        if (freeBrain && !help && replay < 0)
+        {
+            if (key == Key.N)
+            {
+                freePreset = (freePreset + 1) % BrainTrial.Presets.Count;
+                StartBrain();
+                return true;
+            }
+            if (key is >= Key.Key0 and <= Key.Key4)
+            {
+                SelectBrainGain(BrainTrial.Gains[(int)key - (int)Key.Key0]);
+                return true;
+            }
+        }
         switch (key)
         {
             case Key.R: StartBrain(); return true;
@@ -56,7 +86,7 @@ public partial class Field
             case Key.S or Key.W or Key.D or Key.A or Key.E or Key.Q or Key.Shift or Key.Ctrl or Key.Space:
                 if (!help && replay < 0 && !paused) ReleaseBrain();
                 return true;
-            case Key.Escape when replay < 0 && experiment?.Result != null:
+            case Key.Escape when replay < 0 && experiment?.Finished == true:
                 help = false;
                 return true;
             case Key.Enter: return replay < 0;
@@ -76,22 +106,27 @@ public partial class Field
         if (advanced)
         {
             history.Add(Snapshot());
-            if (fullBrain && run.Tick % 6 == 1 && run.Latest is { } stats)
-                hud.BrainWindows.Add((stats, brainClock.Elapsed.TotalSeconds));
+            if (zeroFlight != null)
+            {
+                zeroFlight.Commit(run.Tick);
+                hud.RecordBrain(run, zeroFlight, brainClock.Elapsed.TotalSeconds);
+            }
         }
-        if (run.Result == null) return;
+        if (!run.Finished) return;
         paused = true;
         if (run.Error != null)
         {
             GD.Print(run.Error);
             hud.SolverMessage = "外部进程故障    R  重试    F  手动接管";
         }
-        else hud.SolverMessage = (fullBrain ? run.Result.Passed ? "诊断通过" : "诊断未通过" : "模拟回合结束") +
+        else if (freeBrain) hud.SolverMessage = (run.StopReason == null ? "试飞结束" : "试飞中止") +
+            "    N  换初态    P  回放    R  重试";
+        else hud.SolverMessage = (fullBrain ? run.Result!.Passed ? "诊断通过" : "诊断未通过" : "模拟回合结束") +
             "    P  回放    R  重试    F  手动接管";
     }
 
     // Exercise the real input, physics and replay paths while the worker is waiting.
-    async void BrainSmoke()
+    async void BrainSmoke(bool capture = false)
     {
         SetPhysicsProcess(false);
         void Require(bool ok, string name)
@@ -118,7 +153,63 @@ public partial class Field
             {
                 StartBrain();
                 var real = experiment!;
+                if (capture)
+                {
+                    await Until(() => real.Tick == 960);
+                    string folder = ProjectSettings.GlobalizePath("res://captures");
+                    System.IO.Directory.CreateDirectory(folder);
+                    string path = System.IO.Path.Combine(folder, $"brain-{(freeBrain ? "free" : "full")}-{real.Episode}.png");
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    using var image = GetViewport().GetTexture().GetImage();
+                    Require(image.SavePng(path) == Error.Ok, path);
+                    real.Dispose();
+                    await real.Cleanup;
+                    GetTree().Quit();
+                    return;
+                }
+                if (freeBrain)
+                {
+                    await Until(() => real.Tick == 120);
+                    Require(real.AppliedGain == 8 && hud.BrainWindows.Count == 20 && zeroFlight?.Tick == 120 &&
+                        hud.BrainWindows.Any(x => x.Actual.Any(v => v != 0)), "free response and Z agree on the clock");
+                    _PhysicsProcess(Flight.StepTime);
+                    KeyDown(Key.Key0);
+                    await real.Pending;
+                    _PhysicsProcess(Flight.StepTime);
+                    Require(real.AppliedGain == 8 && real.RequestedGain == 0, "no rescale of in-flight response");
+                    await Until(() => real.Tick == 150);
+                    Require(real.AppliedGain == 0 && live.Input == default &&
+                        hud.BrainWindows.TakeLast(4).Any(x => x.Raw.Any(v => v != 0)), "zero gain leaves the brain running");
+                    KeyDown(Key.Left);
+                    KeyDown(Key.Key4);
+                    Require(replay == 149 && real.RequestedGain == 0 && zeroFlight?.Tick == 150,
+                        "replay cannot change gain or advance Z");
+                    KeyDown(Key.P);
+                    KeyDown(Key.N);
+                    await real.Cleanup;
+                    var nextFree = experiment!;
+                    Require(nextFree != real && hud.BrainWindows.Count == 0 && zeroFlight?.Tick == 0 &&
+                        nextFree.RequestedGain == 0 && live.Pos.Y == 568, "new preset clears histories");
+                    await Until(() => nextFree.Tick == 12);
+                    Require(live.Pos == zeroFlight!.Position, "muted flight equals Z");
+                    hud._Input(new InputEventMouseButton
+                    {
+                        Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(294, 222)
+                    });
+                    await Until(() => nextFree.Tick == 24);
+                    Require(nextFree.AppliedGain == 16 && hud.BrainWindows[^1].Gain == 16, "clickable live gain switch");
+                    KeyDown(Key.F);
+                    await nextFree.Cleanup;
+                    Require(experiment == null && !nextFree.TryStep(), "manual takeover stops free session");
+                    GetTree().Quit();
+                    return;
+                }
                 await Until(() => real.Tick == 120);
+                KeyDown(Key.Key4);
+                bool locked = false;
+                try { real.SelectGain(8); }
+                catch (InvalidOperationException) { locked = true; }
+                Require(locked && real.RequestedGain == 1 && zeroFlight?.Tick == 120, "A1 gain locked with synchronized Z");
                 Require(hud.BrainSuite != null && hud.BrainWindows.Count == 20 && history.Count == 121 &&
                     hud.BrainWindows.Any(x => x.Sample.Counts.Sum() > 0) &&
                     history.Any(x => x.Plane.Input != default), "full CPU responses and committed aircraft controls");
