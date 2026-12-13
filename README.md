@@ -10,12 +10,12 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 ![海燕进入移动甲板进近，左侧显示相对高度与着舰钩，右侧显示自动驾驶操纵量](docs/images/carrier.png)
 
-[快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
+[下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
 <a id="quick-start"></a>
 ## 首次运行
 
-在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。下载源码并解压到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
+在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。在发行页下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
 
 ```powershell
 python setup.py
@@ -76,8 +76,10 @@ python setup.py
 | [core](core/) | 飞行状态、求解器调度、规则驾驶员与试飞报告 |
 | [game](game/) | Godot 场景、程序生成的模型、仪表、输入与回放 |
 | [chrono_scene](chrono_scene/) | 物理桥接、可选的独立海岸试飞和仪表生成器 |
-| [tests](tests/) | C# 无窗口回归与求解器集成检查 |
+| [tests](tests/) | C# 无窗口回归、求解器集成、Python 单元测试与桌面图形回归 |
 | [docs](docs/) | 设计、图解与拟议实验用例 |
+
+**下一个可验证的场景**　同一架飞机沿中线平飞，在 S1 穿过中门，在 S2 遇到浮标。这个[海岸场景提案](docs/scenarios-v0.2.md)将先在无窗口测试里核对航门和间距。现有的独立 Chrono 海岸窗口用于演示飞行，尚未接入这套任务。
 
 当前驾驶员使用[规则与反馈控制](core/Pilot.cs)。[游戏设计](docs/design.md)中的海岸接力、NPC 与障碍场景，以及 [FlyBrain 规格](docs/flybrain-spec.md)中的神经控制仍处于设计阶段。[平飞](docs/flybrain-level-v1.json)和[海岸](docs/flybrain-coast-v1.json)配置用于规划验收，仓库未包含全脑连接数据、训练权重或可运行的神经驾驶员。
 

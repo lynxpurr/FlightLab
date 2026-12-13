@@ -1,8 +1,8 @@
 # FlightLab 版本说明
 
-## v0.1.0
+## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 
-首个 Windows x64 源码版本。运行方式见 [README](README.md)。当前提供中文界面，适用于虚构飞机的教学和游戏体验。
+首个 Windows x64 源码版本。发行附件包含 `FlightLab-v0.1.0-source.zip` 和对应的 `.sha256` 文件，游戏引擎与 SDK 由安装脚本另行安装。运行方式见 [README](README.md)。当前提供中文界面，适用于虚构飞机的教学和游戏体验。
 
 ### 可以体验
 
