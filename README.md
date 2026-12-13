@@ -1,6 +1,6 @@
 # FlightLab · 飞行实验室
 
-**v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
+**开发分支 · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
 **An Open Flight Simulation and Embodied Intelligence Research Platform**
 
@@ -12,10 +12,12 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 [下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
+下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 随开发分支提供，尚未打进发行包。平飞对照使用零输入和手写反馈控制，尚未接入果蝇模型。
+
 <a id="quick-start"></a>
 ## 首次运行
 
-在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。在发行页下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
+在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。体验发行版可下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录。使用开发分支时直接进入对应源码目录。两者均在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
 
 ```powershell
 python setup.py
@@ -26,11 +28,14 @@ python setup.py
 
 - 双击 **[AI.cmd](AI.cmd)** 观看自动绕场。按 **V** 加速，按 **F** 接管。按 **P** 回看最近一段飞行，按 **Enter** 从所选帧接管。
 - 双击 **[run.cmd](run.cmd)** 手动飞行。按 **1–4** 切换跑道起飞、陆地着陆、移动甲板着舰和眼镜蛇演示。按 **Tab** 查看操作说明。
-- 开发分支提供五条海岸航路。按 **5** 直航、**6** 绕浮标、**7** 避让通勤机、**8** 绕开漂移气球、**9** 挑战混合航路。按 **Enter** 开始，**N** 切换种子，**R** 同种子重试。右侧地图会标出下一道航门、交通位置和首次违规点。
+- 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
+
+### 开发分支新增的练习
+
+- 按 **5** 直航、**6** 绕浮标、**7** 避让通勤机、**8** 绕开漂移气球、**9** 挑战混合航路。按 **Enter** 开始，**N** 切换种子，**R** 同种子重试。右侧地图会标出下一道航门、交通位置和首次违规点。
 - 按 **0** 预览变向侧风，按 **Enter** 观看自动进近。首次进入时是 53003，观察飞机纠偏着陆。按 **N** 切到 53004 再按 **Enter**，观察更强的横风怎样触发复飞。结束后按 **O** 查看风况报告。
 - 按 **J** 进入进近交通，按 **Enter** 观看通勤机提前横穿时的着陆。按 **N** 将横穿时刻延后 2.25 秒，再按 **Enter** 观察自动复飞。结束后按 **K** 定位两机最近交会，按 **P** 返回，再按 **O** 查看报告。
 - 按 **U** 进入多机进近。首次进入后按 **N → Enter** 观看 55002。本机先为横穿的 A 机复飞，再向右转避让沿圆弧飞来的 B 机。再按 **N → Enter** 观察 55003 的向左避让。
-- 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
 
 ## 两个值得试的实验
 
@@ -53,7 +58,7 @@ python setup.py
 
 ## 命令行验证
 
-在原生环境运行以下检查。`smoke` 以无窗口模式验证游戏操作，`trials` 将 HTML 和 CSV 写入 `reports/` 下的独立目录。命令失败时返回非零退出码。
+在原生环境运行以下检查。`smoke` 以无窗口模式验证游戏操作，`trials` 将 HTML 和 CSV 写入 `reports/` 下的独立目录。命令失败时返回非零退出码。`wind`、`traffic`、`multi`、`level`、`level-replay` 和 `coast-replay` 仅适用于开发分支。
 
 ```powershell
 .\run.cmd check
