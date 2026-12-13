@@ -1,14 +1,16 @@
 # FlightLab · 飞行实验室
 
-**v0.1.0 候选版 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
+**v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
-FlightLab is a desktop flight simulation sandbox with four interactive lessons, rule-based autopilot, replay and an optional Project Chrono backend. The interface and flight notes are in Chinese.
+**An Open Flight Simulation and Embodied Intelligence Research Platform**
+
+FlightLab pairs four interactive flight lessons with a rule-based autopilot, replay and an optional Project Chrono backend. You can compare two physics models using the same control inputs. The [roadmap](ROADMAP.md) outlines future learning experiments. The interface and flight notes are in Chinese.
 
 拉起机头时，飞机为什么还在下降？在同一条进近航线上，换用刚体求解器会怎样？你可以自己飞，也可以让自动驾驶完成试飞，再回放操纵、姿态和航迹。飞机、参数和评分规则均为教学游戏设计，仅用于虚拟实验。
 
 ![海燕进入移动甲板进近，左侧显示相对高度与着舰钩，右侧显示自动驾驶操纵量](docs/images/carrier.png)
 
-[快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+[快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
 <a id="quick-start"></a>
 ## 首次运行
@@ -81,4 +83,4 @@ python setup.py
 
 ## 参与开发
 
-阅读[贡献说明](CONTRIBUTING.md)了解测试范围与问题反馈。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。
+我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，并通过 Pull Request 提交改动和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。
