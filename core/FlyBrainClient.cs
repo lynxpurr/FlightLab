@@ -9,17 +9,19 @@ public sealed record BrainTimeouts(int LoadMs = 300000, int ResetMs = 60000, int
 public sealed record BrainExchange(string Request, string Reply, double ElapsedMs);
 
 // Validate the same bytes on the live pipe and during offline verification.
-public sealed record MockProtocol(string Model, string Mapping)
+public sealed partial record BrainProtocol(string Model, string Mapping, int Strength = 0)
 {
     public const int MaxLine = 65536;
     static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false };
     static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
-    public static MockProtocol For(string script, string policy) =>
+    public static BrainProtocol For(string script, string policy) =>
         new(Hash(File.ReadAllBytes(script)), MappingFor(policy));
     public static string MappingFor(string policy) => Hash(Encoding.UTF8.GetBytes("mock-v1/" + policy));
 
-    public static string Hello => JsonSerializer.Serialize(new { v = 1, type = "hello", backend = "mock", window_us = 50000 });
+    public string Hello => Strength > 0
+        ? JsonSerializer.Serialize(new { v = 1, type = "hello", backend = "full", window_us = 50000, strength_hz = Strength })
+        : JsonSerializer.Serialize(new { v = 1, type = "hello", backend = "mock", window_us = 50000 });
     public string Reset(string episode, int seed) =>
         JsonSerializer.Serialize(new { v = 1, type = "reset", episode, seed, ratio = 1, model = Model, mapping = Mapping });
     public static string Step(string episode, int seq, int tick, double[] obs) =>
@@ -42,7 +44,10 @@ public sealed record MockProtocol(string Model, string Mapping)
     public void Ready(string line)
     {
         var msg = Read(line, "ready");
-        if (msg.GetProperty("backend").GetString() != "mock" || msg.GetProperty("model").GetString() != Model ||
+        if (msg.GetProperty("backend").GetString() != (Strength > 0 ? "full" : "mock") ||
+            (Strength > 0 && (msg.GetProperty("strength_hz").GetInt32() != Strength ||
+             msg.GetProperty("target").GetString() != "sparse-cpu" || msg.GetProperty("dt_us").GetInt32() != 100)) ||
+            msg.GetProperty("model").GetString() != Model ||
             msg.GetProperty("mapping").GetString() != Mapping || !msg.GetProperty("persistent").GetBoolean() ||
             msg.GetProperty("window_us").GetInt32() != 50000)
             throw new InvalidDataException("Worker identity or capabilities");
@@ -77,12 +82,12 @@ internal sealed class FlyBrainClient : IDisposable
     static readonly UTF8Encoding Strict = new(false, true);
     readonly Process worker;
     readonly Stream input, output;
-    readonly byte[] buffer = new byte[MockProtocol.MaxLine];
+    readonly byte[] buffer = new byte[BrainProtocol.MaxLine];
     readonly CancellationTokenRegistration cancel;
     readonly BrainTimeouts limits;
     readonly Action<BrainExchange>? record;
     readonly Task errors;
-    readonly MockProtocol protocol;
+    readonly BrainProtocol protocol;
     string diagnostic = "";
     string episode = "";
     int sequence;
@@ -92,24 +97,36 @@ internal sealed class FlyBrainClient : IDisposable
     {
         this.limits = limits;
         this.record = record;
-        string script = Path.Combine(project, "flybrain", "mock.py");
-        protocol = MockProtocol.For(script, policy);
-        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python")
+        int strength = policy switch
+        {
+            "zero" or "feedback" => 0, "full-300" => 300, "full-600" => 600, "full-900" => 900,
+            _ => throw new ArgumentException("Unknown brain policy")
+        };
+        bool full = strength > 0;
+        if (full && injection != "") throw new ArgumentException("Fault injection is mock only");
+        string script = Path.Combine(project, "flybrain", full ? "full.py" : "mock.py");
+        protocol = full ? BrainProtocol.Active(strength).Protocol : BrainProtocol.For(script, policy);
+        string python = full ? Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
+            ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON")
+            : Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python";
+        var info = new ProcessStartInfo(python)
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = project,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             ArgumentList = { "-I", "-B", "-u", script, policy, injection }
         };
+        if (full) info.Environment["OPENBLAS_NUM_THREADS"] = "1";
         token.ThrowIfCancellationRequested();
-        worker = Process.Start(info) ?? throw new IOException("Cannot launch mock worker");
+        worker = Process.Start(info) ?? throw new IOException("Cannot launch FlyBrain worker");
         cancel = token.Register(Kill);
         input = worker.StandardInput.BaseStream;
         output = new BufferedStream(worker.StandardOutput.BaseStream);
         errors = DrainErrors();
-        try { protocol.Ready(Exchange(MockProtocol.Hello, limits.LoadMs, "hello").Reply); }
+        try { protocol.Ready(Exchange(protocol.Hello, limits.LoadMs, "hello").Reply); }
         catch { Dispose(); throw; }
     }
 
+    public BrainReadout? Latest { get; private set; }
     public int ProcessId => worker.Id;
 
     async Task DrainErrors()
@@ -160,22 +177,24 @@ internal sealed class FlyBrainClient : IDisposable
     public void Reset(string next, int seed)
     {
         if (string.IsNullOrWhiteSpace(next) || next == episode) throw new ArgumentException("Fresh episode required");
-        MockProtocol.ResetOk(Exchange(protocol.Reset(next, seed), limits.ResetMs, "reset").Reply, next);
+        BrainProtocol.ResetOk(Exchange(protocol.Reset(next, seed), limits.ResetMs, "reset").Reply, next);
         episode = next;
         sequence = 0;
+        Latest = null;
     }
 
     public LevelWindow Decide(LevelObservation observation, int seq, int tick)
     {
         if (episode == "" || seq != sequence || tick != 6 * seq) throw new InvalidOperationException("Worker clock");
         var obs = observation.Values();
-        var row = Exchange(MockProtocol.Step(episode, seq, tick, obs), limits.StepMs, $"step {seq}");
-        var u = MockProtocol.Action(row.Reply, episode, seq, tick);
+        var row = Exchange(BrainProtocol.Step(episode, seq, tick, obs), limits.StepMs, $"step {seq}");
+        var u = BrainProtocol.Action(row.Reply, episode, seq, tick);
+        if (protocol.Strength > 0) Latest = protocol.Readout(row.Reply, seq, obs, u);
         sequence++;
-        return new(seq, tick, obs, u, new((float)u[0], (float)u[1], (float)u[2], (float)u[3], false), row.ElapsedMs, 0);
+        return new(seq, tick, obs, u, new((float)u[0], (float)u[1], (float)u[2], (float)u[3], false), row.ElapsedMs, Latest == null ? 0 : 500);
     }
 
-    public void Close() => MockProtocol.Closed(Exchange(MockProtocol.Close, 2000, "close", true).Reply);
+    public void Close() => BrainProtocol.Closed(Exchange(BrainProtocol.Close, 2000, "close", true).Reply);
     void Kill()
     {
         try { if (!worker.HasExited) worker.Kill(); }

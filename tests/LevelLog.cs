@@ -65,7 +65,7 @@ static class LevelLog
         Replay(dir, suite, c, group.ToString(), null);
 
     internal static LevelResult Replay(string dir, LevelSuite suite, LevelCase c, string group,
-        Action<LevelWindow>? verify)
+        Action<LevelWindow>? verify, int brainSteps = 0)
     {
         using var state = File.OpenText(Path.Combine(dir, "state.csv"));
         using var windows = File.OpenText(Path.Combine(dir, "windows.jsonl"));
@@ -79,7 +79,7 @@ static class LevelLog
             if (k % suite.ControlTicks == 0)
             {
                 var w = JsonSerializer.Deserialize<LevelWindow>(windows.ReadLine() ?? "", Json);
-                if (w == null || w.Seq != k / suite.ControlTicks || w.Tick != k || w.BrainSteps != 0 ||
+                if (w == null || w.Seq != k / suite.ControlTicks || w.Tick != k || w.BrainSteps != brainSteps ||
                     !double.IsFinite(w.DecisionMs) || w.DecisionMs < 0 ||
                     !w.Observation.SequenceEqual(suite.Observe(f).Values()) || w.Raw.Length != 4 || !w.Raw.All(double.IsFinite))
                     throw new InvalidDataException($"Invalid level window at {k}");

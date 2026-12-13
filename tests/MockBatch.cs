@@ -97,29 +97,29 @@ static class MockBatch
                 throw new InvalidDataException("Bad exchange");
             return x;
         }
-        var protocol = new MockProtocol(model, MockProtocol.MappingFor(c.Policy));
+        var protocol = new BrainProtocol(model, BrainProtocol.MappingFor(c.Policy));
         var hello = Next();
-        if (hello.Request != MockProtocol.Hello) throw new InvalidDataException("Missing handshake");
+        if (hello.Request != protocol.Hello) throw new InvalidDataException("Missing handshake");
         protocol.Ready(hello.Reply);
         var reset = Next();
         string episode = JsonElement.Parse(reset.Request).GetProperty("episode").GetString() ?? "";
         if (!Guid.TryParseExact(episode, "N", out _) || reset.Request != protocol.Reset(episode, seed))
             throw new InvalidDataException("Reset identity mismatch");
-        MockProtocol.ResetOk(reset.Reply, episode);
+        BrainProtocol.ResetOk(reset.Reply, episode);
         var times = new List<double>();
         var score = LevelLog.Replay(dir, suite, suite.Cases.Single(x => x.Id == c.Id), c.Group, w =>
         {
             var x = Next();
-            if (x.Request != MockProtocol.Step(episode, w.Seq, w.Tick, w.Observation) ||
-                !MockProtocol.Action(x.Reply, episode, w.Seq, w.Tick).SequenceEqual(w.Raw) ||
+            if (x.Request != BrainProtocol.Step(episode, w.Seq, w.Tick, w.Observation) ||
+                !BrainProtocol.Action(x.Reply, episode, w.Seq, w.Tick).SequenceEqual(w.Raw) ||
                 w.DecisionMs != x.ElapsedMs || (c.Policy == "zero" && w.Raw.Any(a => a != 0)))
                 throw new InvalidDataException($"Wire mismatch at {w.Tick}");
             times.Add(x.ElapsedMs);
         });
         var close = Next();
-        if (close.Request != MockProtocol.Close || wire.ReadLine() != null || times.Count != 600 || score.Steps != 3600)
+        if (close.Request != BrainProtocol.Close || wire.ReadLine() != null || times.Count != 600 || score.Steps != 3600)
             throw new InvalidDataException("Incomplete session or trailing exchanges");
-        MockProtocol.Closed(close.Reply);
+        BrainProtocol.Closed(close.Reply);
         return new(c.Folder, episode, score, P95(times));
     }
 

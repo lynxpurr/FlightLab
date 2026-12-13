@@ -1,18 +1,18 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.6　|　2026-12-13　|　M1 与 M2 独立验证，尚未真实闭环**
+**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.7　|　2026-12-13　|　Native 完成 M3 工程诊断，平飞恢复未过线**
 
-适用于 FlightLab 项目根目录。本文与[平飞验收配置](flybrain-level-v1.json)共同定义首期开发范围。本文中的阈值是拟议的工程目标，尚无本机全脑模型试飞结果。项目现状见 [README](../README.md)，原有[游戏设计](design.md)继续适用。
+适用于 FlightLab 项目根目录。本文与[平飞验收配置](flybrain-level-v1.json)共同定义首期开发范围。阈值沿用冻结的工程目标。首轮本机结果见[全脑诊断](flybrain-full.md)。项目现状见 [README](../README.md)，原有[游戏设计](design.md)继续适用。
 
 **研究顺序**　先用 FLY-001 冻结初态、扰动和计分（M0）。随后独立验证全脑模型能否跨窗连续推进（M1）和外部控制会话能否可靠驱动游戏（M2）。两者通过后才让真实神经输出闭环操纵飞机（M3）。M4 首先冻结连接组，训练外围映射和读出。自研模仿学习、强化学习及更多场景均非接入前提。
 
-**现有证据**　以开发分支 `6687051` 为起点。S1～S5、天气、多机进近和复飞转向验证了场景、物理、脚本交通与手写规则。保留这些回归，暂缓连续多次避让、动态航路重规划和冲突解除后的自动返航着陆。它们可独立扩展为 FLY-002 用例。已有独立全脑探测。当前没有训练权重或神经试飞成绩。
+**现有证据**　以开发分支 `6687051` 为起点。S1～S5、天气、多机进近和复飞转向验证了场景、物理、脚本交通与手写规则。保留这些回归，暂缓连续多次避让、动态航路重规划和冲突解除后的自动返航着陆。它们可独立扩展为 FLY-002 用例。已有独立全脑探测与未训练神经试飞。当前没有训练权重。
 
-**实现进度**　开发分支 `a14e169` 已实现 M0 以及 M2 中的本地 Z/R 对照、逐步记录和复算。修订 0.6 增加 [CPU 全脑探测和模拟控制](flybrain-probe.md)，两条路径分别验证。保留原协议、配置和全部阈值。M3～M6 和 E1～E4 均未达成。
+**实现进度**　开发分支 `a14e169` 已实现 M0 以及 M2 中的本地 Z/R 对照、逐步记录和复算。修订 0.6 增加 [CPU 全脑探测和模拟控制](flybrain-probe.md)，两条路径分别验证。保留原协议、配置和全部阈值。修订 0.7 增加稀疏 CPU 后端、OpenCL 离线测试及真实闭环。M3 完成 E1 所需的 Native 诊断。M4～M6 和 E2～E4 尚未达成。
 
 | 套件 | 分母与范围 | 前置工作 |
 |---|---|---|
-| FLY-001 · level-v1 · 协议 v1 | 8 个计分用例 × 4 个种子，每个求解器 32 回合。trim 的 4 回合只作诊断 | M0 已通过，见第 8.3 节。M1、M2 诊断见第 8.4 节 |
+| FLY-001 · level-v1 · 协议 v1 | 8 个计分用例 × 4 个种子，每个求解器 32 回合。trim 的 4 回合只作诊断 | M0 已通过，见第 8.3 节。M1、M2 诊断见第 8.4 节，全脑闭环见第 8.5 节 |
 | FLY-002 · coast-v1 · 计划协议 v2 | 5 个场景 × 4 个变体，每个求解器 20 回合。几何预检不计通过 | [场景回归](scenarios-v0.2.md)已覆盖 S1～S5。协议 v2 和真实神经策略均未验收 |
 
 **阅读顺序。** 第 1～9 节保留 FLY-001 的平飞基线和协议 v1。新增第 10 节 FLY-002 对应[游戏设计第 6 节](design.md)和[海岸验收配置](flybrain-coast-v1.json)，将航门、障碍和预设交通引入后续闭环实验。两项实验分别出报告，不能合并计算通过率。
@@ -85,9 +85,11 @@ Godot 实验面板 ─┐
 | [LevelBaseline](../core/LevelBaseline.cs) | Z 零输入、R 反馈控制、按窗锁存动作与独立求解器推进 |
 | [LevelEvaluation](../core/LevelEvaluation.cs) | 检查步号、动作和误差，保留首因，按完整回合清单统计 |
 | [批次](../tests/LevelBatch.cs)、[记录与复算](../tests/LevelLog.cs)、[报告](../tests/LevelPage.cs)、[回归](../tests/LevelChecks.cs) | 无窗口试飞与本地证据。复算从位置、姿态、速度、风和实际输入重建逐步误差 |
-| [ExperimentRunner](../core/ExperimentRunner.cs)、[FlyBrainClient](../core/FlyBrainClient.cs) | 提供模拟控制会话、异步等待、消息校验、超时和回收。沿用相同的观测、时钟与计分逻辑 |
-| [mock.py](../flybrain/mock.py)、[probe.py](../flybrain/probe.py) | 纯标准库模拟策略与独立的 Brian2 全脑探测。飞行信号映射、训练与消融工具另行开发 |
-| [MockFlight](../game/MockFlight.cs)、[Instruments](../game/Instruments.cs) | 提供模拟入口、状态显示、暂停与接管。真实神经面板另行开发 |
+| [ExperimentRunner](../core/ExperimentRunner.cs)、[FlyBrainClient](../core/FlyBrainClient.cs) | 提供模拟与全脑控制会话、异步等待、消息校验、超时和回收。沿用相同的观测、时钟与计分逻辑 |
+| [mock.py](../flybrain/mock.py)、[probe.py](../flybrain/probe.py) | 纯标准库模拟策略与独立的 Brian2 全脑探测。训练与消融工具另行开发 |
+| [BrainFlight](../game/BrainFlight.cs)、[Instruments](../game/Instruments.cs) | 提供模拟与全脑入口、神经统计、暂停、回放与接管 |
+| [稀疏 CPU](../flybrain/sparse.cpp)、[全脑进程](../flybrain/full.py)、[固定映射](../flybrain/adapter.py) | 计算完整 v783 网络响应，跨窗保留状态。逐窗记录读出与脉冲摘要 |
+| [全脑批次](../tests/FullBatch.cs)、[读出复核](../core/BrainReadout.cs) | 用实测的观测和脉冲数复算刺激和动作，支持独立重新仿真 |
 
 `tests/Checks.csproj` 当前只直接引入 `../core/*.cs`。若建立子目录，应同步更新编译清单，保证核心不引用 Godot。Python 模型、权重与上游数据使用本机缓存和校验清单，不随游戏加载。
 
@@ -252,6 +254,7 @@ S 是切断有效输出的实验，报告中要区别于全脑神经元真正停
 |---|---|---|---|
 | M0　冻结基线 | 无 | 固定开发起点、依赖与配置指纹，加载 level-v1 并生成 9 个初态 | AT-01、AT-07 通过。逐例核验初态、四轴方向、两次风切换、600 窗和 1,200 帧末窗。拒绝无效配置、缺项和重复回合。配平单列 |
 | M1　全脑探测 | M0 | 来源与许可清单、独立环境、参考刺激、连续推进原型、成本报告 | 通过第 5.1 节 分段一致性与重置测试。若无法持续推进，停在后端改造，不能宣称接入 |
+| M1.5　稀疏加速 | M1 | C++ CPU 常驻进程，OpenCL 离线比对 | 与 AT-05 预生成刺激逐脉冲一致，测量多档刺激和重置 |
 | M2　控制框架 | M0 | 运行器、Z/R、模拟进程、协议和记录器 | 通过时钟、故障与接管用例。Z 不能靠 trim 获得正式通过。R 在两引擎分别达到任务线 |
 | M3　真模型闭环 | M1、M2 | 固定映射、原生单例、低速面板、回放、复算 | 真模型完成 1 次完整 30 秒诊断及正负扰动各一次尝试。保存输入变化、神经活动、动作及下一观测的完整记录。对同一初态重放一次零动作以排除自然漂移。达到 E1 |
 | M4　外围训练 | M3 | 训练与验证清单、模型卡、冻结 B、Native 验收批次 | 无旁路、无数据泄漏，归档失败例。原生未过线时先诊断，暂停扩大训练 |
@@ -319,19 +322,31 @@ M1 在独立 Windows x64 环境运行 Brian2 CPU 探测，使用完整 v783 连�
 .\FlyBrain.cmd verify --run "reports\flybrain\<模拟批次目录>"
 ```
 
-### 8.5　计划中的神经命令
+### 8.5　全脑闭环与复核
 
-以下真实闭环、训练和归因命令尚未实现。
+使用 [M1.5 与 M3 操作说明](flybrain-full.md)准备独立环境。协议 v1 使用 `full` 后端，保留原有观测、动作、时序及模拟消息。握手增加刺激强度，动作携带神经统计。首轮支持 Native，单种子三种强度，3 个 Z 与 7 个 A1 回合。诊断退出码 0 表示链路与记录完整。逐回合任务通过情况见报告。
 
 ```powershell
+.\FlyBrain.cmd prepare "<完整探测结果目录>" --opencl
 .\FlyBrain.cmd check --backend full
+.\FlyBrain.cmd smoke --backend full
+.\FlyBrain.cmd demo --backend full
+.\FlyBrain.cmd verify --run "<全脑批次目录>"
+.\FlyBrain.cmd verify --run "<全脑批次目录>" --recompute
+```
+
+### 8.6　计划中的训练和归因命令
+
+以下命令尚未实现。
+
+```powershell
 .\FlyBrain.cmd train --plan train-v1
 .\FlyBrain.cmd evaluate --suite docs\flybrain-level-v1.json --engine native --groups B --model candidate-v1
 .\FlyBrain.cmd evaluate --suite docs\flybrain-level-v1.json --engine chrono --groups B --model candidate-v1
 .\FlyBrain.cmd ablate --suite docs\flybrain-level-v1.json --engine both --model candidate-v1
 ```
 
-当前 `verify --run` 仅接受模拟批次，真实闭环批次将另行定义。计划退出码为 0 通过、1 完整执行但目标未通过、2 缺依赖或配置无效、3 运行异常或证据不完整、4 人工取消。命令打印批次目录和失败摘要，不能吞掉子进程错误。
+训练和归因命令的计划退出码为 0 通过、1 完整执行但目标未通过、2 缺依赖或配置无效、3 运行异常或证据不完整、4 人工取消。命令打印批次目录和失败摘要，不能吞掉子进程错误。
 
 ## 9　下一阶段验收与变更管理
 

@@ -12,7 +12,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 [下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
-下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 随开发分支提供，尚未打进发行包。平飞对照使用零输入和手写反馈控制，尚未接入果蝇模型。
+下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 随开发分支提供，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
 
 <a id="quick-start"></a>
 ## 首次运行
@@ -110,11 +110,13 @@ python setup.py
 
 每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
+**FlyBrain 全脑诊断**　按[准备与复现说明](docs/flybrain-full.md)单独配置模型后，`.\FlyBrain.cmd demo --backend full` 可在 Native 查看全脑闭环，`.\FlyBrain.cmd check --backend full` 生成带零动作对照的可复算报告。当前固定映射未经训练，未通过平飞恢复目标。
+
 **FlyBrain 模拟数据**　开发分支用 `.\FlyBrain.cmd demo` 体验外部脚本驾驶，按 F 可接管。`.\FlyBrain.cmd check --backend mock` 验证通信与逐步操纵，附加 `--chrono` 可检查独立闭环和同输入对比。模拟驾驶仅需普通 Python。全脑连续运行探测在独立环境进行。见[诊断与复现说明](docs/flybrain-probe.md)。
 
 **平飞恢复对照**　`.\run.cmd level native` 运行 [FLY-001](docs/flybrain-spec.md) 的零输入 Z 和手写控制 R 两组基线。可选 `chrono` 或 `both`。每组、每个引擎分别统计 32 次扰动恢复和 4 次配平诊断。打开输出目录的 `index.html` 可切换初态和种子，比较高度、空速、航向与坡度误差。双引擎批次约 170 MiB。用 `.\run.cmd level-replay "<批次目录>"` 从记录复算，无需安装脑模型或启动求解器。
 
-教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。平飞对照保留游戏自稳，未接入果蝇连接组，也没有训练神经驾驶员。仓库未包含全脑连接数据或训练权重。
+教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。独立的平飞实验保留游戏自稳，关闭教学自动驾驶。全脑实验使用固定的刺激与脉冲读出，普通教学和试飞不加载神经模型。仓库未包含全脑连接数据或训练权重。
 
 ## 参与开发
 

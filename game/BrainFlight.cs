@@ -5,24 +5,26 @@ namespace FlightLab;
 public partial class Field
 {
     ExperimentRunner? experiment;
-    bool mockHistory;
+    bool brainHistory, fullBrain;
+    readonly System.Diagnostics.Stopwatch brainClock = new();
 
-    void StartMock(string injection = "")
+    void StartBrain(string injection = "")
     {
         experiment?.Dispose();
         experiment = null;
-        hud.MockStage = null;
+        hud.BrainStage = null;
         string root = ProjectSettings.GlobalizePath("res://");
         try
         {
             physics.Select(Solver.Native);
             var level = LevelSuite.Load(root);
             var scenario = level.Cases.Single(c => c.Id == "high");
-            experiment = new ExperimentRunner(root, physics, level, scenario, level.Seeds[0], "feedback",
+            experiment = new ExperimentRunner(root, physics, level, scenario, level.Seeds[0], fullBrain ? "full-600" : "feedback",
                 injection: injection);
             LoadFlight(experiment.Plane, bound: true);
-            hud.MockStage = experiment.Stage;
-            hud.MockHistory = mockHistory = true;
+            if (fullBrain) hud.BrainSuite = level;
+            hud.BrainStage = experiment.Stage;
+            hud.BrainHistory = brainHistory = true;
         }
         catch (Exception error)
         {
@@ -31,11 +33,11 @@ public partial class Field
             GD.PushError(error.Message);
             Reset(Lesson.Runway);
             paused = true;
-            hud.SolverMessage = "模拟实验启动失败    R  返回教学";
+            hud.SolverMessage = "实验启动失败    R  返回教学";
         }
     }
 
-    void ReleaseMock()
+    void ReleaseBrain()
     {
         bool restore = experiment?.Stage == ExperimentStage.Fault;
         TakeControl();
@@ -43,16 +45,16 @@ public partial class Field
         paused = false;
     }
 
-    bool HandleMockKey(Key key)
+    bool HandleBrainKey(Key key)
     {
         switch (key)
         {
-            case Key.R: StartMock(); return true;
+            case Key.R: StartBrain(); return true;
             case Key.F:
-                if (replay < 0) ReleaseMock();
+                if (replay < 0) ReleaseBrain();
                 return true;
             case Key.S or Key.W or Key.D or Key.A or Key.E or Key.Q or Key.Shift or Key.Ctrl or Key.Space:
-                if (!help && replay < 0 && !paused) ReleaseMock();
+                if (!help && replay < 0 && !paused) ReleaseBrain();
                 return true;
             case Key.Escape when replay < 0 && experiment?.Result != null:
                 help = false;
@@ -64,25 +66,32 @@ public partial class Field
         }
     }
 
-    void PollMock()
+    void PollBrain()
     {
         var run = experiment!;
         bool advanced = run.TryStep();
+        if (fullBrain && run.Stage == ExperimentStage.Waiting) brainClock.Start();
         live = run.Plane;
-        hud.MockStage = run.Stage;
-        if (advanced) history.Add(Snapshot());
+        hud.BrainStage = run.Stage;
+        if (advanced)
+        {
+            history.Add(Snapshot());
+            if (fullBrain && run.Tick % 6 == 1 && run.Latest is { } stats)
+                hud.BrainWindows.Add((stats, brainClock.Elapsed.TotalSeconds));
+        }
         if (run.Result == null) return;
         paused = true;
         if (run.Error != null)
         {
             GD.Print(run.Error);
-            hud.SolverMessage = "模拟进程故障    R  重试    F  手动接管";
+            hud.SolverMessage = "外部进程故障    R  重试    F  手动接管";
         }
-        else hud.SolverMessage = "模拟回合结束    P  回放    R  重试    F  手动接管";
+        else hud.SolverMessage = (fullBrain ? run.Result.Passed ? "诊断通过" : "诊断未通过" : "模拟回合结束") +
+            "    P  回放    R  重试    F  手动接管";
     }
 
     // Exercise the real input, physics and replay paths while the worker is waiting.
-    async void MockSmoke()
+    async void BrainSmoke()
     {
         SetPhysicsProcess(false);
         void Require(bool ok, string name)
@@ -96,8 +105,8 @@ public partial class Field
             ulong start = Time.GetTicksMsec();
             while (!ready())
             {
-                if (Time.GetTicksMsec() - start > 10000 || experiment?.Error != null)
-                    throw new InvalidOperationException(experiment?.Error ?? "Mock smoke timed out");
+                if (Time.GetTicksMsec() - start > (fullBrain ? 60000UL : 10000UL) || experiment?.Error != null)
+                    throw new InvalidOperationException(experiment?.Error ?? "Brain smoke timed out");
                 _PhysicsProcess(Flight.StepTime);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
@@ -105,7 +114,30 @@ public partial class Field
         try
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            StartMock("delay");
+            if (fullBrain)
+            {
+                StartBrain();
+                var real = experiment!;
+                await Until(() => real.Tick == 120);
+                Require(hud.BrainSuite != null && hud.BrainWindows.Count == 20 && history.Count == 121 &&
+                    hud.BrainWindows.Any(x => x.Sample.Counts.Sum() > 0) &&
+                    history.Any(x => x.Plane.Input != default), "full CPU responses and committed aircraft controls");
+                _PhysicsProcess(Flight.StepTime);
+                KeyDown(Key.Escape);
+                await real.Pending;
+                _PhysicsProcess(Flight.StepTime);
+                Require(paused && real.Tick == 120 && real.Stage == ExperimentStage.Waiting, "full pause holds reply");
+                KeyDown(Key.Left);
+                var copy = Current.Copy();
+                Require(replay == 119 && hud.BrainWindows.Count == 20, "full replay freezes neural state");
+                KeyDown(Key.Enter);
+                await real.Cleanup;
+                Require(experiment == null && live.Time == copy.Time && !real.TryStep() && !live.Auto.Active,
+                    "full manual branch discards pending action");
+                GetTree().Quit();
+                return;
+            }
+            StartBrain("delay");
             var first = experiment!;
             await Until(() => first.Tick == 6 && first.Stage == ExperimentStage.Waiting);
             var reply = first.Pending;
@@ -116,7 +148,7 @@ public partial class Field
             await first.Cleanup;
             Require(reply.IsCompleted && !first.TryStep(), "retired worker cannot apply a late reply");
 
-            StartMock("delay");
+            StartBrain("delay");
             var second = experiment!;
             await Until(() => second.Tick == 6 && second.Stage == ExperimentStage.Waiting);
             KeyDown(Key.Escape);
@@ -136,7 +168,7 @@ public partial class Field
                 !live.Auto.Active && !paused, "manual branch from selected frame");
             await second.Cleanup;
 
-            StartMock("hang");
+            StartBrain("hang");
             var old = experiment!;
             await Until(() => old.Tick == 6 && old.Stage == ExperimentStage.Waiting);
             KeyDown(Key.R);
@@ -158,7 +190,7 @@ public partial class Field
             Require(experiment == null && next.Tick == 6 && history.Count == 8 && live.Input == new Controls(0, -1, 0, 0, false),
                 "manual key overrides cached controls");
             await next.Cleanup;
-            StartMock("stale");
+            StartBrain("stale");
             var failed = experiment!;
             await Until(() => failed.Result != null);
             Require(paused && failed.Stage == ExperimentStage.Fault && failed.Tick == 6 &&
@@ -168,7 +200,7 @@ public partial class Field
             Require(!paused && experiment == null && live.Time > history[6].Plane.Time, "manual recovery after fault");
             await failed.Cleanup;
             KeyDown(Key.Key2);
-            Require(live.Mode == Lesson.Approach && !mockHistory && !FullHistory, "normal shortcuts restored");
+            Require(live.Mode == Lesson.Approach && !brainHistory && !FullHistory, "normal shortcuts restored");
             GetTree().Quit();
         }
         catch (Exception error)

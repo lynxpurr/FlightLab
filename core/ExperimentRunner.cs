@@ -25,6 +25,7 @@ public sealed class ExperimentRunner : IDisposable
     public Task Pending => pending;
     public Task Cleanup { get; private set; } = Task.CompletedTask;
     public int? ProcessId { get; private set; }
+    public BrainReadout? Latest { get; private set; }
     public event Action<LevelWindow>? Decision;
 
     public ExperimentRunner(string root, Dynamics physics, LevelSuite suite, LevelCase scenario, int seed,
@@ -78,6 +79,7 @@ public sealed class ExperimentRunner : IDisposable
             {
                 var w = pending.GetAwaiter().GetResult()!;
                 if (w.Tick != Tick || !judge.Decide(Tick, w.Applied)) throw new InvalidDataException("Invalid control clock");
+                Latest = client!.Latest;
                 held = w.Applied;
                 Decision?.Invoke(w);
                 Stage = ExperimentStage.Applying;

@@ -27,8 +27,13 @@ public partial class Instruments : Control
     public Action? NextSeed, CourseAction;
     public Action<Solver>? SwitchEngine;
     public string SolverMessage = "";
-    public ExperimentStage? MockStage;
-    public bool MockHistory;
+    public ExperimentStage? BrainStage;
+    public bool BrainHistory;
+    public LevelSuite? BrainSuite;
+    int shownWindow = -1;
+    ulong refreshBrainAt;
+    public readonly List<(BrainReadout Sample, double Seconds)> BrainWindows = [];
+    string BrainLabel => BrainSuite == null ? "模拟数据" : "全脑 A1";
     public Action? Toggle, RunTests;
     public Action<int>? Review;
     bool fast, hasReport;
@@ -46,7 +51,7 @@ public partial class Instruments : Control
     }
     public override void _Input(InputEvent e)
     {
-        if (MockStage != null || help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (BrainStage != null || help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
         if (f?.Weather?.Traffic != null && click.Position.Y is >= 202 and <= 238 &&
             click.Position.X >= W - 140 && click.Position.X <= W - 39)
         {
@@ -111,7 +116,7 @@ public partial class Instruments : Control
     string Instruction()
     {
         if (SolverMessage != "") return SolverMessage;
-        if (MockStage != null) return replay >= 0 ? "模拟数据    Enter  从此帧转为手动驾驶" :
+        if (BrainStage != null) return replay >= 0 ? BrainLabel + "    Enter  从此帧转为手动驾驶" :
             "Esc  暂停 / 继续     F  接管     R  重置     P  回放";
         if (course != null) return CoastInstruction(course);
         if (f.Weather is { } wind)
@@ -186,21 +191,46 @@ public partial class Instruments : Control
     void PilotPanel()
     {
         float left = W - 318;
-        if (MockStage is { } stage)
+        if (BrainStage is { } stage)
         {
-            Tile(left, 102, 294, 182, Navy);
+            Tile(left, 102, 294, BrainSuite == null ? 182 : 414, Navy);
             string label = stage switch
             {
                 ExperimentStage.Loading => "连接中", ExperimentStage.Waiting => "等待动作",
                 ExperimentStage.Closing => "结束中", ExperimentStage.Complete => "已结束",
                 ExperimentStage.Fault => "已中止", _ => "外部控制"
             };
-            Txt(left + 18, 136, "模拟数据   /   反馈控制", 20, Coral);
+            Txt(left + 18, 136, BrainSuite == null ? "模拟数据   /   反馈控制" : "全脑 A1   /   低速同步实验", 20, Coral);
             Txt(left + 18, 169, replay >= 0 ? "回放" : label, 18, Mint);
             int k = replay >= 0 ? replay : count - 1;
             Txt(left + 18, 200, $"物理步  {k}    控制窗  {(k + 5) / 6}", 16, Snow);
             Txt(left + 18, 231, $"俯仰 {f.Input.Pitch,6:F3}     滚转 {f.Input.Roll,6:F3}", 16, Snow);
             Txt(left + 18, 262, $"偏航 {f.Input.Yaw,6:F3}     推力 {f.Input.Thrust,6:F3}", 16, Snow);
+            if (BrainSuite != null && k > 0 && (k - 1) / 6 < BrainWindows.Count)
+            {
+                int current = (k - 1) / 6;
+                ulong now = Time.GetTicksMsec();
+                if (shownWindow < 0 || current < shownWindow || replay >= 0 || paused || now >= refreshBrainAt)
+                {
+                    shownWindow = current;
+                    refreshBrainAt = now + 100;
+                }
+                int i = shownWindow;
+                var (sample, seconds) = BrainWindows[i];
+                var e = BrainSuite.Errors(BrainSuite.Observe(f));
+                double simulated = (i * 6 + 1) / 120.0;
+                Line(left + 18, 278, left + 276, 278, Sub, 1);
+                void Row(int y, string text, Color color) => Txt(left + 18, y, text, 16, color);
+                Row(304, $"高度差 {e.HeightM:F1} m    速度差 {e.AirspeedMps:F1} m/s", Snow);
+                Row(331, $"航向差 {e.HeadingDeg:F1}°    坡度差 {e.BankDeg:F1}°", Snow);
+                Row(358, $"{simulated:F2} s / {seconds:F2} s     {simulated / Math.Max(.001, seconds):F2}×", Sub);
+                Row(389, $"窗 {i + 1}    50 ms    全脑 {sample.Spikes} 脉冲", Mint);
+                Row(416, $"放电 {sample.Active} / 138639   ({sample.Active / 138639.0:P3})", Snow);
+                Row(443, "单元放电率  + / −   Hz", Mint);
+                string Pair(int a) => $"{sample.Counts[a] * 20} / {sample.Counts[a + 1] * 20}";
+                Row(470, $"俯仰 {Pair(0)}      滚转 {Pair(2)}", Snow);
+                Row(497, $"偏航 {Pair(4)}      推力 {Pair(6)}", Snow);
+            }
             return;
         }
         bool engaged = f.Auto.Phase != Leg.Off;
@@ -278,7 +308,7 @@ public partial class Instruments : Control
         for (int i = 0; i < 3; i++)
         {
             bool selected = i == (int)f.Engine;
-            bool locked = suite != null || replay >= 0 || MockStage != null;
+            bool locked = suite != null || replay >= 0 || BrainStage != null;
             if (selected) Tile(29 + i * 108, 107, 98, 43, Mint, 7);
             Txt(78 + i * 108, 135, names[i], 16, selected ? Ink : locked ? Sub : Snow, false, true);
         }
@@ -326,15 +356,15 @@ public partial class Instruments : Control
         Line(45, 57, 62, 38, Mint, 5); Line(62, 38, 76, 58, Mint, 5); Line(62, 50, 62, 66, Mint, 4);
         Txt(92, 61, "FLIGHTLAB", 29, Snow, true);
         Tile(TabsLeft, 24, TabWidth * Labels.Length, 56, Navy);
-        int selected = MockStage != null ? -1 : f.Weather != null ? Labels.Length - 1 :
+        int selected = BrainStage != null ? -1 : f.Weather != null ? Labels.Length - 1 :
             course == null ? (int)f.Mode : 4 + Array.IndexOf(Courses, course.CaseId);
-        if (MockStage != null)
-            Txt(W / 2, 59, "FlyBrain    /    模拟数据    ·    平飞恢复    +20 m    ·    Native", 20, Snow, false, true);
+        if (BrainStage != null)
+            Txt(W / 2, 59, "FlyBrain    /    " + BrainLabel + "    ·    平飞恢复    +20 m    ·    Native", 20, Snow, false, true);
         else DrawLessonTabs(selected);
         Tile(W - 255, 24, 231, 56, Navy);
         string status = replay >= 0 ? "回放" : course?.Termination != null || f.WindFinished ? "结束" :
             (course?.Tick == 0 || f.Weather?.Tick == 0) && paused ? "预览" :
-            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : MockStage != null ? "同步" : "1.0×";
+            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : BrainStage != null ? "同步" : "1.0×";
         void DrawLessonTabs(int selected)
         {
             for (int i = 0; i < Labels.Length; i++)
@@ -427,11 +457,11 @@ public partial class Instruments : Control
         if (replay >= 0)
         {
             Tile(x - 355, 100, 710, 62, Navy);
-            Txt(x, 131, (MockHistory ? "模拟数据    " : "") + "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
+            Txt(x, 131, (BrainHistory ? BrainLabel + "    " : "") + "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
             Line(x - 330, 147, x - 330 + 660 * replay / Max(1, count - 1), 147, Mint, 4);
         }
         if (paused && !help && course == null && f.Weather == null &&
-            MockStage is not (ExperimentStage.Fault or ExperimentStage.Complete))
+            BrainStage is not (ExperimentStage.Fault or ExperimentStage.Complete))
         {
             Tile(x - 122, 180, 244, 49, Navy);
             Txt(x, 211, "已暂停    Esc  继续", 19, Snow, false, true);
@@ -440,11 +470,12 @@ public partial class Instruments : Control
         {
             DrawRect(new(0, 0, W, H), new Color("07101b88"));
             Tile(x - 363, H / 2 - 254, 726, 508, Navy, 16);
-            if (MockStage != null)
+            if (BrainStage != null)
             {
-                Txt(x - 318, H / 2 - 193, "模拟数据    /    平飞恢复", 29, Mint);
+                Txt(x - 318, H / 2 - 193, BrainLabel + "    /    平飞恢复", 29, Mint);
                 string[] keys = [
-                    "外部脚本读取飞机状态，返回四轴动作。没有神经信号。",
+                    BrainSuite != null ? "CPU 全脑模型每 50 ms 输出四轴动作。固定映射，未经训练。" :
+                        "外部脚本读取飞机状态，返回四轴动作。没有神经信号。",
                     "Esc   暂停或继续       R   从初始高度 620 m 重置",
                     "P   回放最近 10 秒       ← / →   逐帧查看",
                     "Enter   从回放帧转为手动驾驶",

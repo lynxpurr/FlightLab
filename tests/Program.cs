@@ -6,7 +6,19 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "verify", "--run", var dir]) MockBatch.Verify(dir);
+        if (args is ["flybrain", "verify", "--run", var dir])
+        {
+            if (File.Exists(Path.Combine(dir, "model.json"))) FullBatch.Verify(dir);
+            else MockBatch.Verify(dir);
+        }
+        else if (args is ["flybrain", "verify", "--run", var batchPath, "--recompute"])
+            FullBatch.Verify(batchPath, Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "check", "--backend", "full"])
+        {
+            string root = Directory.GetCurrentDirectory();
+            FullChecks.Run(root);
+            FullBatch.Run(root);
+        }
         else if (args is ["flybrain", "check", "--backend", "mock"] or ["flybrain", "check", "--backend", "mock", "--chrono"])
         {
             string root = Directory.GetCurrentDirectory();
@@ -15,13 +27,13 @@ if (args.FirstOrDefault() == "flybrain")
         }
         else
         {
-            Console.Error.WriteLine("FlyBrain.cmd check --backend mock [--chrono] | verify --run <directory> | demo | smoke");
+            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | verify --run <directory> [--recompute] | demo | smoke");
             Environment.ExitCode = 2;
         }
     }
     catch (Exception error)
     {
-        Console.Error.WriteLine($"Mock diagnostic failed: {error}");
+        Console.Error.WriteLine($"FlyBrain diagnostic failed: {error}");
         Environment.ExitCode = 3;
     }
     return;
