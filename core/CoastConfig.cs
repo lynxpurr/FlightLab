@@ -36,6 +36,8 @@ public sealed class CoastConfig
     public int MaxTicks => data.MaxTicks;
     public double FinishS => data.FinishS;
     public int FinishWindowTicks => data.FinishWindowTicks;
+    public double MaxAbsX => data.MaxAbsX;
+    public double RequiredClearance => data.RequiredClearanceM;
 
     internal bool InBounds(Flight flight) =>
         Math.Abs(flight.Pos.X) <= data.MaxAbsX &&
@@ -208,17 +210,23 @@ public sealed class CoastConfig
             ?? throw new ArgumentException($"Unknown coast-v1 seed {seed}", nameof(seed));
         CoastPoint Transform(double[] p) => new CoastPoint(p[0], p[1], p[2]).Mirror(variant.Mirror);
         var stages = scene.Stages.Select(stage => stage.Select(id =>
-            new CoastGate(id, Transform(data.Gates[id]))).ToArray()).ToArray();
+            new CoastGate(id, Transform(data.Gates[id]))).OrderBy(g => g.Center.X).ToArray()).ToArray();
         var solids = new List<CoastSphere>();
+        var beacons = new List<CoastPoint>();
         foreach (var id in scene.Objects)
         {
             var item = data.Objects[id];
-            if (item.Kind == "landmark") continue;
+            if (item.Kind == "landmark")
+            {
+                beacons.Add(Transform(item.At!));
+                continue;
+            }
             if (item.Kind != "solid_sphere")
                 throw new NotSupportedException($"{caseId}: dynamic object {id} is unsupported in static geometry");
             solids.Add(new(id, Transform(item.At!), item.RadiusM!.Value));
         }
-        var geometry = new CoastGeometry(stages, solids.ToArray(), data.GateRadiusM, data.PlayerRadiusM, data.RequiredClearanceM);
+        var geometry = new CoastGeometry(stages, solids.ToArray(), beacons.ToArray(),
+            data.GateRadiusM, data.PlayerRadiusM, data.RequiredClearanceM);
         var spawn = CoastPoint.FromPosition(Flight.Level().Pos);
         if (geometry.Measure(spawn, spawn) is { Violation: not null } obstruction)
             throw new InvalidDataException($"{caseId} seed {seed}: insufficient spawn clearance at objects.{obstruction.ObjectId}");

@@ -256,6 +256,7 @@ sealed class CoastChecks
         fault.SolverFault();
         Check("coast solver fault preserves earlier miss and last committed tick",
             fault.Tick == 1 && fault.FirstViolation == new CoastEvent(1, "MissedGate") &&
+            fault.FirstViolationPoint == new CoastPoint(50 * (600.0 / 610), 600, 600) &&
             fault.Termination == new CoastEvent(2, "SolverFault"));
     }
 }

@@ -14,15 +14,26 @@ public partial class Field : Node3D
     readonly AudioStreamPlayer engine = new();
     bool muted;
     Flight live = new(Lesson.Runway);
+    CoastConfig? coastConfig;
+    CoastJudge? coast;
+    Node3D? coastWorld;
+    Node3D airfield = null!;
+    Node3D? shore;
+    int variant;
     Trials? suite;
     int intermission;
     bool fast;
     string report = "";
-    readonly List<Flight> history = new();
-    readonly List<Flight[]> clips = new();
+    readonly record struct Frame(Flight Plane, CoastJudge? Course);
+    readonly List<Frame> history = new();
+    readonly List<Frame[]> clips = new();
+    Frame Snapshot() => new(live.Copy(), coast?.Copy());
     int replay = -1, view, tick;
-    bool paused, slow, help, capturing;
-    Flight Current => replay < 0 ? live : history[replay];
+    bool paused, pausedBeforeReplay, slow, help, capturing;
+    bool CanConfigure => !live.End && coast?.Termination == null && replay < 0 && !paused && !help;
+    Flight Current => replay < 0 ? live : history[replay].Plane;
+    CoastJudge? CurrentCourse => replay < 0 ? coast : history[replay].Course;
+    int ReplayHz => coast == null ? 60 : 120;
     static V Vec(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
     static bool Pressed(Key key) => Input.IsPhysicalKeyPressed(key) || Input.IsKeyPressed(key);
     static float Pair(Key a, Key b) => (Pressed(a) ? 1 : 0) - (Pressed(b) ? 1 : 0);
@@ -33,9 +44,12 @@ public partial class Field : Node3D
         hud.SwitchEngine = SwitchEngine;
         AddChild(engine); AddChild(jet); AddChild(carrier); AddChild(camera); AddChild(hud);
         var models = new Models();
-        models.World(this, carrier);
+        airfield = models.World(this, carrier);
         (gear, hook) = models.Plane(jet);
         hud.Selected = Reset;
+        hud.SelectCourse = StartCoast;
+        hud.NextSeed = NextSeed;
+        hud.CourseAction = CourseAction;
         hud.Toggle = Toggle;
         hud.RunTests = StartTrials;
         hud.Review = Review;
@@ -68,7 +82,7 @@ public partial class Field : Node3D
             physics.Bind(live);
             fault = false;
             hud.SolverMessage = "";
-            if (history.Count > 0) history[^1] = live.Copy();
+            if (history.Count > 0) history[^1] = Snapshot();
             GetWindow().Title = $"FlightLab | {mode}";
         }
         catch (Exception ex) { BridgeError(ex); }
@@ -106,21 +120,73 @@ public partial class Field : Node3D
         clips.Clear();
         LoadFlight(new Flight(mode));
     }
+    void StartCoast(string caseId)
+    {
+        if (fault) return;
+        CoastJudge judge;
+        try
+        {
+            coastConfig ??= CoastConfig.Load(ProjectSettings.GlobalizePath("res://"));
+            judge = new CoastJudge(coastConfig, caseId, coastConfig.Variants[variant].Seed);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException)
+        {
+            GD.PushError(error.Message);
+            hud.SolverMessage = "海岸配置读取失败，请检查 coast-v1";
+            return;
+        }
+        suite = null;
+        clips.Clear();
+        LoadFlight(Flight.Level(), course: judge);
+    }
+    void NextSeed()
+    {
+        if (coast == null || help || replay >= 0 || fault || capturing) return;
+        variant = (variant + 1) % coast.Config.Variants.Count;
+        StartCoast(coast.CaseId);
+    }
+    void CourseAction()
+    {
+        if (coast == null || help || replay >= 0 || fault || capturing) return;
+        if (coast.Termination != null) StartCoast(coast.CaseId);
+        else paused = !paused;
+    }
     void NextTrial()
     {
         try { LoadFlight(suite!.Next(physics), true); }
         catch (Exception ex) { BridgeError(ex); }
     }
-    void LoadFlight(Flight fresh, bool bound = false)
+    void LoadFlight(Flight fresh, bool bound = false, CoastJudge? course = null)
     {
         live = fresh;
-        try { if (!bound) physics.Bind(live); }
-        catch (Exception ex) { BridgeError(ex); return; }
-        history.Clear(); history.Add(live.Copy()); replay = -1; tick = sample = 0;
-        paused = help = false; view = live.Mode == Lesson.Cobra ? 1 : 0;
+        coast = course;
+        airfield.Visible = carrier.Visible = coast == null;
+        if (shore == null && coast != null)
+        {
+            shore = new Models().Shore();
+            AddChild(shore);
+        }
+        if (shore != null) shore.Visible = coast != null;
+        if (coastWorld != null)
+        {
+            coastWorld.Visible = false;
+            coastWorld.QueueFree();
+        }
+        coastWorld = coast == null ? null : new Models().Coast(coast);
+        if (coastWorld != null) AddChild(coastWorld);
+        hud.SolverMessage = "";
+        replay = -1; tick = sample = 0;
+        paused = coast != null; help = false; view = live.Mode == Lesson.Cobra ? 1 : 0;
         fast = suite != null && live.Mode != Lesson.Cobra;
         slow = live.Mode == Lesson.Cobra && suite == null;
         intermission = 0;
+        try { if (!bound) physics.Bind(live); }
+        catch (Exception ex)
+        {
+            coast?.SolverFault(binding: true);
+            BridgeError(ex);
+        }
+        history.Clear(); history.Add(Snapshot());
     }
     void StartTrials()
     {
@@ -147,12 +213,12 @@ public partial class Field : Node3D
         history.Clear();
         history.AddRange(clips[index]);
         replay = 0; tick = 0; paused = help = slow = false;
-        fast = history[0].Mode == Lesson.Runway;
-        view = history[0].Mode == Lesson.Cobra ? 1 : 0;
+        fast = history[0].Plane.Mode == Lesson.Runway;
+        view = history[0].Plane.Mode == Lesson.Cobra ? 1 : 0;
     }
     void Toggle()
     {
-        if (help || replay >= 0 || capturing || fault) return;
+        if (help || replay >= 0 || capturing || fault || coast != null) return;
         if (live.End || suite?.Finished == true)
         {
             Reset(live.Mode);
@@ -190,31 +256,48 @@ public partial class Field : Node3D
             case Key.Key2: Reset(Lesson.Approach); break;
             case Key.Key3: Reset(Lesson.Deck); break;
             case Key.Key4: Reset(Lesson.Cobra); break;
-            case Key.R: Reset(live.Mode); break;
+            case Key.Key5: StartCoast("S1"); break;
+            case Key.Key6: StartCoast("S2"); break;
+            case Key.N: NextSeed(); break;
+            case Key.R:
+                if (coast != null) StartCoast(coast.CaseId); else Reset(live.Mode);
+                break;
             case Key.C: view = (view + 1) % 3; break;
             case Key.M: muted = !muted; break;
             case Key.F: Toggle(); break;
             case Key.F6: StartTrials(); break;
             case Key.O: if (report != "") OS.ShellOpen(new Uri(report).AbsoluteUri); break;
-            case Key.G: if (!live.End && !live.Ground && replay < 0 && !paused && !help) { TakeControl(); live.Gear = !live.Gear; } break;
-            case Key.H: if (!live.End && !live.HookFault && !live.Captured && replay < 0 && !paused && !help) { TakeControl(); live.Hook = !live.Hook; } break;
+            case Key.G: if (CanConfigure && !live.Ground) { TakeControl(); live.Gear = !live.Gear; } break;
+            case Key.H: if (CanConfigure && !live.HookFault && !live.Captured) { TakeControl(); live.Hook = !live.Hook; } break;
             case Key.Tab: help = !help; break;
-            case Key.Escape: if (help) help = false; else paused = !paused; break;
+            case Key.Escape:
+                if (help) help = false;
+                else if (replay >= 0 || coast?.Termination == null) paused = !paused;
+                break;
             case Key.T: fast = false; slow = !slow; break;
             case Key.V: slow = false; fast = !fast; break;
             case Key.P:
-                replay = replay < 0 ? Math.Max(0, history.Count - 601) : -1;
+                if (coast?.Tick == 0) break;
+                if (replay < 0) pausedBeforeReplay = paused;
+                replay = replay < 0 ? Math.Max(0, history.Count - 10 * ReplayHz - 1) : -1;
                 if (replay < 0 && suite?.Finished == true) { view = 1; fast = slow = false; }
-                paused = false; help = false; break;
+                paused = replay < 0 && coast != null && pausedBeforeReplay;
+                help = false; break;
             case Key.Left:
             case Key.Right:
-                if (replay < 0) replay = history.Count - 1;
-                replay = Math.Clamp(replay + (key.PhysicalKeycode == Key.Left ? -1 : 1) * (key.ShiftPressed ? 60 : 1), 0, history.Count - 1);
+                if (coast?.Tick == 0) break;
+                if (replay < 0)
+                {
+                    pausedBeforeReplay = paused;
+                    replay = history.Count - 1;
+                }
+                replay = Math.Clamp(replay + (key.PhysicalKeycode == Key.Left ? -1 : 1) * (key.ShiftPressed ? ReplayHz : 1), 0, history.Count - 1);
                 paused = true; break;
             case Key.Enter:
                 if (replay >= 0)
                 {
                     live = Current.Copy();
+                    coast = CurrentCourse?.Copy();
                     TakeControl();
                     history.RemoveRange(replay + 1, history.Count - replay - 1);
                     replay = -1; paused = false;
@@ -225,15 +308,22 @@ public partial class Field : Node3D
                     }
                     catch (Exception ex) { BridgeError(ex); }
                 }
+                else CourseAction();
                 break;
         }
+    }
+    void StepFlight(Controls controls)
+    {
+        physics.Step(live, controls);
+        coast?.Observe(live);
     }
     public override void _PhysicsProcess(double delta)
     {
         if (capturing || paused || help || fault) return;
         if (replay >= 0)
         {
-            if (++tick % (slow ? 8 : 2) == 0) replay = Math.Min(history.Count - 1, replay + (fast ? 4 : 1));
+            if (++tick % (120 / ReplayHz * (slow ? 4 : 1)) == 0)
+                replay = Math.Min(history.Count - 1, replay + (fast ? 4 : 1));
             if (replay == history.Count - 1) paused = true;
             return;
         }
@@ -242,7 +332,7 @@ public partial class Field : Node3D
             if (--intermission == 0 && suite != null) NextTrial();
             return;
         }
-        if (live.End || suite?.Finished == true) return;
+        if (live.End || coast?.Termination != null || suite?.Finished == true) return;
         var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
             Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
         if (live.Auto.Phase != Leg.Off && controls != default) TakeControl();
@@ -251,19 +341,20 @@ public partial class Field : Node3D
         if (slow && ++tick % 4 != 0) return;
         for (int i = 0; i < (fast ? 4 : 1); i++)
         {
-            try { physics.Step(live, controls); }
+            try { StepFlight(controls); }
             catch (Exception ex)
             {
-                live = history[^1].Copy();
+                live = history[^1].Plane.Copy();
+                coast?.SolverFault();
                 BridgeError(ex); return;
             }
-            if (++sample % 2 == 0 || live.End || live.Auto.Done)
+            if (coast != null || ++sample % 2 == 0 || live.End || live.Auto.Done)
             {
-                history.Add(live.Copy());
+                history.Add(Snapshot());
                 if (history.Count > 18000) history.RemoveRange(0, 600);
             }
             if (suite?.Observe(live) == true) CompleteTrial();
-            if (live.End || live.Auto.Done) break;
+            if (live.End || coast?.Termination != null || live.Auto.Done) break;
         }
     }
     int sample;
@@ -272,7 +363,8 @@ public partial class Field : Node3D
         var f = Current;
         if (engine.Stream != null)
         {
-            engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done ? -80 : -27 + 10 * f.Power + Min(f.Speed / 18, 6);
+            engine.VolumeDb = muted || help || paused || f.End || f.Auto.Done || CurrentCourse?.Termination != null
+                ? -80 : -27 + 10 * f.Power + Min(f.Speed / 18, 6);
             engine.PitchScale = .78f + .65f * f.Power + Min(.35f, f.Speed * .002f);
         }
         jet.Position = Vec(f.Pos);
@@ -298,13 +390,19 @@ public partial class Field : Node3D
             camera.Position = center + Vec(f.Up) * 1.4f;
             camera.LookAt(camera.Position + Vec(f.Nose), Vec(f.Up));
         }
+        else if (CurrentCourse?.Termination?.Reason == nameof(CoastViolation.Contact))
+        {
+            // Frame the aircraft, buoy and both alternatives together at the stop.
+            camera.Position = center + new V(20, 198, 255);
+            camera.LookAt(center + V.Forward * 42);
+        }
         else
         {
             var climb = f.Mode == Lesson.Cobra ? 0 : Math.Clamp(f.Vel.Y / Max(1, f.Speed), -.24f, .45f);
             camera.Position = center - dir * 25 + up * Max(1, 7 - climb * 23);
             camera.LookAt(center + dir * 12 + up * (.7f + climb * 12));
         }
-        hud.Display(f, camera, view, paused, slow, help, replay, history.Count, fast, suite, report != "");
+        hud.Display(f, camera, view, paused, slow, help, replay, history.Count, fast, suite, report != "", CurrentCourse);
     }
 
     async void Smoke()
@@ -315,6 +413,11 @@ public partial class Field : Node3D
             Input.FlushBufferedEvents();
         }
         void Tap(Key k) { Send(k); Send(k, false); }
+        void Click(float x, float y)
+        {
+            _Process(0);
+            hud._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = new(x, y) });
+        }
         void Require(bool ok, string name)
         {
             if (!ok) throw new InvalidOperationException(name);
@@ -382,11 +485,86 @@ public partial class Field : Node3D
             for (int i = 0; i < 12000 && suite?.Finished == false; i++) _PhysicsProcess(Flight.StepTime);
             Require(suite?.Passed == Trial.Plan.Length && System.IO.File.Exists(report), "trial series with report");
             Review(0);
-            Require(replay == 0 && history[^1].Landed && history[^1].Time > 170 && clips.Count == 5, "full circuit replay");
+            Require(replay == 0 && history[^1].Plane.Landed && history[^1].Plane.Time > 170 && clips.Count == 5, "full circuit replay");
             Tap(Key.P); Review(3);
-            Require(Current.HookFault && history[^1].GoAround, "inspect fault case");
+            Require(Current.HookFault && history[^1].Plane.GoAround, "inspect fault case");
             Tap(Key.Enter);
             Require(!live.Auto.Active && suite == null && live.HookFault && !fast, "branch from test clip");
+            Tap(Key.Key5);
+            _PhysicsProcess(Flight.StepTime);
+            Require(paused && coast is { CaseId: "S1", Tick: 0, Seed: 52001 } && !live.Auto.Active &&
+                coast.Geometry.NextGates is [{ Id: "A" }] && coastWorld != null, "S1 paused preview");
+            Require(!airfield.Visible && shore!.Visible && !carrier.Visible, "coast terrain replaces airfield");
+            Tap(Key.Enter); Tap(Key.V);
+            for (int i = 0; i < 1100; i++) _PhysicsProcess(Flight.StepTime);
+            Require(coast is { Passed: true, StableTicks: 360 } && coast.Geometry.Crossings.Count == 3 &&
+                history.Count == coast.Tick + 1, "S1 stable finish and committed history at 4x");
+            Tap(Key.Key6); Tap(Key.N);
+            Require(paused && coast is { CaseId: "S2", Seed: 52002, Tick: 0 } &&
+                coast.Geometry.Stages[1] is [{ Id: "R" }, { Id: "L" }], "S2 mirrored physical gate order");
+            float width = GetViewport().GetVisibleRect().Size.X;
+            Click(width - 90, 128);
+            Require(coast?.Seed == 52003 && paused, "coast seed button");
+            Click(width / 2 + 195, 50);
+            Require(coast?.CaseId == "S1", "coast lesson button");
+            Click(width / 2 + 325, 50);
+            Click(width - 240, 128);
+            Require(coast?.CaseId == "S2" && !paused, "S2 start button");
+            for (int i = 0; i < 900; i++) _PhysicsProcess(Flight.StepTime);
+            Tap(Key.Escape);
+            _PhysicsProcess(Flight.StepTime);
+            Require(coast is { Tick: 900 } && coast.Geometry.NextGates.Count == 2 &&
+                history[0].Course?.Geometry.Crossings.Count == 0, "S2 pause and isolated route snapshots");
+            Tap(Key.Left);
+            Require(CurrentCourse?.Tick == 899 && coast?.Tick == 900, "S2 step back one physics tick");
+            Tap(Key.P);
+            _PhysicsProcess(Flight.StepTime);
+            Require(replay < 0 && paused && coast?.Tick == 900, "S2 exit replay preserves pause");
+            Tap(Key.Escape);
+            for (int i = 0; i < 1200; i++) _PhysicsProcess(Flight.StepTime);
+            var contact = coast!.Termination;
+            var first = coast.FirstViolation;
+            Require(contact?.Reason == "Contact" && first?.Reason == "InsufficientClearance" &&
+                first.Tick < contact.Tick && coast.FirstViolationPoint is { S: > 1644 and < 1645 } &&
+                coast.Tick == contact.Tick, "S2 first violation point survives contact");
+            Tap(Key.G); Tap(Key.H);
+            Require(live.Gear == history[^1].Plane.Gear && live.Hook == history[^1].Plane.Hook,
+                "S2 contact freezes aircraft configuration");
+            Tap(Key.P);
+            Require(CurrentCourse?.FirstViolationPoint == null && CurrentCourse?.Tick == coast.Tick - 1200,
+                "S2 rewind hides future violation");
+            Tap(Key.Enter);
+            for (int i = 0; i < 1300; i++) _PhysicsProcess(Flight.StepTime);
+            Require(!fault && coast?.FirstViolation == first && coast?.Termination == contact &&
+                history.Count == contact!.Tick + 1, "S2 resumed branch reproduces events");
+            Tap(Key.R);
+            Require(paused && coast is { Seed: 52003, Tick: 0, FirstViolationPoint: null } &&
+                history.Count == 1, "coast retry preserves seed and resets events");
+            // Three rudder pulses through the same input path as manual flight.
+            void FlyUntil(int targetTick, Key? rudder = null)
+            {
+                if (rudder.HasValue) Send(rudder.Value);
+                for (int i = coast!.Tick; i < targetTick && coast.Termination == null; i++)
+                    _PhysicsProcess(Flight.StepTime);
+                if (rudder.HasValue) Send(rudder.Value, false);
+            }
+            Tap(Key.Enter);
+            const int pulse = 43;
+            int hz = coast!.Config.PhysicsHz;
+            FlyUntil(5 * hz);
+            FlyUntil(5 * hz + pulse, Key.Q);
+            FlyUntil(15 * hz);
+            FlyUntil(15 * hz + 2 * pulse, Key.E);
+            FlyUntil(25 * hz);
+            FlyUntil(25 * hz + pulse, Key.Q);
+            FlyUntil(coast.Config.MaxTicks);
+            Require(coast!.Passed && coast.Geometry.Crossings.Select(c => c.GateId).SequenceEqual(["A", "L", "C"]) &&
+                coast.Geometry.Closest?.Metres >= coast.Config.RequiredClearance,
+                $"S2 rudder inputs A L C (min {coast.Geometry.Closest?.Metres:F1} m, end {coast.Termination?.Reason})");
+            Tap(Key.F6);
+            Require(coast == null && coastWorld == null && airfield.Visible && !shore!.Visible && carrier.Visible &&
+                suite != null && Trial.Plan.Length == 5,
+                "F6 returns to five standard trials");
             GetTree().Quit();
         }
         catch (Exception ex) { GD.PushError(ex.Message); GetTree().Quit(1); }
@@ -428,6 +606,19 @@ public partial class Field : Node3D
         }
         CompleteTrial();
         await Save($"{physics.Mode}-AI-Results");
+        StartCoast("S1");
+        await Save($"{physics.Mode}-Coast-Preview");
+        paused = false;
+        while (coast!.Termination == null) StepFlight(default);
+        await Save($"{physics.Mode}-Coast-Finish");
+        StartCoast("S2");
+        paused = false;
+        while (coast!.Termination == null)
+        {
+            StepFlight(default);
+            if (coast.Tick == 1440) await Save($"{physics.Mode}-Coast-Gates");
+        }
+        await Save($"{physics.Mode}-Coast-Contact");
         GetTree().Quit();
     }
 }

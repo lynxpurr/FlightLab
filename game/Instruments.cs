@@ -11,12 +11,17 @@ public partial class Instruments : Control
     readonly Font digits = new SystemFont { FontNames = ["Consolas", "Segoe UI"], FontWeight = 700 };
     static readonly Color Snow = new("f6fbff"), Mint = new("69f6d9"), Coral = new("ffbc67"),
         Sub = new("b6ccdb"), Navy = new("0b2033ed"), Ink = new("081a29");
-    static readonly string[] Labels = ["跑道起飞", "陆地降落", "航母着舰", "眼镜蛇演示"];
+    static readonly string[] Labels = ["跑道起飞", "陆地降落", "航母着舰", "眼镜蛇演示", "海岸直航", "浮标绕行"];
+    const int TabWidth = 130;
+    float TabsLeft => (W - Labels.Length * TabWidth) / 2;
+    CoastJudge? course;
     Flight f = null!;
     Camera3D cam = null!;
     int view, replay, count;
     bool paused, slow, help;
     public Action<Lesson>? Selected;
+    public Action<string>? SelectCourse;
+    public Action? NextSeed, CourseAction;
     public Action<Solver>? SwitchEngine;
     public string SolverMessage = "";
     public Action? Toggle, RunTests;
@@ -25,8 +30,10 @@ public partial class Instruments : Control
     Trials? suite;
     float W => GetViewportRect().Size.X;
     float H => GetViewportRect().Size.Y;
-    public void Display(Flight current, Camera3D camera, int angle, bool hold, bool quarter, bool guide, int index, int total, bool x4, Trials? trials, bool saved)
+    public void Display(Flight current, Camera3D camera, int angle, bool hold, bool quarter, bool guide, int index,
+        int total, bool x4, Trials? trials, bool saved, CoastJudge? coast)
     {
+        course = coast;
         fast = x4; suite = trials; hasReport = saved;
         f = current; cam = camera; view = angle; paused = hold; slow = quarter; help = guide;
         replay = index; count = total;
@@ -46,12 +53,18 @@ public partial class Instruments : Control
         }
         if (click.Position.X >= W - 318 && click.Position.X <= W - 24 && click.Position.Y is >= 102 and <= 154)
         {
+            if (course != null)
+            {
+                if (click.Position.X < W - 170) CourseAction?.Invoke(); else NextSeed?.Invoke();
+                return;
+            }
             if (click.Position.X < W - 170) Toggle?.Invoke(); else RunTests?.Invoke();
         }
         if (click.Position.Y is >= 24 and <= 80)
         {
-            int index = (int)Floor((click.Position.X - W / 2 + 300) / 150);
+            int index = (int)Floor((click.Position.X - TabsLeft) / TabWidth);
             if (index is >= 0 and <= 3) Selected?.Invoke((Lesson)index);
+            if (index is 4 or 5) SelectCourse?.Invoke(index == 4 ? "S1" : "S2");
         }
     }
     void Tile(float x, float y, float w, float h, Color color, int radius = 10)
@@ -80,7 +93,8 @@ public partial class Instruments : Control
     string Instruction()
     {
         if (SolverMessage != "") return SolverMessage;
-        if (suite?.Finished == true && replay < 0) return hasReport ? "O  打开试飞报告     F6  重新试飞     1 – 4  选择场景" : "报告写入失败，请检查 reports 目录";
+        if (course != null) return CoastInstruction(course);
+        if (suite?.Finished == true && replay < 0) return hasReport ? "O  打开试飞报告     F6  重新试飞     1 – 6  选择场景" : "报告写入失败，请检查 reports 目录";
         if (f.Failure != "") return f.Failure + "    R  重试";
         if (f.Auto.Phase == Leg.Failed) return $"{f.Auto.Reason}    R  重试";
         if (f.Landed) return $"停稳   ·   {f.Score} 分     接地下沉率 {f.Sink:F1} m/s     P  回看";
@@ -229,18 +243,22 @@ public partial class Instruments : Control
         Tile(24, 24, 240, 56, Navy);
         Line(45, 57, 62, 38, Mint, 5); Line(62, 38, 76, 58, Mint, 5); Line(62, 50, 62, 66, Mint, 4);
         Txt(92, 61, "FLIGHTLAB", 29, Snow, true);
-        Tile(x - 300, 24, 600, 56, Navy);
-        for (int i = 0; i < 4; i++)
+        Tile(TabsLeft, 24, TabWidth * Labels.Length, 56, Navy);
+        int selected = course == null ? (int)f.Mode : course.CaseId == "S1" ? 4 : 5;
+        for (int i = 0; i < Labels.Length; i++)
         {
-            float pos = x - 300 + 150 * i;
-            bool active = i == (int)f.Mode;
-            if (active) Tile(pos + 4, 28, 142, 48, Mint, 7);
-            Txt(pos + 17, 59, $"{i + 1}", 20, active ? Ink : Mint, true);
-            Txt(pos + 41, 59, Labels[i], 18, active ? Ink : Snow);
+            float pos = TabsLeft + TabWidth * i;
+            bool active = i == selected;
+            if (active) Tile(pos + 4, 28, TabWidth - 8, 48, Mint, 7);
+            Txt(pos + 11, 59, $"{i + 1}", 20, active ? Ink : Mint, true);
+            Txt(pos + 32, 59, Labels[i], 17, active ? Ink : Snow);
         }
         Tile(W - 255, 24, 231, 56, Navy);
-        Txt(W - 236, 59, replay >= 0 ? "回放" : paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : "1.0×", 19, Coral);
-        Txt(W - 151, 59, $"{(int)f.Time / 60:00}:{(int)f.Time % 60:00}", 22, Snow, true);
+        string status = replay >= 0 ? "回放" : course?.Termination != null ? "结束" : course?.Tick == 0 && paused ? "预览" :
+            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : "1.0×";
+        Txt(W - 236, 59, status, 19, Coral);
+        int seconds = course == null ? (int)f.Time : course.Tick / course.Config.PhysicsHz;
+        Txt(W - 151, 59, $"{seconds / 60:00}:{seconds % 60:00}", 22, Snow, true);
         Txt(W - 77, 59, "TAB", 17, Sub, true);
         if (view == 1)
         {
@@ -253,7 +271,7 @@ public partial class Instruments : Control
             Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
             DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
         }
-        else
+        else if (course?.Termination == null)
         {
             float mid = cam.UnprojectPosition(new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Nose.X, f.Nose.Y, f.Nose.Z) * 600).Y;
             for (int s = -1; s <= 1; s += 2)
@@ -303,7 +321,7 @@ public partial class Instruments : Control
             Txt(left + 28, H - 49, number, 37, i == 3 && Abs(data[i]) > 15 ? Coral : Mint, true);
         }
         SolverPanel();
-        PilotPanel();
+        if (course != null) CoastPanel(course); else PilotPanel();
         Summary();
         if (replay >= 0)
         {
@@ -311,7 +329,7 @@ public partial class Instruments : Control
             Txt(x, 131, "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
             Line(x - 330, 147, x - 330 + 660 * replay / Max(1, count - 1), 147, Mint, 4);
         }
-        if (paused && !help)
+        if (paused && !help && course == null)
         {
             Tile(x - 122, 180, 244, 49, Navy);
             Txt(x, 211, "已暂停    Esc  继续", 19, Snow, false, true);
@@ -322,11 +340,12 @@ public partial class Instruments : Control
             Tile(x - 363, H / 2 - 254, 726, 508, Navy, 16);
             Txt(x - 318, H / 2 - 193, "飞行操作", 29, Mint);
             string[] hints = ["Shift / Ctrl     增减油门      空格   轮刹","S / W    抬头与低头         A / D    左右滚转",
-                "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    选择场景               C   追尾 / 侧视 / 第一人称",
+                "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    教学场景               C   追尾 / 侧视 / 第一人称",
                 "Esc   暂停     T   慢放     R   重试     M   静音","P   回放最近 10 秒       ← →   逐帧       Enter   从此接管",
-                "F  自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞",
+                "5 / 6   海岸直航 / 浮标绕行     Enter 开始     N 换种子     V 加速",
                 "F2 原生   F3 Chrono   F4 对比      O 报告      Tab 返回"];
-            for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 135 + i * 49, hints[i], 20, i == 7 ? Coral : Snow);
+            for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 141 + i * 44, hints[i], 20, i == 7 ? Coral : Snow);
+            Txt(x - 318, H / 2 + 211, "F  教学自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞", 20, Snow);
         }
     }
 }

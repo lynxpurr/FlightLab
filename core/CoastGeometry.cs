@@ -23,31 +23,44 @@ public enum CoastViolation
 }
 public readonly record struct CoastGap(string ObjectId, double Metres, double Fraction, CoastViolation? Violation);
 public readonly record struct CoastCrossing(int Tick, CoastPoint Point, string? GateId);
-internal record CoastGate(string Id, CoastPoint Center);
+public record CoastGate(string Id, CoastPoint Center);
 public record CoastSphere(string Id, CoastPoint Center, double Radius);
 
 // One instance per run. The caller owns the clock and decides when to stop sampling.
 public sealed class CoastGeometry
 {
-    readonly CoastGate[][] stages;
-    readonly double gateRadius, playerRadius, requiredClearance;
-    readonly List<CoastCrossing> crossings = new();
+    readonly double playerRadius, requiredClearance;
+    List<CoastCrossing> crossings = new();
     public IReadOnlyList<CoastSphere> Solids { get; }
-    public int StageCount => stages.Length;
-    public IReadOnlyList<CoastCrossing> Crossings { get; }
+    public IReadOnlyList<CoastPoint> Beacons { get; }
+    public IReadOnlyList<IReadOnlyList<CoastGate>> Stages { get; }
+    public double GateRadius { get; }
+    public int StageCount => Stages.Count;
+    public IReadOnlyList<CoastGate> NextGates => crossings.Count < StageCount ? Stages[crossings.Count] : [];
+    public IReadOnlyList<CoastCrossing> Crossings { get; private set; }
     public CoastGap? Closest { get; private set; }
     public (int Tick, CoastViolation Reason)? FirstViolation { get; private set; }
     public int? ContactTick { get; private set; }
 
-    internal CoastGeometry(CoastGate[][] stages, CoastSphere[] solids, double gateRadius,
+    internal CoastGeometry(CoastGate[][] stages, CoastSphere[] solids, CoastPoint[] beacons, double gateRadius,
         double playerRadius, double requiredClearance)
     {
-        this.stages = stages;
+        Stages = Array.AsReadOnly(stages.Select(stage => Array.AsReadOnly(stage)).ToArray());
         Solids = Array.AsReadOnly(solids);
-        this.gateRadius = gateRadius;
+        Beacons = Array.AsReadOnly(beacons);
+        GateRadius = gateRadius;
         this.playerRadius = playerRadius;
         this.requiredClearance = requiredClearance;
         Crossings = crossings.AsReadOnly();
+    }
+
+    internal CoastGeometry Copy()
+    {
+        // Course objects are immutable. A replay branch owns its crossing history.
+        var copy = (CoastGeometry)MemberwiseClone();
+        copy.crossings = new(crossings);
+        copy.Crossings = copy.crossings.AsReadOnly();
+        return copy;
     }
 
     // Project the sphere centre onto the entire step, including both endpoints.
@@ -81,9 +94,9 @@ public sealed class CoastGeometry
             if (gap.Violation == CoastViolation.Contact) ContactTick ??= tick;
         }
 
-        while (crossings.Count < stages.Length)
+        while (crossings.Count < StageCount)
         {
-            var candidates = stages[crossings.Count];
+            var candidates = NextGates;
             double plane = candidates[0].Center.S;
             if (!(start.S < plane && plane <= end.S)) break;
             double fraction = (plane - start.S) / (end.S - start.S);
@@ -92,7 +105,7 @@ public sealed class CoastGeometry
             foreach (var gate in candidates)
             {
                 var offset = point - gate.Center;
-                if (offset.Dot(offset) <= gateRadius * gateRadius)
+                if (offset.Dot(offset) <= GateRadius * GateRadius)
                 {
                     gateId = gate.Id;
                     break;
