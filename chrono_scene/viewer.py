@@ -8,6 +8,7 @@ import time
 import pychrono as ch
 import pychrono.irrlicht as irr
 from physics import V, DT, Scene
+from render_io import render_workspace, save_frame
 from visuals import aircraft, landscape, color
 
 TITLE = "FlightLab  |  Project Chrono   -   Coastal Flight"
@@ -52,7 +53,7 @@ class Display:
         # Irrlicht's Python wrapper cannot construct io::path. Bind one hidden
         # textured shape and pick its newly loaded font atlas by identity.
         tile = ch.ChVisualShapeBox(0.1, 0.1, 0.1)
-        tile.SetTexture(str(ROOT / "instruments.png"))
+        tile.SetTexture("instruments.png")
 
         self.vis = vis = irr.ChVisualSystemIrrlicht()
         vis.AttachSystem(scene.system)
@@ -80,7 +81,14 @@ class Display:
         board.AddVisualShape(tile)
         scene.system.AddBody(board)
         vis.BindItem(board)
-        (self.sheet,) = [t for t in textures() if int(t) not in old]
+        loaded = [t for t in textures() if int(t) not in old]
+        if len(loaded) != 1:
+            raise RuntimeError(
+                f"Expected one instrument texture, got {len(loaded)}. "
+                f"Rebuild {ROOT / 'instruments.png'} with lettering.ps1 and check "
+                "that FLIGHTLAB_RENDER_TEMP points to a writable ASCII directory."
+            )
+        self.sheet = loaded[0]
         vis.AddSkyBox()
         vis.GetSceneManager().setAmbientLight(irr.SColorf(0.24, 0.26, 0.31))
         vis.AddLight(V(2400, 4200, 1100), 8700, color("7a7064"))
@@ -183,10 +191,15 @@ class Display:
         self.hud()
         self.vis.EndScene()
         if filename:
-            self.vis.WriteImageToFile(str(filename))
+            save_frame(self.vis.WriteImageToFile, filename)
 
 
 def show(frames=0, captures=False):
+    with render_workspace(ROOT / "instruments.png"):
+        _run(frames, captures)
+
+
+def _run(frames, captures):
     scene = Scene()
     display = Display(scene)
     if captures:

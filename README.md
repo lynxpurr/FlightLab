@@ -1,11 +1,16 @@
 # FlightLab · 飞行实验室
 
-**Windows x64 · Godot 4.5.1 .NET · C# · Apache-2.0**
+**v0.1.0 候选版 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
 FlightLab is a desktop flight simulation sandbox with four interactive lessons, rule-based autopilot, replay and an optional Project Chrono backend. The interface and flight notes are in Chinese.
 
 拉起机头时，飞机为什么还在下降？在同一条进近航线上，换用刚体求解器会怎样？你可以自己飞，也可以让自动驾驶完成试飞，再回放操纵、姿态和航迹。飞机、参数和评分规则均为教学游戏设计，仅用于虚拟实验。
 
+![海燕进入移动甲板进近，左侧显示相对高度与着舰钩，右侧显示自动驾驶操纵量](docs/images/carrier.png)
+
+[快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+
+<a id="quick-start"></a>
 ## 首次运行
 
 在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。下载源码并解压到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
@@ -15,13 +20,20 @@ python setup.py
 .\run.cmd build
 ```
 
-[安装脚本](setup.py)从微软和 Godot 的发布地址下载 .NET SDK 10.0.405 与 Godot 4.5.1 .NET 的 Windows x64 压缩包，校验 SHA-512 后解压到 `%LOCALAPPDATA%\FlightLab\tools`。首次安装需要网络，已有相应可执行文件时跳过下载。启动器仅在当前进程内设置工具路径。
+[安装脚本](setup.py)从微软和 Godot 的发布地址下载 .NET SDK 10.0.405 与 Godot 4.8 .NET 的 Windows x64 压缩包，校验 SHA-512 后解压到 `%LOCALAPPDATA%\FlightLab\tools`。首次安装需要网络。下载中断时脚本会在本次安装中尝试续传，安装完成后再运行会跳过已有工具。新版引擎位于 `engine-4.8` 子目录，可以与旧版并存。启动器仅在当前进程内设置工具路径。
 
 - 双击 **[AI.cmd](AI.cmd)** 观看自动绕场。按 **V** 加速，按 **F** 接管。按 **P** 回看最近一段飞行，按 **Enter** 从所选帧接管。
 - 双击 **[run.cmd](run.cmd)** 手动飞行。按 **1–4** 切换跑道起飞、陆地着陆、移动甲板着舰和眼镜蛇演示。按 **Tab** 查看操作说明。
 - 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
 
-![相同飞机分别接近固定跑道和移动甲板的示意图](docs/landing.svg)
+## 两个值得试的实验
+
+| 眼镜蛇演示 · 观察迎角 | 双引擎对照 · 观察航迹差异 |
+|---|---|
+| [![侧视下白色机头箭头朝上，青色空速箭头仍指向前方](docs/images/cobra.png)](docs/images/cobra.png) | [![同一转弯中两套求解器的高度、空速和位置差](docs/images/compare.png)](docs/images/compare.png) |
+| 按 **4** 慢放，观察白色机头箭头和青色空速箭头何时分开。按 **P** 回看，再用方向键逐帧检查。 | 安装可选环境后运行 **Compare.cmd**。首次转弯时，观察左侧的高度、空速和位置差如何变化。 |
+
+以上为 Windows 上运行项目时导出的游戏画面。
 
 ## 选择求解器
 
@@ -52,6 +64,8 @@ python setup.py
 .\run.cmd trials compare
 .\ChronoFlight.cmd --check
 ```
+
+[Windows 自动检查](.github/workflows/windows.yml)覆盖安装脚本、渲染文件处理、原生飞行、Godot 无窗口操作和试飞。手动运行工作流时可选 Chrono 集成检查。独立窗口需在有图形桌面的 Windows 电脑上执行[图形回归](docs/chrono.md)。
 
 ## 已实现与规划
 

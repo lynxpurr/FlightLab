@@ -1,0 +1,66 @@
+name: Windows flight checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      chrono:
+        description: Also install the optional PyChrono environment and run integration checks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Test installer and render file handling
+        run: python -B -m unittest discover -s tests -v
+      - name: Install verified SDK and engine
+        run: python setup.py
+      - name: Check native flight model
+        run: .\run.cmd check
+      - name: Exercise Godot input and replay
+        run: .\run.cmd smoke
+      - name: Fly the native trial suite
+        run: .\run.cmd trials
+      - name: Install optional PyChrono environment
+        if: github.event_name == 'workflow_dispatch' && inputs.chrono
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'micromamba.tar.bz2'
+          $url = 'https://conda.anaconda.org/conda-forge/win-64/micromamba-2.10.0-0.tar.bz2'
+          curl.exe -fsSL --retry 3 --max-time 180 $url -o $archive
+          if ($LASTEXITCODE -ne 0) { throw 'micromamba download failed' }
+          if ((Get-FileHash $archive).Hash -ne '6283f25f8142606d86e81a43c7103b5d4f1d5c2027e3f9d7326eff23b33930d8') {
+            throw 'micromamba SHA-256 mismatch'
+          }
+          tar.exe -xjf $archive -C $env:RUNNER_TEMP Library/bin/micromamba.exe
+          if ($LASTEXITCODE -ne 0) { throw 'micromamba extraction failed' }
+          $mm = Join-Path $env:RUNNER_TEMP 'Library\bin\micromamba.exe'
+          $prefix = Join-Path $env:LOCALAPPDATA 'ProjectChrono\pychrono-10'
+          & $mm create --no-rc -y -p $prefix -f .\chrono_scene\win-64.lock
+      - name: Run optional solver checks
+        if: github.event_name == 'workflow_dispatch' && inputs.chrono
+        run: |
+          foreach ($mode in 'check-chrono', 'smoke-compare') {
+            .\run.cmd $mode
+            if ($LASTEXITCODE -ne 0) { throw "$mode failed" }
+          }
+          foreach ($mode in 'chrono', 'compare') {
+            .\run.cmd trials $mode
+            if ($LASTEXITCODE -ne 0) { throw "$mode trials failed" }
+          }
+          .\ChronoFlight.cmd --check

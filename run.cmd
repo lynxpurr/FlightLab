@@ -9,8 +9,8 @@ set "DOTNET_NOLOGO=1"
 set "DOTNET_GENERATE_ASPNET_CERTIFICATE=false"
 set "DOTNET_CLI_HOME=%TOOLS%"
 set "NUGET_PACKAGES=%TOOLS%\packages"
-set "MONO=Godot_v4.5.1-stable_mono_win64"
-set "ENGINE=%TOOLS%\engine\%MONO%"
+set "MONO=Godot_v4.8-stable_mono_win64"
+set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 if not exist "%DOTNET_ROOT%\dotnet.exe" goto missing
 if not exist "%ENGINE%\%MONO%.exe" goto missing
 dotnet build FlightLab.csproj --verbosity quiet || goto failed
