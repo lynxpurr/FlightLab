@@ -48,7 +48,7 @@ public partial class Field : Node3D
     bool CanConfigure => !live.End && !live.WindFinished && coast?.Termination == null && replay < 0 && !paused && !help;
     Flight Current => replay < 0 ? live : history[replay].Plane;
     CoastJudge? CurrentCourse => replay < 0 ? coast : history[replay].Course;
-    bool FullHistory => coast != null || live.Weather != null;
+    bool FullHistory => coast != null || live.Weather != null || mockHistory;
     int ReplayHz => FullHistory ? 120 : 60;
     static V Vec(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
     static bool Pressed(Key key) => Input.IsPhysicalKeyPressed(key) || Input.IsKeyPressed(key);
@@ -78,12 +78,18 @@ public partial class Field : Node3D
         if (args.Contains("--chrono")) SwitchEngine(Solver.Chrono);
         if (args.Contains("--compare")) SwitchEngine(Solver.Compare);
         if (args.Contains("--ai") && !fault) Toggle();
-        if (!capturing && !OS.GetCmdlineUserArgs().Contains("--smoke")) StartSound();
+        if (args.Contains("--mock-smoke")) { MockSmoke(); return; }
+        if (args.Contains("--mock")) StartMock();
+        if (!capturing && !args.Contains("--smoke")) StartSound();
         if (fault && (capturing || args.Contains("--smoke"))) GetTree().Quit(1);
         else if (capturing) Capture();
         else if (OS.GetCmdlineUserArgs().Contains("--smoke")) Smoke();
     }
-    public override void _ExitTree() => physics?.Dispose();
+    public override void _ExitTree()
+    {
+        experiment?.Dispose();
+        physics?.Dispose();
+    }
     void BridgeError(Exception error)
     {
         GD.PushError(error.ToString());
@@ -243,6 +249,8 @@ public partial class Field : Node3D
     }
     void LoadFlight(Flight fresh, bool bound = false, CoastJudge? course = null)
     {
+        mockHistory = false;
+        hud.MockHistory = false;
         live = fresh;
         windReport = "";
         if (socks == null && live.Weather != null)
@@ -309,6 +317,13 @@ public partial class Field : Node3D
     }
     void TakeControl()
     {
+        if (experiment != null)
+        {
+            experiment.Dispose();
+            experiment = null;
+            hud.MockStage = null;
+            hud.SolverMessage = "";
+        }
         clips.Clear();
         suite = null; intermission = 0; fast = false; slow = false;
         if (live.Auto.Active) live.Suspended = live.Auto;
@@ -363,6 +378,7 @@ public partial class Field : Node3D
     {
         if (capturing || ev is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (fault && key.PhysicalKeycode is not (Key.F2 or Key.F3 or Key.F4)) return;
+        if (experiment != null && HandleMockKey(key.PhysicalKeycode)) return;
         switch (key.PhysicalKeycode)
         {
             case Key.F2: SwitchEngine(Solver.Native); break;
@@ -462,6 +478,11 @@ public partial class Field : Node3D
         if (live.End || live.WindFinished || coast?.Termination != null || suite?.Finished == true) return;
         var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
             Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
+        if (experiment != null)
+        {
+            if (controls == default) { PollMock(); return; }
+            ReleaseMock();
+        }
         if (live.Auto.Phase != Leg.Off && controls != default) TakeControl();
         if (live.Auto.Done) return;
         // Skip whole ticks in slow motion to keep the integrator step fixed.

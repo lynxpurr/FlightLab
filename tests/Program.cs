@@ -2,6 +2,31 @@ using FlightLab;
 using System.Numerics;
 using static System.MathF;
 
+if (args.FirstOrDefault() == "flybrain")
+{
+    try
+    {
+        if (args is ["flybrain", "verify", "--run", var dir]) MockBatch.Verify(dir);
+        else if (args is ["flybrain", "check", "--backend", "mock"] or ["flybrain", "check", "--backend", "mock", "--chrono"])
+        {
+            string root = Directory.GetCurrentDirectory();
+            string batch = MockBatch.Run(root, args.Length == 5);
+            MockChecks.Run(root, batch);
+        }
+        else
+        {
+            Console.Error.WriteLine("FlyBrain.cmd check --backend mock [--chrono] | verify --run <directory> | demo | smoke");
+            Environment.ExitCode = 2;
+        }
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"Mock diagnostic failed: {error}");
+        Environment.ExitCode = 3;
+    }
+    return;
+}
+
 if (args.FirstOrDefault() is "level" or "level-replay")
 {
     try

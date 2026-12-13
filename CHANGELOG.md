@@ -5,6 +5,7 @@
 - 加入[海岸练习](docs/scenarios-v0.2.md) S1～S5，支持航门、浮标、脚本交通、连续间距判定、回放接管和独立复算。
 - 加入变向侧风、通勤机横穿和多机进近。规则驾驶员可以复飞并为另一架飞机做一次横向避让。原 F6 五项保留。
 - 建立 [FLY-001 平飞基线](docs/flybrain-spec.md)。用 `level` 分别运行零输入和手写反馈控制，用 `level-replay` 复算逐帧记录。尚无外部神经驾驶进程或训练结果。
+- 增加 [FlyBrain 诊断](docs/flybrain-probe.md)。全脑 CPU 探测与游戏隔离。独立模拟脚本可接管平飞，支持逐窗复核、故障停步和手动接管。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 

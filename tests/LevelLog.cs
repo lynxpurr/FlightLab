@@ -15,10 +15,10 @@ static class LevelLog
         Converters = { new JsonStringEnumConverter() }
     };
 
-    const string Header = "tick,x,y,z,vx,vy,vz,qx,qy,qz,qw,wx,wy,wz,wind_x,wind_y,wind_z,throttle,power," +
+    internal const string Header = "tick,x,y,z,vx,vy,vz,qx,qy,qz,qw,wx,wy,wz,wind_x,wind_y,wind_z,throttle,power," +
         "pitch,roll,yaw,thrust,brake,gear,hook,auto,group,ground,landed,travel_x,travel_y,travel_z,fault,height_error_m,speed_error_mps,heading_error_deg,bank_error_deg";
 
-    static string State(int tick, Flight f, LevelGroup group, LevelAxes e) => string.Create(CultureInfo.InvariantCulture,
+    internal static string State(int tick, Flight f, string group, LevelAxes e) => string.Create(CultureInfo.InvariantCulture,
         $"{tick},{f.Pos.X},{f.Pos.Y},{f.Pos.Z},{f.Vel.X},{f.Vel.Y},{f.Vel.Z},{f.Att.X},{f.Att.Y},{f.Att.Z},{f.Att.W}," +
         $"{f.Omega.X},{f.Omega.Y},{f.Omega.Z},{f.Wind.X},{f.Wind.Y},{f.Wind.Z},{f.Throttle},{f.Power}," +
         $"{f.Input.Pitch},{f.Input.Roll},{f.Input.Yaw},{f.Input.Thrust},{f.Input.Brake},{f.Gear},{f.Hook},{f.Auto.Active}," +
@@ -33,7 +33,7 @@ static class LevelLog
         state.WriteLine(Header);
         return LevelBaseline.Fly(physics, suite, c, group, (k, f, e) =>
         {
-            state.WriteLine(State(k, f, group, e));
+            state.WriteLine(State(k, f, group.ToString(), e));
             if (k % (suite.PhysicsHz / 2) == 0) trace.Add(e);
         }, w =>
         {
@@ -61,7 +61,11 @@ static class LevelLog
         f.Failure = bool.Parse(fields[33]) ? "recorded" : "";
     }
 
-    public static LevelResult Replay(string dir, LevelSuite suite, LevelCase c, LevelGroup group)
+    public static LevelResult Replay(string dir, LevelSuite suite, LevelCase c, LevelGroup group) =>
+        Replay(dir, suite, c, group.ToString(), null);
+
+    internal static LevelResult Replay(string dir, LevelSuite suite, LevelCase c, string group,
+        Action<LevelWindow>? verify)
     {
         using var state = File.OpenText(Path.Combine(dir, "state.csv"));
         using var windows = File.OpenText(Path.Combine(dir, "windows.jsonl"));
@@ -79,10 +83,11 @@ static class LevelLog
                     !double.IsFinite(w.DecisionMs) || w.DecisionMs < 0 ||
                     !w.Observation.SequenceEqual(suite.Observe(f).Values()) || w.Raw.Length != 4 || !w.Raw.All(double.IsFinite))
                     throw new InvalidDataException($"Invalid level window at {k}");
+                verify?.Invoke(w);
                 var clipped = w.Raw.Select(x => (float)Math.Clamp(x, -1, 1));
                 input = w.Applied;
                 if (!clipped.SequenceEqual([input.Pitch, input.Roll, input.Yaw, input.Thrust]) ||
-                    (group == LevelGroup.Z && w.Raw.Any(x => x != 0)) || !score.Decide(k, input))
+                    (group == nameof(LevelGroup.Z) && w.Raw.Any(x => x != 0)) || !score.Decide(k, input))
                     throw new InvalidDataException($"Invalid level action at {k}");
             }
             var row = state.ReadLine() ?? throw new InvalidDataException($"Missing level frame {k + 1}");

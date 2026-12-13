@@ -35,6 +35,10 @@ jobs:
         run: .\run.cmd check
       - name: Exercise Godot input and replay
         run: .\run.cmd smoke
+      - name: Check external mock protocol and recorded exchanges
+        run: .\FlyBrain.cmd check --backend mock
+      - name: Exercise mock takeover and replay in Godot
+        run: .\FlyBrain.cmd smoke
       - name: Fly the native trial suite
         run: .\run.cmd trials
       - name: Install optional PyChrono environment
@@ -63,4 +67,6 @@ jobs:
             .\run.cmd trials $mode
             if ($LASTEXITCODE -ne 0) { throw "$mode trials failed" }
           }
+          .\FlyBrain.cmd check --backend mock --chrono
+          if ($LASTEXITCODE -ne 0) { throw "Mock solver checks failed" }
           .\ChronoFlight.cmd --check
