@@ -144,7 +144,13 @@ python setup.py
 
 [AF-01](docs/flybrain-exploration.md#first) 的 Native 命令行样例已[合入开发分支](https://github.com/lynxpurr/FlightLab/pull/7)。运行 `.\FlyBrain.cmd explore check` 可在无风空场检查 8 次镜像短测及复算。运行 `.\FlyBrain.cmd explore observe` 可在终端连续观察零输入航迹。两者均无需神经模型或 PyChrono。
 
-这里的转向来自预录操纵。根据局部感觉选择方向和[多机互动](docs/flybrain-interaction.md)仍待实现。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
+这里的转向来自预录操纵。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
+
+## 地标与转向（AF-02）
+
+在 `feature/flybrain-landmarks` 分支运行 `.\FlyBrain.cmd landmarks check`，可用四种无模型策略观察移除或交换地标的影响。用 `.\FlyBrain.cmd landmarks report "<本次目录>"` 复算并生成交互航迹图。另有[冻结神经网络的本机对照与复现说明](docs/flybrain-landmarks.md)。
+
+从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择和[多机互动](docs/flybrain-interaction.md)仍待验证。
 
 ## 参与开发
 

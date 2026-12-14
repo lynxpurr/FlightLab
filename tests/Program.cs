@@ -6,7 +6,13 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "explore", "check"])
+        if (args is ["flybrain", "landmarks", "check"])
+            ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), null);
+        else if (args is ["flybrain", "landmarks", "neural", var target])
+            ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), target);
+        else if (args is ["flybrain", "landmarks", "verify" or "recompute" or "report", var evidenceDir])
+            ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), evidenceDir, true, args[2] == "recompute", args[2] == "report");
+        else if (args is ["flybrain", "explore", "check"])
             ExplorationBatch.Record(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "explore", "observe"] or ["flybrain", "explore", "observe", "--fast"])
             ExplorationBatch.Observe(Directory.GetCurrentDirectory(), args.Length == 4);
@@ -111,6 +117,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
@@ -305,6 +312,7 @@ passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Nat
 passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
+passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
