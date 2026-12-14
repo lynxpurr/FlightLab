@@ -43,7 +43,7 @@ internal sealed record CoastObservation(double[] Obs, CoastScene Scene)
     }
 }
 
-// Z and R echo their flattened input for an independent check of the Python decoder.
+// All policies echo their flattened input for an independent check of the Python decoder.
 internal sealed class CoastProtocol
 {
     static readonly JsonSerializerOptions Json = new()
@@ -54,21 +54,26 @@ internal sealed class CoastProtocol
         RespectNullableAnnotations = true,
         AllowDuplicateProperties = false
     };
-    sealed record Handshake(int V, string Type, string Suite, string Backend, int Width, int WindowUs);
+    sealed record Handshake(int V, string Type, string Suite, string Backend, int Width, int WindowUs,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Model = null);
     sealed record ResetReply(int V, string Type, string Episode);
-    sealed record ActionReply(int V, string Type, string Episode, int Seq, int Tick, double[] Seen, double[] U);
+    sealed record ActionReply(int V, string Type, string Episode, int Seq, int Tick, double[] Seen, double[] U,
+        CoastSample? Neural = null);
     sealed record End(int V, string Type);
     readonly Handshake hello;
+    readonly CoastReadout? readout;
     readonly string episode;
     int sequence;
     enum Phase { Hello, Reset, Active, Closed }
     Phase phase;
 
-    public CoastProtocol(string backend, string episode)
+    public CoastProtocol(string backend, string episode, CoastReadout? readout = null)
     {
-        if (backend is not ("Z" or "R") || !Guid.TryParseExact(episode, "N", out var id) || id == Guid.Empty)
-            throw new ArgumentException("Expected Z or R and an opaque episode ID");
-        hello = new(2, "hello", "coast-v1", backend, 38, 50000);
+        if ((readout == null ? backend is not ("Z" or "R") : backend != "Coast-B0") ||
+            !Guid.TryParseExact(episode, "N", out var id) || id == Guid.Empty)
+            throw new ArgumentException("Expected an isolated coast policy and an opaque episode ID");
+        this.readout = readout;
+        hello = new(2, "hello", "coast-v1", backend, 38, 50000, readout?.Fingerprint);
         this.episode = episode;
     }
 
@@ -103,6 +108,8 @@ internal sealed class CoastProtocol
             a.U.Any(x => !double.IsFinite(x) || Math.Abs(x) > 1) ||
             (hello.Backend == "Z" && a.U.Any(x => x != 0)))
             throw new InvalidDataException($"Invalid coast action or observation at {tick}");
+        if ((readout != null) != (a.Neural != null)) throw new InvalidDataException("Unexpected coast neural record");
+        readout?.Verify(a.Neural!, a.U, sequence);
         sequence++;
         return new((float)a.U[0], (float)a.U[1], (float)a.U[2], (float)a.U[3], false);
     }

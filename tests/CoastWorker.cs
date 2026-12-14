@@ -13,18 +13,26 @@ sealed class CoastWorker : IDisposable
     readonly TextWriter log;
     int busy;
 
-    public CoastWorker(string root, TextWriter log)
+    public CoastWorker(string root, TextWriter log, string? model = null)
     {
         this.log = log;
-        var python = Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python";
+        var python = model == null ? Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python" :
+            Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON") ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON");
         var start = new ProcessStartInfo(python)
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", "coast.py") }
+            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", model == null ? "coast.py" : "coast_worker.py") }
         };
         foreach (string key in start.Environment.Keys.Where(k => k.StartsWith("FLIGHTLAB_", StringComparison.OrdinalIgnoreCase)).ToList())
             start.Environment.Remove(key);
+        if (model != null)
+        {
+            start.ArgumentList.Add(Path.GetFullPath(model));
+            start.Environment["OPENBLAS_NUM_THREADS"] = "1";
+            foreach (string key in new[] { "FLIGHTLAB_BRAIN_DATA", "FLIGHTLAB_BRAIN_HOME" })
+                start.Environment[key] = Environment.GetEnvironmentVariable(key) ?? throw new InvalidOperationException("Set " + key);
+        }
         worker = Process.Start(start) ?? throw new IOException("Cannot start coast worker");
         input = worker.StandardInput.BaseStream;
         output = new BufferedStream(worker.StandardOutput.BaseStream);

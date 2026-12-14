@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 // The manifest fixes the complete Z/R plan. Replay reads states and messages, never a policy.
-static class CoastProtocolBatch
+static partial class CoastProtocolBatch
 {
     const string Format = "FLY-002/coast-v1/protocol-2/ZR-1";
     const string SuiteHash = "78E19F153BC79CCA6413D82B45CBA8E1ADAD279577CA2AD4FFA06ABE60E01A36";
@@ -59,18 +59,19 @@ static class CoastProtocolBatch
         }
     }
 
-    static Episode Capture(string root, string dir, Id id, LevelSuite level, CoastConfig config, Dynamics physics)
+    static Episode Capture(string root, string dir, Id id, LevelSuite level, CoastConfig config, Dynamics physics,
+        CoastReadout? readout = null, string? model = null)
     {
         Directory.CreateDirectory(dir);
         string session = Guid.NewGuid().ToString("N");
-        var protocol = new CoastProtocol(id.Policy, session);
+        var protocol = new CoastProtocol(id.Policy, session, readout);
         var judge = new CoastJudge(config, id.Case, id.Seed);
         var trace = new Trace(id, level, judge);
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");
         using (var states = new StreamWriter(csv))
         using (var frames = new StreamWriter(world))
         using (var messages = new StreamWriter(wire))
-        using (var worker = new CoastWorker(root, messages))
+        using (var worker = new CoastWorker(root, messages, model))
         {
             protocol.Start(worker.Exchange);
             var flight = new CoastSession(level, judge, physics, (obs, tick) => protocol.Decide(obs, tick, worker.Exchange));
@@ -92,13 +93,13 @@ static class CoastProtocolBatch
         return new(id, session, trace.Finish(), Hash(csv), Hash(world), Hash(wire));
     }
 
-    static void Replay(string dir, Episode row, CoastConfig config, LevelSuite level)
+    static void Replay(string dir, Episode row, CoastConfig config, LevelSuite level, CoastReadout? readout = null)
     {
         var id = row.Id;
         var judge = new CoastJudge(config, id.Case, id.Seed);
         var trace = new Trace(id, level, judge);
         var flight = Flight.Level();
-        var protocol = new CoastProtocol(id.Policy, row.Session);
+        var protocol = new CoastProtocol(id.Policy, row.Session, readout);
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");
         if (Hash(csv) != row.StateHash || Hash(world) != row.WorldHash || Hash(wire) != row.WireHash)
             throw new InvalidDataException($"Changed evidence for {id.Folder}");
