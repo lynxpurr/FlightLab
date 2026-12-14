@@ -131,6 +131,8 @@ python setup.py
 
 **海岸规则驾驶**　`.\FlyBrain.cmd check --coast` 使用普通 Python 运行零输入和规则教师。加 `--chrono` 可在两套引擎独立试飞。见[38 维协议、结果与复算](docs/flybrain-coast.md)。B1 的[独立接入与回滚](docs/flybrain-m6.md)另有记录。
 
+**海岸神经驾驶**　[Coast-B0 训练与复算](docs/flybrain-coast-training.md)使用独立的研究环境。偏航读出在两套引擎的留出与公开回归中分别通过 20/20，零接触。相同输入下直接使用刺激次数也能复现全部操纵，尚未显示网络结构带来额外收益。此项为命令行实验。
+
 ## 参与开发
 
 我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，从 `develop` 创建功能分支，并向 `develop` 提交 Pull Request 和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。

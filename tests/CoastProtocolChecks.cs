@@ -41,6 +41,7 @@ static class CoastProtocolChecks
         check("coast v2 surface distance and ordinal tie", slots[0][1] == 110 && slots[1][1] == -100 &&
             CoastObservation.Nearby([b, a with { Radius = 21 }], default, default, 9)[0][1] == 110);
         Protocol(first, check);
+        CoastProtocolBatch.CheckPartitions(root, check);
         Clock(root, level, config, check);
     }
 
@@ -80,6 +81,39 @@ static class CoastProtocolChecks
             step.Select(k => k.Key).ToHashSet().SetEquals(["v", "type", "episode", "tick", "seq", "obs", "scene"]) &&
             step["scene"]!.AsObject().Select(k => k.Key).ToHashSet().SetEquals(["gates", "near"]) &&
             Reject(() => protocol.Decide(obs, 0, _ => reply)));
+
+        var model = new CoastReadout(new string('A', 64), [2, 0, 0, 0, 0, 0, 0, 0, 0]);
+        var neural = new CoastProtocol("Coast-B0", episode, model);
+        check("Coast-B0 requires a matching model handshake",
+            Reject(() => new CoastProtocol("Coast-B0", episode)) &&
+            Reject(() => new CoastProtocol("R", episode, model)) &&
+            Reject(() => new CoastProtocol("Coast-B0", episode, model).Start(
+                r => Acknowledge(r).Replace(model.Fingerprint, new string('B', 64)))));
+        neural.Start(Acknowledge);
+        var packet = JsonNode.Parse(reply)!;
+        packet["u"]![2] = 1;
+        var counts = new int[18];
+        var rates = new int[18];
+        counts[0] = 8;
+        rates[0] = 160;
+        packet["neural"] = JsonSerializer.SerializeToNode(new
+        {
+            counts, rates, raw = new[] { 0, 0, 2, 0 }, steps = 500, brain_tick = 500, active = 2, touched = 4,
+            spike_count = 16, spikes_sha256 = new string('b', 64)
+        });
+        bool Wrong(Action<JsonNode> change)
+        {
+            var copy = packet.DeepClone();
+            change(copy);
+            return Reject(() => neural.Decide(obs, 0, _ => copy.ToJsonString()));
+        }
+        check("Coast-B0 rejects missing counts, altered actions, opposing stimuli and stale clocks",
+            Wrong(m => m.AsObject().Remove("neural")) && Wrong(m => m["neural"]!["counts"]![0] = 7) &&
+            Wrong(m => m["neural"]!["raw"]![2] = 1) && Wrong(m => m["u"]![2] = .5) &&
+            Wrong(m => m["neural"]!["rates"]![1] = 20) && Wrong(m => m["neural"]!["brain_tick"] = 1000) &&
+            Wrong(m => m["neural"]!["steps"] = 499) && Wrong(m => m["neural"]!["spikes_sha256"] = "short"));
+        check("Coast-B0 recomputes raw yaw before clipping", neural.Decide(obs, 0, _ => packet.ToJsonString()) ==
+            new Controls(0, 0, 1, 0, false));
     }
 
     static void Clock(string root, LevelSuite level, CoastConfig config, Action<string, bool> check)
