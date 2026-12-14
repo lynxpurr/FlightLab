@@ -129,6 +129,16 @@ static partial class CoastProtocolBatch
                 select course).ToArray();
     }
 
+    public static void ControlDiagnostic(string root, string original, string work, bool recompute)
+    {
+        string digests = string.Join(":", Hash(Path.Combine(original, "evaluation", "summary.json")),
+            Hash(Path.Combine(work, "regression", "summary.json")), Hash(Path.Combine(work, "fresh", "summary.json")),
+            Hash(Path.Combine(work, "fit", "controls.json")));
+        ControlCommand(root, original, work, "verify", "regression", 1);
+        ControlCommand(root, original, work, "verify", "fresh", 1);
+        RunPython(root, recompute ? "coast_control_recompute.py" : "coast_control_report.py", original, work, digests);
+    }
+
     public static void ControlCommand(string root, string original, string work, string action, string suite, int jobs)
     {
         if (jobs is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(jobs));

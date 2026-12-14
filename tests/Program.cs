@@ -6,7 +6,9 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
+        if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
+            CoastProtocolBatch.ControlDiagnostic(Directory.GetCurrentDirectory(), parentDir, resultsDir, args[3] == "recompute");
+        else if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
             CoastProtocolBatch.ControlCommand(Directory.GetCurrentDirectory(), originalCoast, controlFit, "fit", "", 1);
         else if (args is ["flybrain", "coast", "controls", "run" or "verify", "regression" or "fresh", _, _]
             or ["flybrain", "coast", "controls", "run", "regression" or "fresh", _, _, "--jobs", _])
@@ -96,7 +98,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
-            Console.Error.WriteLine("FlyBrain.cmd coast controls fit <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
+            Console.Error.WriteLine("FlyBrain.cmd coast controls fit|report|recompute <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
             Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");
             Console.Error.WriteLine("FlyBrain.cmd attribution prepare|fly|verify|report <inputs.json> <proof.json> <fit> [--jobs N|run-directory]");
