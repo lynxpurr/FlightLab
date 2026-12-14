@@ -1,27 +1,20 @@
 using FlightLab;
-using System.Security.Cryptography;
 using System.Text.Json;
 
 // The manifest fixes the complete Z/R plan. Replay reads states and messages, never a policy.
 static partial class CoastProtocolBatch
 {
     const string Format = "FLY-002/coast-v1/protocol-2/ZR-1";
-    const string SuiteHash = "78E19F153BC79CCA6413D82B45CBA8E1ADAD279577CA2AD4FFA06ABE60E01A36";
+    const string SuiteHash = CoastModel.SuiteHash;
     static readonly JsonSerializerOptions Json = LevelLog.Json;
     sealed record Id(Solver Solver, string Policy, string Case, int Seed)
     {
         public string Folder => $"{Solver}-{Policy}-{Case}-{Seed}";
     }
-    sealed record Result(string Gates, CoastEvent? FirstViolation, string? FirstObject, CoastEvent Termination,
-        CoastGap? Closest, int? ClosestTick, int? ContactTick, int? RecoveryTicks, bool Passed);
-    sealed record Episode(Id Id, string Session, Result Score, string StateHash, string WorldHash, string WireHash);
+    sealed record Episode(Id Id, string Session, CoastScore Score, string StateHash, string WorldHash, string WireHash);
     sealed record Batch(string Format, bool Chrono, Guid Build, string WorkerHash, List<Episode> Episodes);
 
-    static string Hash(string file)
-    {
-        using var stream = File.OpenRead(file);
-        return Convert.ToHexString(SHA256.HashData(stream));
-    }
+    static string Hash(string file) => CoastModel.Hash(file);
 
     static IEnumerable<Id> Plan(CoastConfig config, bool chrono) =>
         from solver in (chrono ? new[] { Solver.Native, Solver.Chrono } : [Solver.Native])
@@ -29,35 +22,6 @@ static partial class CoastProtocolBatch
         from name in config.CaseIds
         from variant in config.Variants
         select new Id(solver, policy, name, variant.Seed);
-
-    sealed class Trace(Id id, LevelSuite level, CoastJudge judge)
-    {
-        int lastUnstable;
-        public string State(Flight f) =>
-            LevelLog.State(judge.Tick, f, id.Policy, level.Errors(level.Observe(f)));
-
-        public string World()
-        {
-            if (judge.StableTicks == 0) lastUnstable = judge.Tick;
-            var scene = judge.Geometry;
-            return JsonSerializer.Serialize(new
-            {
-                id.Case, id.Seed, judge.Tick, scene.Solids, scene.Crossings, judge.Nearest, scene.Closest,
-                scene.ClosestTick, scene.ContactTick, judge.StableTicks, judge.FirstViolation,
-                judge.FirstViolationObjectId, judge.FirstViolationPoint, judge.Termination
-            }, Json);
-        }
-
-        public Result Finish()
-        {
-            var scene = judge.Geometry;
-            int? recovery = judge.StableTicks == judge.Config.FinishWindowTicks && scene.Crossings.Count == scene.StageCount
-                ? Math.Max(0, lastUnstable + 1 - scene.Crossings[^1].Tick) : null;
-            return new(string.Join(" ", scene.Crossings.Select(c => c.GateId ?? "miss")),
-                judge.FirstViolation, judge.FirstViolationObjectId, judge.Termination ?? throw new InvalidDataException("Missing finish"),
-                scene.Closest, scene.ClosestTick, scene.ContactTick, recovery, judge.Passed);
-        }
-    }
 
     internal static CoastObservation Visible(string arm, CoastObservation input) => arm == "M"
         ? input with { Scene = input.Scene with { Near = [new double[8], new double[8]] } } : input;
@@ -69,7 +33,7 @@ static partial class CoastProtocolBatch
         string session = Guid.NewGuid().ToString("N");
         var protocol = local == null ? new CoastProtocol(readout == null ? id.Policy : "Coast-B0", session, readout) : null;
         var judge = new CoastJudge(config, id.Case, id.Seed);
-        var trace = new Trace(id, level, judge);
+        var trace = new CoastTrace(id.Policy, level, judge);
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");
         using (var states = new StreamWriter(csv))
         using (var frames = new StreamWriter(world))
@@ -103,7 +67,7 @@ static partial class CoastProtocolBatch
     {
         var id = row.Id;
         var judge = new CoastJudge(config, id.Case, id.Seed);
-        var trace = new Trace(id, level, judge);
+        var trace = new CoastTrace(id.Policy, level, judge);
         var flight = Flight.Level();
         var protocol = local == null ? new CoastProtocol(readout == null ? id.Policy : "Coast-B0", row.Session, readout) : null;
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");

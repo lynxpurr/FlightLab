@@ -4,7 +4,17 @@
 
 [v0.1.0](CHANGELOG.md) 已提供四个教学场景、规则自动驾驶、回放、五项试飞和两种物理求解器。F4 可以回答第一个问题。第二个问题需要让每个驾驶员独立获得反馈、完成试飞，再比较结果。
 
-**集成状态（2026-12-14）**　`main` 保持 v0.1.0。[PR #2](https://github.com/lynxpurr/FlightLab/pull/2) 将 AT-17～19 合入 `develop`，[PR #3](https://github.com/lynxpurr/FlightLab/pull/3) 合入 M6 回滚、海岸协议与 Z/R 复算。[PR #4](https://github.com/lynxpurr/FlightLab/pull/4) 合入 Coast-B0 训练与评测（`736bcdd`），[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49246680233)通过。以下 CT-05 结果来自后续功能分支，v0.2.0 尚未发布。
+<a id="integration"></a>
+
+## 代码与发布状态（2026-12-14）
+
+| 范围 | 已核对的版本 | 可用能力与证据 |
+|---|---|---|
+| 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
+| 开发基线 | `develop` · `247bb87` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4) 和 [CT-05](https://github.com/lynxpurr/FlightLab/pull/5)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49253179504)通过 |
+| 功能分支 | [feature/flybrain-coast-godot](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf) · `f78353c` | CT-06 已推送，[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49259270014)通过。盘点时尚未发起 PR |
+
+[Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例和常规 Godot 回归。功能分支在上述快照后加入了[海岸规则教师回归](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
 ## 从 v0.1.0 到 v0.2.0
 
@@ -21,7 +31,7 @@
 
 ## FlyBrain 研究进展（2026-12-14）
 
-保留现有天气、海岸和进近回归。连续避让、动态改航和自动返航着陆留待场景扩展。下表的游戏版本顺序不约束 [FLY-001 平飞恢复](docs/flybrain-spec.md) 的研究步骤。
+[平飞 B1](docs/flybrain-spec.md) 和 [海岸 Coast-B0](docs/flybrain-coast-training.md#results) 都能用神经计数完成各自的任务。两者共用 18 对刺激与读出节点，观测、训练尺度和输出不同。现有对照未显示网络中其余连接带来额外收益。海岸试飞已验证任务成绩与回放一致性，带界面运行速度仍待实测。
 
 | 阶段 | 进展和验收依据 |
 |---|---|
@@ -41,12 +51,39 @@
 | CT-03 与 CT-04 基线 | [海岸协议 v2](docs/flybrain-coast.md)双引擎共 80 回合，逐窗复核 38 维输入。零输入各 4/20，同观测规则教师各 20/20、零接触 |
 | CT-04 海岸神经闭环 | [Coast-B0](docs/flybrain-coast-training.md#results)只训练偏航读出。独立留出、公开回归在两引擎分别通过 20/20，零接触。54,927 个决策窗的下游计数都与输入刺激次数一致，未显示额外的拓扑收益 |
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
+| CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
+
+<a id="next"></a>
 
 ### 接下来做什么
 
-1. **CT-06 接入 Godot。** 从独立的海岸研究入口加载冻结候选与协议 v2。先核验暂停时物理与神经时钟都停止，恢复后无跳窗，普通教学和平飞 v1 保持原样。
-2. **CT-06 验证接管与退出。** 在等待回复和回放分支两种情况下接管，确保旧动作不再生效。覆盖迟到、超时、异常退出、重置与进程回收，逐步核对飞机、活动对象与航门。
-3. **双引擎复核。** 在 Native、Chrono 对照命令行与 Godot 的同场景记录，复跑平飞、海岸和 F6。若继续研究拓扑贡献，先设计保留选定直连的对照，并为新候选另封存测试布局。
+海岸任务按下表推进。[自主探索与多机互动](#autonomy)单列开发顺序。CT-07 先查带界面运行速度，CT-08 可独立开始。CT-09、CT-10 使用命令行闭环，无需等待界面优化。
+
+| 优先级与任务 | 交付和进入下一步的条件 |
+|---|---|
+| P0 · 集成 CT-06 | Native 规则教师交互和完整回合复算已在本机通过。待核对新提交的 Windows 检查，经 PR 对照 [CT-06 证据](docs/flybrain-coast-godot.md#results)审查变更，合入后核对 `develop` 检查并更新入口说明 |
+| P1 · CT-07 带界面计时 | 先量出[每窗额外回调](docs/flybrain-coast-godot.md#timing)和实际等待各占多少，再试改请求时机。两引擎各 20 个回合须逐例对齐，接管和故障回退检查也须通过，另报实测倍率与帧耗时 |
+| P1 · CT-08 保留直连的构图 | 复用平飞算法，先核对海岸映射、固定边与计划摘要。三图各复建两次，通过[图身份与结构检查](docs/flybrain-coast-topology.md#graphs)后才接入读出 |
+| P2 · CT-09 信号与拟合 | 用已归档的 80 个回合定位计数、指令和实际操纵的首次差异。拟合前预登记并封存新布局。按原训练预算复核原图与连续映射，冻结三图各自的匹配读出 |
+| P2 · CT-10 新布局评测 | 按预登记的[配对矩阵](docs/flybrain-coast-topology.md#holdout)冻结全部条件再开封。拟跑 11 组 × 20 回合 × 2 引擎，逐图报告通过、接触、净距及操纵差异 |
+
+[研究规格](docs/flybrain-spec.md#coast-next)列出各阶段的验收边界。游戏 v0.2.0 另需评审风况、交通预设和判定参数，补做同种子回放与复飞复核。连续避让、动态改航和自动返航着陆留待场景扩展。可选研究环境的空白系统安装与分发审查仍待完成。
+
+<a id="autonomy"></a>
+
+### 自主探索与多机互动
+
+**先集成 CT-06。自主探索的首个交付是 [AF-01 单机短测](docs/flybrain-exploration.md#first)。**AF-01 可与 CT-07 计时、CT-08 构图并行，不必等待海岸新布局评测。单机先验证方向选择，再让一个神经驾驶员与规则 NPC 同场。确认每架飞机的动作来源与资源消耗后，再尝试两个神经实例共飞。
+
+| 顺序 | 工作与依赖 | 如何验收 |
+|---|---|---|
+| P1 · FLY-003 起步 | AF-01 新建独立无航门场景、记录和复算。先做 Native 无窗口样例 | 两个镜像初态 × 两套输入 × 两次重复，共 8 次短测。核对步数、动作、事件、暂停、接管与缺项拒绝，无需私有模型 |
+| P2 · 单机方向与双机时钟 | AF-01 通过后，分别实现 [AF-02](docs/flybrain-exploration.md#control) 的辅助飞行和 [MA-01](docs/flybrain-interaction.md#clock) 的双规则控制 | 镜像与移除地标能复查感觉和方向的关系。控制器顺序变化不改变同场结果，故障不留下半帧 |
+| P2 · FLY-004 首次互动 | AF-02 与 MA-01 通过后开展 [MA-02](docs/flybrain-interaction.md#pairs)。同时用 AF-03～04 检查视觉和避让 | 同一单机候选分别与预录同伴、规则 NPC 互动。区分单向反应和双向影响，保留未响应结果 |
+| P3 · 双脑与四轴 | [MA-03～05](docs/flybrain-interaction.md#two-brains) 先做隔离与资源检查，再研究编队、信号、共同探索。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
+| 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
+
+以上均为提案。观察模式可持续运行，评测使用固定观察时长。A1 的 [30 秒自由试飞](docs/flybrain-free.md)、海岸航门成绩和脚本交通均不计入自主探索或群体行为的验收。
 
 ## 后续里程碑
 
@@ -59,7 +96,7 @@
 | v0.4.0 | 模仿学习驾驶员 | 在未用于训练的起始条件下，比较学习驾驶员与规则驾驶员的平飞恢复误差 |
 | v0.5.0 | 强化学习与自动评估 | 保存训练配置和种子，绘制独立评测曲线，能从报告找到失败案例 |
 | v0.6.0 | FlyBrain 可选实验交付 | 依[平飞实验规格](docs/flybrain-spec.md)复核安装、模型选择、复算、性能和回滚，标明数据与权重的获取边界 |
-| v0.7.0 | 多驾驶员比较 | 用相同的场景集分别运行闭环试飞，分求解器报告结果和局限 |
+| v0.7.0 | 多驾驶员比较 | 用相同的场景集分别运行闭环试飞，分求解器报告结果和局限。同一世界中互相影响的 [FLY-004](docs/flybrain-interaction.md) 另行验收 |
 | v1.0.0 | 稳定接口与可复现实验 | 新用户能依照版本文档安装、试飞、接入一个示例驾驶员并复核报告 |
 
 平飞实验已在开发分支运行。它能从神经计数产生有效操纵，仍需验证这些操纵有多少依赖所选直连以外的网络。连接数据由研究者另行准备，仓库未附带模型数据或训练权重。

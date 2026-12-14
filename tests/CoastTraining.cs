@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 static partial class CoastProtocolBatch
 {
-    const string PlanHash = "9C227BC1432F23489BC7A9B7F04D669B0F9431E735EDE272E1CB88B24958301C";
+    const string PlanHash = CoastModel.PlanHash;
     sealed record Layout(int A, int B, int C, int Offset, int Shift, int Seed);
     sealed record Reserve(int[] A, int[] B, int[] C, int[] Offset, int[][] Shift, int Seed);
     sealed record TrainingPlan(string Format, string SuiteSha256, string TeacherSha256, string MappingSourceSha256,

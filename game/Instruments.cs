@@ -291,7 +291,7 @@ public partial class Instruments : Control
         for (int i = 0; i < 3; i++)
         {
             bool selected = i == (int)f.Engine;
-            bool locked = suite != null || replay >= 0 || BrainStage != null;
+            bool locked = suite != null || replay >= 0 || BrainStage != null || CoastEngaged;
             if (selected) Tile(29 + i * 108, 107, 98, 43, Mint, 7);
             Txt(78 + i * 108, 135, names[i], 16, selected ? Ink : locked ? Sub : Snow, false, true);
         }
@@ -349,7 +349,7 @@ public partial class Instruments : Control
         Tile(W - 255, 24, 231, 56, Navy);
         string status = replay >= 0 ? "回放" : course?.Termination != null || f.WindFinished ? "结束" :
             (course?.Tick == 0 || f.Weather?.Tick == 0) && paused ? "预览" :
-            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : BrainStage != null ? "同步" : "1.0×";
+            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : BrainStage != null || CoastEngaged ? "同步" : "1.0×";
         void DrawLessonTabs(int selected)
         {
             for (int i = 0; i < Labels.Length; i++)
@@ -486,6 +486,20 @@ public partial class Instruments : Control
                     "接管后可切换场景、求解器或开始 F6 试飞。",
                     "C   切换视角       M   静音       Tab   返回"];
                 for (int i = 0; i < keys.Length; i++) Txt(x - 318, H / 2 - 126 + i * 51, keys[i], 20, Snow);
+                return;
+            }
+            if (course != null && CoastDriver != "")
+            {
+                Txt(x - 318, H / 2 - 193, $"海岸驾驶    /    {CoastDriver}", 29, Mint);
+                string[] shortcuts = [
+                    "Enter   开始或暂停      Esc   暂停或继续      C   切换视角",
+                    "5 – 9   选择航路      N   换种子      R   同一布局重新开始",
+                    "F   转为手动驾驶，试飞中按操纵键也会接管。",
+                    "P   回放或返回      ← / →   逐帧      Shift + 方向键   跳秒",
+                    "Enter   从回放帧接管，舍弃后续轨迹。手动分支不计分。",
+                    "外部驾驶期间锁定求解器和 F6，接管后可切换。",
+                    "1 – 4   返回教学      Tab   关闭帮助"];
+                for (int i = 0; i < shortcuts.Length; i++) Txt(x - 318, H / 2 - 126 + i * 51, shortcuts[i], 20, Snow);
                 return;
             }
             Txt(x - 318, H / 2 - 193, "飞行操作", 29, Mint);

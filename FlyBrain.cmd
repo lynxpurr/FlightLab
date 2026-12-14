@@ -31,8 +31,23 @@ if /i "%~1"=="free" goto game
 if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
 if /i "%~1"=="smoke" goto game
+if /i "%~1"=="coast" if /i "%~2"=="demo" goto coastgame
+if /i "%~1"=="coast" if /i "%~2"=="smoke" goto coastgame
+if /i "%~1"=="coast" if /i "%~2"=="game-check" goto coastgame
+if /i "%~1"=="coast" if /i "%~2"=="capture" goto coastgame
 dotnet run --project tests/Checks.csproj -- flybrain %*
 exit /b %errorlevel%
+:coastgame
+if "%~3"=="" exit /b 2
+if not "%~5"=="" exit /b 2
+set "FLIGHTLAB_COAST_ENGINE=native"
+if /i "%~4"=="chrono" set "FLIGHTLAB_COAST_ENGINE=chrono"
+if not "%~4"=="" if /i not "%~4"=="%FLIGHTLAB_COAST_ENGINE%" exit /b 2
+set "FLIGHTLAB_COAST_MODEL=%~f3"
+if /i "%~3"=="--teacher" set "FLIGHTLAB_COAST_MODEL=--teacher"
+if /i "%~2"=="game-check" if "%FLIGHTLAB_COAST_MODEL%"=="--teacher" exit /b 2
+if not "%FLIGHTLAB_COAST_MODEL%"=="--teacher" if not exist "%FLIGHTLAB_COAST_MODEL%\model.json" exit /b 2
+goto buildgame
 :probe
 if not defined FLIGHTLAB_BRAIN_PYTHON (
     echo Set FLIGHTLAB_BRAIN_PYTHON to the separate research Python. See docs\flybrain-probe.md.
@@ -73,9 +88,20 @@ if /i "%~1"=="endurance" (
     if /i "%~3"=="full" set "BACKEND=full"
 ) else if not "%~2"=="" exit /b 2
 if /i "%~1"=="capture" if "%BACKEND%"=="mock" exit /b 2
+:buildgame
 set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 dotnet build FlightLab.csproj --verbosity quiet || exit /b 3
+if /i "%~1"=="coast" (
+    if /i "%~2"=="demo" (
+        "%ENGINE%\%MONO%.exe" --path . -- --coast-game
+    ) else if /i "%~2"=="capture" (
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-capture
+    ) else (
+        "%ENGINE%\%MONO%_console.exe" --headless --path . -- --coast-%~2
+    )
+    goto done
+)
 if /i "%~1"=="endurance" (
     "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --endurance "%~2" "%~3"
 ) else if /i "%~1"=="capture" (

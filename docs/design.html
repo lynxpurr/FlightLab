@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlightLab · 飞行实验室 | 游戏设计稿 0.5</title><style>*{box-sizing:border-box}html{scroll-padding-top:1em}body{margin:0;font:16px/1.88 "Microsoft YaHei", "PingFang SC",sans-serif;color:#213b50;background:#f2f6f7}
+<title>FlightLab · 飞行实验室 | 游戏设计稿 0.6</title><style>*{box-sizing:border-box}html{scroll-padding-top:1em}body{margin:0;font:16px/1.88 "Microsoft YaHei", "PingFang SC",sans-serif;color:#213b50;background:#f2f6f7}
 .layout{width:min(1260px,100%);margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);align-items:start}
 nav{padding:46px 10px 30px;position:sticky;top:0;max-height:100vh;overflow:auto}
 nav a{display:block;padding:6px 10px;color:#36566b;font-size:14px;text-decoration:none;border-left:2px solid #cddce1}
@@ -19,20 +19,21 @@ th{background:#14394e;color:white;font-weight:600}td:first-child{font-weight:bol
 img{width:100%;display:block;margin:1.6em 0}footer{margin-top:3em;border-top:1px solid #bbd2d9;padding-top:15px;font-size:14px}
 @media(max-width:900px){.layout{display:block}nav{position:static;padding:15px;display:grid;grid-template-columns:1fr 1fr}nav a{font-size:13px;line-height:1.5}nav a:first-child{grid-column:1/-1;margin:0}main{padding:24px 18px}table{display:block;overflow-x:auto}th,td{padding:8px;min-width:8em}h2{font-size:1.35em}}
 @media print{body{background:white;font-size:10pt;line-height:1.55}.layout,table{display:block}.layout{width:100%}nav,footer{display:none}main{padding:0}h2,h3,h1{break-after:avoid}h2{margin-top:1.4em}img,tr{break-inside:avoid}img{max-height:65mm}table{display:table;font-size:9pt}th,td{padding:5px 7px}th{color:#113447;background:#e5eef2}a{color:#153b57}thead{display:table-header-group}}code{font: .92em Consolas,monospace;color:#005854;overflow-wrap:anywhere}td{overflow-wrap:anywhere}img{height:auto}</style></head>
-<body><div class="layout"><nav aria-label="章节"><a href="#flightlab">FLIGHTLAB / 0.2</a>
+<body><div class="layout"><nav aria-label="章节"><a href="#flightlab">FLIGHTLAB / 0.6</a>
 <a href="#section">01　首局体验与设计取舍</a>
 <a href="#section-3">02　让操纵结果看得见</a>
 <a href="#section-4">03　从滑跑到自由飞行</a>
 <a href="#section-7">04　眼镜蛇机动教室</a>
 <a href="#section-9">05　陆地降落与舰载着陆</a>
 <a href="#section-12">06　空战竞技与海岸训练场</a>
+<a href="#autonomy">　　自主探索与同伴飞行</a>
 <a href="#section-14">07　界面、输入与复盘</a>
 <a href="#section-16">08　仿真架构与技术选择</a>
 <a href="#section-20">09　验收与失败用例</a>
 <a href="#section-21">10　开发顺序与评审节点</a>
 <a href="#section-22">11　原理参考与适用范围</a>
 </nav><main><h1 id="flightlab">FlightLab · 飞行实验室</h1>
-<p><strong>游戏设计稿 0.5　/　2026-12-14　/　基线 v0.1.0，扩展待评审</strong></p>
+<p><strong>游戏设计稿 0.6　/　2026-12-14　/　基线 v0.1.0，扩展待评审</strong></p>
 <p>玩家拉杆，机头抬起，飞机却还在下沉。这一刻，画面应该能回答三个问题：刚才的输入改变了什么？飞机实际往哪里飞？再试一次时，可以只改变哪一个动作？</p>
 <p>已发布的 v0.1.0 提供跑道起飞、陆地进近、移动甲板着舰和眼镜蛇演示四个独立入口。玩家可以接管规则驾驶员，回看飞行过程，或运行五项自动试飞。将机场、航母、航门和其他飞机串成一次自由飞行，仍是设计目标。</p>
 <p><strong>阅读指南。</strong> <a href="guide.md">飞行手册</a>说明当前玩法。<a href="scenarios-v0.2.md">v0.2.0 场景规格</a>细化第 10 节的 P4a 和 P4b。第 6 节的竞技模式与 <a href="flybrain-spec.md">FlyBrain 实验</a>另行验收。文档修订号、游戏版本和实验协议分别编号。</p>
@@ -382,6 +383,10 @@ img{width:100%;display:block;margin:1.6em 0}footer{margin-top:3em;border-top:1px
 <p>在自由飞行里勾选“地面站”“横穿交通”“静态障碍”“漂移气球”，输入种子后预览俯视图。支持同种子重试或镜像场地。先用一条直航线练习，再只打开一种干扰，最后组合多种干扰。训练场默认关闭竞技道具、护盾和重生。练习者可以看见本次与上次的最小净距、漏门位置和恢复平飞时间。</p>
 <p><img alt="海岸训练场 S5 俯视示意。起点经 A，绕开中央浮标，在左右门中任选一门，再经 C 改平。通勤机从侧面横穿" src="coast.svg"/></p>
 <p>图中为 <a href="flybrain-coast-v1.json">海岸训练场配置</a> 的 S5 基准布局。各门的选择由当时的交通与航迹决定。配套实验只评价按序通行、保持间距和改平。接力赛中的队伍、站牌积分与道具事件不进入训练数据。</p>
+<h3 id="autonomy">自主探索与同伴飞行（研究提案）</h3>
+<p><strong>单机观察。</strong> 选择<a href="flybrain-exploration.md">无指定航线的探索场</a>，从空中配平开始。没有下一道航门、目标箭头或倒计时催促。玩家可在跟随视角、驾驶员的局部感觉和全场俯视图之间切换。全场轨迹与已访问区域只对观察者可见。界面标明各轴由谁控制、实际倍率和剩余记录空间。若只有合成几何输入，显示感觉分区，不把旁观镜头称为模型视野。</p>
+<p><strong>加入同伴。</strong> 在<a href="flybrain-interaction.md">多机互动实验</a>的同一布局中依次选择预录同伴、规则 NPC 或独立神经驾驶员。每架旁边标明驾驶来源。可查看双方同一时刻的视野、信号、动作与间距。允许发出同行邀请，也允许不回应。是否进入编队由后续实际航迹判定。切换观察对象不改变飞机的控制权。</p>
+<p><strong>回看与接管。</strong> 暂停和逐帧回看作用于整个场景。可跳到首次看见同伴、首次回应或最近交会，叠加两架飞机的轨迹和各自的神经活动。接管前标明所选飞机。确认接管后结束自主评测，手动续飞另存。原记录保留至最后共同提交帧。</p>
 <h2 id="section-14">07　界面、输入与复盘</h2>
 <p><strong>正常飞行。</strong> 左侧为空速，右侧为高度与升降趋势，中央保留地平线、机头标记和航迹标记。底部只显示当前课程、构型和一条提示。着舰时增加相对甲板的信息，经典赛显示比分和护盾，接力赛显示当前站、圈数、双槽余量和倒计时。海岸练习显示下一航门和间距。座舱与外视角共享同一仪表数据。</p>
 <table>
@@ -650,9 +655,14 @@ img{width:100%;display:block;margin:1.6em 0}footer{margin-top:3em;border-top:1px
 <td>独立场景协议、规则基准、FlyBrain 分组试飞</td>
 <td>依赖 P4b 和真实模型接入，按 FLY-002 验收。P4c 无需等待模型训练</td>
 </tr>
+<tr>
+<td>自主飞行研究（拟议）</td>
+<td><a href="flybrain-exploration.md">单机探索</a>与<a href="flybrain-interaction.md">多机互动</a></td>
+<td>在独立场景先验收单机和双规则控制，再加入神经驾驶员。按<a href="../ROADMAP.md#autonomy">研究计划</a>验收</td>
+</tr>
 </tbody>
 </table>
-<p><strong>开发进度。</strong> 开发分支已实现 S1～S5 的静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见<a href="scenarios-v0.2.md">场景规格</a>。<a href="flybrain-spec.md">FLY-001 平飞恢复</a>已接入全脑闭环。B1 在两套求解器上通过平飞恢复和本机专用耐久测试，连接结构优势尚未得到证实。耐久场景不覆盖 P01 的游戏性能测试。P4d 仍需海岸观测协议、独立规则教师和神经策略试飞。</p>
+<p><strong>开发进度。</strong> <code>develop</code> 已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见<a href="scenarios-v0.2.md">场景规格</a>。<a href="flybrain-spec.md">FLY-001 平飞恢复</a>的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 的协议、规则教师和<a href="flybrain-coast-controls.md#results">命令行驾驶对照</a>已合入开发分支。<a href="flybrain-coast-godot.md#results">Godot 海岸接管与回放</a>在<a href="../ROADMAP.md#integration">功能分支</a>通过回归。连接结构优势尚未得到证实，平飞耐久测试不覆盖海岸实时性或 P01 整体性能。</p>
 <h2 id="section-22">11　原理参考与适用范围</h2>
 <ul>
 <li>NASA Glenn 的 <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-rotations/">Aircraft Rotations</a> 说明三轴旋转和操纵面之间的关系，用于基础操纵课。</li>
