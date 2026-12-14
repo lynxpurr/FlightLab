@@ -44,7 +44,7 @@ static partial class PairBatch
     }
 
     // The rule sees one local slot. Run, seat, track type and perturbations stay outside.
-    static (Controls Raw, Controls Applied) Rule(PairSense sense)
+    internal static (Controls Raw, Controls Applied) Rule(PairSense sense)
     {
         var n = sense.Other;
         float bias = n.Visible ? Math.Clamp((n.Range - 100) * .003f, -.09f, .09f) * MathF.Sin(n.Azimuth) : 0;

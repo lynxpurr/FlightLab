@@ -154,9 +154,15 @@ python setup.py
 
 ## 双机共享时钟（MA-01）
 
-在 `feature/flybrain-pair-clock` 分支运行 `.\FlyBrain.cmd pair check`，可让两架规则飞机同帧决策，复算 15 场 Native 短测。把输出的 `MA-01 records` 目录传给 `.\FlyBrain.cmd pair report "<本次目录>"`，即可在离线报告里切换发起机，查看同伴响应和反馈传回的时刻。
+[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 已合入开发分支。运行 `.\FlyBrain.cmd pair check`，可让两架规则飞机同帧决策，复算 15 场 Native 短测。把输出的 `MA-01 records` 目录传给 `.\FlyBrain.cmd pair report "<本次目录>"`，即可在离线报告里切换发起机，查看同伴响应和反馈传回的时刻。
 
-[首轮双机实验](docs/flybrain-interaction.md#results)使用规则控制器和预录航迹，不需要神经模型或 PyChrono。首次神经驾驶员与 NPC 同场试验留给 MA-02。
+[首轮双机实验](docs/flybrain-interaction.md#results)使用规则控制器和预录航迹，不需要神经模型或 PyChrono。
+
+## 神经驾驶员与规则同伴（MA-02）
+
+在 `feature/flybrain-neural-pair` 分支运行 `.\FlyBrain.cmd encounter check`，可先用两种规则策略检查 14 场无模型对照。运行 `.\FlyBrain.cmd encounter report "<本次目录>"` 查看方位角何时跨过脉冲编码边界。[神经试飞与复核方法](docs/flybrain-encounter.md)另需原 AF-02 候选和研究环境。
+
+NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也出现微小变化。交换发起方后，神经驾驶员收到的反馈未改变输入脉冲。直传对照复现了全部 14 组双机航迹。
 
 ## 参与开发
 

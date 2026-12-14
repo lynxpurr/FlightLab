@@ -50,6 +50,7 @@ internal sealed class PairClock : IDisposable
     readonly int horizon;
     readonly bool reverse, signals;
     readonly PairTrack? track;
+    readonly EncounterScene? scene;
     readonly Action<Seat, Dynamics, Flight, Controls> integrate;
     public Guid Run { get; } = Guid.NewGuid();
     public PairFrame Frame { get; private set; }
@@ -79,7 +80,7 @@ internal sealed class PairClock : IDisposable
     }
 
     public PairClock(string root, int horizon, bool reverse = false, bool swap = false, bool signals = false,
-        PairTrack? track = null, Action<Seat, Dynamics, Flight, Controls>? integrate = null)
+        PairTrack? track = null, Action<Seat, Dynamics, Flight, Controls>? integrate = null, EncounterScene? scene = null)
     {
         if (horizon <= 0) throw new ArgumentOutOfRangeException(nameof(horizon));
         if (track != null && (signals || !Enum.IsDefined(track.Seat)))
@@ -88,9 +89,11 @@ internal sealed class PairClock : IDisposable
         this.reverse = reverse;
         this.signals = signals;
         this.track = track;
+        if (scene != null && (swap || signals)) throw new ArgumentException("MA-02 uses silent mirrored starts");
+        this.scene = scene;
         this.integrate = integrate ?? ((_, solver, plane, axes) => solver.Step(plane, axes));
-        a = new(root, StartPlane(Seat.A, swap));
-        b = new(root, StartPlane(Seat.B, swap));
+        a = new(root, scene?.Start(Seat.A) ?? StartPlane(Seat.A, swap));
+        b = new(root, scene?.Start(Seat.B) ?? StartPlane(Seat.B, swap));
         var first = PairPose.Capture(a.Plane);
         var second = PairPose.Capture(b.Plane);
         if (track != null && track.Sample(0) != (track.Seat == Seat.A ? first : second))
@@ -122,7 +125,8 @@ internal sealed class PairClock : IDisposable
         if (Frozen || Tick % WindowSteps != 0 || slot.Pending != null || track?.Seat == seat) return null;
         var peer = Peer(seat);
         // Held changes only on a joint commit, never when a reply arrives.
-        var sense = Observe(Frame.At(seat), Frame.At(peer), Get(peer).Held.Sent);
+        var sense = scene?.Observe(seat, Frame.At(seat), Frame.At(peer))
+            ?? Observe(Frame.At(seat), Frame.At(peer), Get(peer).Held.Sent);
         return slot.Pending = new(Run, seat, slot.Session, Tick / WindowSteps, Tick, sense);
     }
 

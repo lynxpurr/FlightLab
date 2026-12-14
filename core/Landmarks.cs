@@ -27,22 +27,20 @@ internal readonly record struct LandmarkScene(Vector3? Spire, Vector3? Arch)
         };
     }
 
-    public Panorama See(Flight f)
+    public static Bearing Project(Vector3 origin, Quaternion attitude, Vector3? site)
     {
-        Bearing Project(Vector3? site)
-        {
-            if (site == null) return default;
-            var delta = site.Value - f.Pos;
-            if (delta.LengthSquared() > 850 * 850) return default;
-            var v = Vector3.Transform(delta, Quaternion.Conjugate(f.Att));
-            if (v.Z >= 0) return default;
-            float az = MathF.Atan2(v.X, -v.Z);
-            float el = MathF.Atan2(v.Y, MathF.Sqrt(v.X * v.X + v.Z * v.Z));
-            return MathF.Abs(az) <= 60 * Flight.Rad && MathF.Abs(el) <= 30 * Flight.Rad
-                ? new(true, az, el) : default;
-        }
-        return new(Project(Spire), Project(Arch));
+        if (site == null) return default;
+        var delta = site.Value - origin;
+        if (delta.LengthSquared() > 850 * 850) return default;
+        var v = Vector3.Transform(delta, Quaternion.Conjugate(attitude));
+        if (v.Z >= 0) return default;
+        float az = MathF.Atan2(v.X, -v.Z);
+        float el = MathF.Atan2(v.Y, MathF.Sqrt(v.X * v.X + v.Z * v.Z));
+        return MathF.Abs(az) <= 60 * Flight.Rad && MathF.Abs(el) <= 30 * Flight.Rad
+            ? new(true, az, el) : default;
     }
+
+    public Panorama See(Flight f) => new(Project(f.Pos, f.Att, Spire), Project(f.Pos, f.Att, Arch));
 }
 
 internal readonly record struct Steering(double Roll, double Yaw);
