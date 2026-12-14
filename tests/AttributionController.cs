@@ -122,6 +122,7 @@ static partial class FlightStudy
         LevelBaseline.CheckState(plane, 0, held);
         worker?.Reset();
         string Frame(int tick) => LevelLog.State(tick, plane, arm.Key, suite.Errors(suite.Observe(plane)));
+        state.WriteLine(LevelLog.Header);
         state.WriteLine(Frame(0));
         for (int k = 0; k < suite.Duration; k++)
         {
