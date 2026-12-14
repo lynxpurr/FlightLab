@@ -59,22 +59,27 @@ static partial class CoastProtocolBatch
         }
     }
 
+    internal static CoastObservation Visible(string arm, CoastObservation input) => arm == "M"
+        ? input with { Scene = input.Scene with { Near = [new double[8], new double[8]] } } : input;
+
     static Episode Capture(string root, string dir, Id id, LevelSuite level, CoastConfig config, Dynamics physics,
-        CoastReadout? readout = null, string? model = null)
+        CoastReadout? readout = null, string? model = null, CoastCounterfactual? local = null, string? rewire = null)
     {
         Directory.CreateDirectory(dir);
         string session = Guid.NewGuid().ToString("N");
-        var protocol = new CoastProtocol(id.Policy, session, readout);
+        var protocol = local == null ? new CoastProtocol(readout == null ? id.Policy : "Coast-B0", session, readout) : null;
         var judge = new CoastJudge(config, id.Case, id.Seed);
         var trace = new Trace(id, level, judge);
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");
         using (var states = new StreamWriter(csv))
         using (var frames = new StreamWriter(world))
         using (var messages = new StreamWriter(wire))
-        using (var worker = new CoastWorker(root, messages, model))
+        using (var worker = local == null ? new CoastWorker(root, messages, model, rewire) : null)
         {
-            protocol.Start(worker.Exchange);
-            var flight = new CoastSession(level, judge, physics, (obs, tick) => protocol.Decide(obs, tick, worker.Exchange));
+            protocol?.Start(worker!.Exchange);
+            var flight = new CoastSession(level, judge, physics, (obs, tick) => local != null
+                ? local.Decide(obs, tick, session, messages.WriteLine)
+                : protocol!.Decide(Visible(id.Policy, obs), tick, worker!.Exchange));
             states.WriteLine(LevelLog.Header);
             void Record()
             {
@@ -88,18 +93,19 @@ static partial class CoastProtocolBatch
                 else flight.Pending!.GetAwaiter().GetResult();
             }
             flight.Retire();
-            protocol.Close(worker.Close);
+            protocol?.Close(worker!.Close);
         }
         return new(id, session, trace.Finish(), Hash(csv), Hash(world), Hash(wire));
     }
 
-    static void Replay(string dir, Episode row, CoastConfig config, LevelSuite level, CoastReadout? readout = null)
+    static void Replay(string dir, Episode row, CoastConfig config, LevelSuite level, CoastReadout? readout = null,
+        CoastCounterfactual? local = null)
     {
         var id = row.Id;
         var judge = new CoastJudge(config, id.Case, id.Seed);
         var trace = new Trace(id, level, judge);
         var flight = Flight.Level();
-        var protocol = new CoastProtocol(id.Policy, row.Session, readout);
+        var protocol = local == null ? new CoastProtocol(readout == null ? id.Policy : "Coast-B0", row.Session, readout) : null;
         string csv = Path.Combine(dir, "state.csv"), world = Path.Combine(dir, "world.jsonl"), wire = Path.Combine(dir, "wire.jsonl");
         if (Hash(csv) != row.StateHash || Hash(world) != row.WorldHash || Hash(wire) != row.WireHash)
             throw new InvalidDataException($"Changed evidence for {id.Folder}");
@@ -114,21 +120,28 @@ static partial class CoastProtocolBatch
                 throw Error("request");
             return exchange.Reply;
         }
-        protocol.Start(Exchange);
+        protocol?.Start(Exchange);
         if (states.ReadLine() != LevelLog.Header || states.ReadLine() != trace.State(flight) || frames.ReadLine() != trace.World())
             throw Error("reset state");
         Controls held = default;
         while (judge.Termination == null)
         {
             if (judge.Tick % config.ControlTicks == 0)
-                held = protocol.Decide(CoastObservation.Capture(level, flight, judge), judge.Tick, Exchange);
+            {
+                var obs = CoastObservation.Capture(level, flight, judge);
+                held = local == null ? protocol!.Decide(Visible(id.Policy, obs), judge.Tick, Exchange)
+                    : local.Decide(obs, judge.Tick, row.Session, expected =>
+                    {
+                        if (messages.ReadLine() != expected) throw Error("counterfactual decision");
+                    });
+            }
             string state = states.ReadLine() ?? throw Error("missing state");
             LevelLog.Restore(state, flight);
             LevelBaseline.CheckState(flight, 0, held);
             judge.Observe(flight);
             if (state != trace.State(flight) || frames.ReadLine() != trace.World()) throw Error("state or world");
         }
-        protocol.Close(Exchange);
+        protocol?.Close(Exchange);
         if (!states.EndOfStream || !frames.EndOfStream || !messages.EndOfStream || trace.Finish() != row.Score)
             throw Error("terminal frame or score");
     }

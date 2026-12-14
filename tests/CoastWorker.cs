@@ -13,7 +13,7 @@ sealed class CoastWorker : IDisposable
     readonly TextWriter log;
     int busy;
 
-    public CoastWorker(string root, TextWriter log, string? model = null)
+    public CoastWorker(string root, TextWriter log, string? model = null, string? rewire = null)
     {
         this.log = log;
         var python = model == null ? Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python" :
@@ -22,13 +22,15 @@ sealed class CoastWorker : IDisposable
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", model == null ? "coast.py" : "coast_worker.py") }
+            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain",
+                model == null ? "coast.py" : rewire == null ? "coast_worker.py" : "coast_rewired.py") }
         };
         foreach (string key in start.Environment.Keys.Where(k => k.StartsWith("FLIGHTLAB_", StringComparison.OrdinalIgnoreCase)).ToList())
             start.Environment.Remove(key);
         if (model != null)
         {
             start.ArgumentList.Add(Path.GetFullPath(model));
+            if (rewire != null) start.ArgumentList.Add(Path.GetFullPath(rewire));
             start.Environment["OPENBLAS_NUM_THREADS"] = "1";
             foreach (string key in new[] { "FLIGHTLAB_BRAIN_DATA", "FLIGHTLAB_BRAIN_HOME" })
                 start.Environment[key] = Environment.GetEnvironmentVariable(key) ?? throw new InvalidOperationException("Set " + key);

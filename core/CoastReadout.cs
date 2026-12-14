@@ -9,10 +9,10 @@ internal sealed class CoastReadout
     public string Fingerprint { get; }
     readonly double[] weights;
 
-    public CoastReadout(string fingerprint, double[] coefficients)
+    public CoastReadout(string fingerprint, double[] coefficients, bool rewired = false)
     {
         if (fingerprint.Length != 64 || !fingerprint.All(char.IsAsciiHexDigit) || coefficients.Length != 9 ||
-            !coefficients.All(double.IsFinite) || coefficients.All(x => x == 0))
+            !coefficients.All(double.IsFinite) || !rewired && coefficients.All(x => x == 0))
             throw new InvalidDataException("Invalid Coast-B0 readout");
         Fingerprint = fingerprint;
         weights = coefficients.ToArray();
