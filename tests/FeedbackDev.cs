@@ -8,6 +8,8 @@ static partial class FeedbackDev
 {
     const string FileName = "flybrain-feedback-dev-v1.json";
     const string PlanHash = "F66B6645235CB39653C256C770DFE314E7C813EA6ADAC87C7E94117ABAAEC77D";
+    const string WindFile = "flybrain-feedback-dev-wind-v2.json";
+    const string WindHash = "38D1E615719D3DFE39F91AB5FCEDA253F071CEAA7F5FDB1A587E8DC0CD36BB97";
     const string Header = LevelLog.Header + ",target_heading_deg";
     static string Json<T>(T value) => JsonSerializer.Serialize(value, LevelLog.Json);
     static T Parse<T>(string text) => JsonSerializer.Deserialize<T>(text, LevelLog.Json)
@@ -21,7 +23,13 @@ static partial class FeedbackDev
     static Plan Load(string file)
     {
         byte[] data = File.ReadAllBytes(file);
-        Require(Convert.ToHexString(SHA256.HashData(data)) == PlanHash, "Unexpected development plan");
+        string expected = Path.GetFileName(file) switch
+        {
+            FileName => PlanHash,
+            WindFile => WindHash,
+            _ => throw new InvalidDataException("Unknown development plan")
+        };
+        Require(Convert.ToHexString(SHA256.HashData(data)) == expected, "Unexpected development plan");
         return JsonSerializer.Deserialize<Plan>(data, LevelLog.Json)!;
     }
 

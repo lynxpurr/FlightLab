@@ -19,6 +19,10 @@ static partial class FeedbackDev
             Test("reject " + name, false);
         }
         Test("trim", Read(Find("trim"), trim).MeetsDiagnostic && trim.Events.Length == 0);
+        var slow = Load(Path.Combine(root, "docs", WindFile));
+        Test("wind revision only changes the period", slow.RecoveryTicks == plan.RecoveryTicks &&
+            slow.Cases.Length == 3 && slow.Cases[0] == Find("trim") &&
+            slow.Cases.Skip(1).All(c => c == (Find(c.Id) with { PeriodTicks = 2880 })));
         foreach (var (name, step, visible) in new[] { ("up-left", 1080, 1080), ("fast-right", 1201, 1206) })
         {
             var c = Find(name);
@@ -60,6 +64,14 @@ static partial class FeedbackDev
             var w = Parse<Command>(trace.Windows[first]);
             Test(name + " visible in correct window", w.Tick == first * suite.ControlTicks &&
                 w.Observation[c.WindMps == 0 ? 2 : 1] < 0 && trace.Windows[first - 1] == trim.Windows[first - 1]);
+            if (c.Kind == "wind")
+            {
+                var revised = slow.Cases.Single(x => x.Id == name);
+                var run = Fly(revised);
+                var next = Replay(suite, slow, revised, physics.Mode, pilot, run, trim);
+                Test("both wind versions keep their outcomes", !r.MeetsDiagnostic && next.MeetsDiagnostic);
+                Reject("wrong period", c, run);
+            }
         }
     }
 }

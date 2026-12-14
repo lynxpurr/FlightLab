@@ -6,7 +6,13 @@ static partial class FeedbackDev
 {
     sealed record Manifest(string Format, string Task, string Engines, Dictionary<string,string> Files);
     const string Format = "feedback-dev-1";
-    const string Usage = "FlyBrain.cmd feedback-dev jump|track native|chrono|both  OR  feedback-dev verify <batch>";
+    public const string Usage = "FlyBrain.cmd feedback-dev jump|track|wind-v2 native|chrono|both OR feedback-dev verify <batch>";
+    static string Config(string task) => task switch
+    {
+        "jump" or "track" => FileName,
+        "wind-v2" => WindFile,
+        _ => throw new ArgumentException(Usage)
+    };
     static Solver[] Engines(string mode) => mode switch
     {
         "native" => [Solver.Native],
@@ -20,16 +26,17 @@ static partial class FeedbackDev
         if (args is ["verify", var batch])
         {
             var manifest = Parse<Manifest>(File.ReadAllText(Path.Combine(batch, "manifest.json")));
-            Require(manifest.Format == Format && manifest.Task is "jump" or "track", "Unknown feedback batch");
+            Require(manifest.Format == Format, "Unknown feedback batch");
             Process(batch, manifest.Task, manifest.Engines, null, manifest);
             return;
         }
-        if (args is not ["jump" or "track", "native" or "chrono" or "both"]) throw new ArgumentException(Usage);
+        if (args is not [_, "native" or "chrono" or "both"]) throw new ArgumentException(Usage);
+        string config = Config(args[0]);
         string dir = Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-feedback-dev-{args[0]}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
         Console.WriteLine(dir);
-        foreach (var file in new[] { LevelSuite.FileName, FileName })
+        foreach (var file in new[] { LevelSuite.FileName, config })
             File.Copy(Path.Combine(root, "docs", file), Path.Combine(dir, file));
         using var physics = new Dynamics(root);
         Process(dir, args[0], args[1], physics, null);
@@ -50,7 +57,7 @@ static partial class FeedbackDev
             return PathOf(name);
         }
 
-        var plan = Load(Record(FileName));
+        var plan = Load(Record(Config(task)));
         var suite = LevelSuite.Parse(File.ReadAllBytes(Record(LevelSuite.FileName)));
         var rows = new List<Result>();
         foreach (var engine in Engines(mode))
