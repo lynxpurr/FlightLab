@@ -12,7 +12,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 [下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
-下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 已在 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 集成，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
+下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通、[Godot 海岸驾驶](docs/flybrain-coast-godot.md)及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 已在 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 集成，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
 
 <a id="quick-start"></a>
 ## 首次运行
@@ -20,8 +20,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。按用途选择源码，解压或克隆到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
-- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-14，已合入海岸命令行对照 CT-05。
-- **Godot 海岸外部驾驶**　使用 [CT-06 源码快照](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf)。此时 `coast demo` 只在功能分支提供。
+- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-14，已合入 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)，可直接运行 `coast demo`。
 
 ```powershell
 python setup.py
@@ -139,7 +138,7 @@ python setup.py
 
 **海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。
 
-**在 Godot 中观察与接管（CT-06 功能分支）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
+**在 Godot 中观察与接管（CT-06）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
 
 ## 自主探索与多机互动（设计提案）
 

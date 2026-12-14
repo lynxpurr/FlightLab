@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)也需该分支，从命令行独立启动。 [Godot 海岸外部驾驶](flybrain-coast-godot.md)还需 [CT-06 功能分支](../ROADMAP.md#integration)。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -86,7 +86,7 @@
 
 ## Godot 海岸航路练习
 
-**观察外部驾驶（CT-06）**　在[功能分支](../ROADMAP.md#integration)用 `.\FlyBrain.cmd coast demo --teacher native` 看规则教师，或用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 看冻结的 Coast-B0。最后一个参数可换成 `chrono`。从混合航路 S5 的预览开始，按 **Enter** 开始。左侧显示策略、偏航输入和仿真步。外部驾驶期间锁定 F2～F4 和 F6。按 **F** 转为手动，或按 **P** 回看并用 **Enter** 从选中帧接管。接管结束模型计分，按 **R** 开始全新回合。见[环境与操作说明](flybrain-coast-godot.md)。
+**观察外部驾驶（CT-06）**　在[开发分支](../ROADMAP.md#integration)用 `.\FlyBrain.cmd coast demo --teacher native` 看规则教师，或用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 看冻结的 Coast-B0。最后一个参数可换成 `chrono`。从混合航路 S5 的预览开始，按 **Enter** 开始。左侧显示策略、偏航输入和仿真步。外部驾驶期间锁定 F2～F4 和 F6。按 **F** 转为手动，或按 **P** 回看并用 **Enter** 从选中帧接管。接管结束模型计分，按 **R** 开始全新回合。见[环境与操作说明](flybrain-coast-godot.md)。
 
 **普通手动练习**　开发分支提供五条航路。按 **5–9**，也可点击顶部场景名称。飞机停在高度 600 m、空速 100 m/s 的配平起点。先看右侧俯视图，再按 **Enter** 开始。地图向上为前进方向，横向距离放大显示。橙色箭头是本机，实心青色标记是当前可选航门。
 
