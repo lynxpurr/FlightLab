@@ -88,6 +88,32 @@ static partial class CoastProtocolBatch
         }
     }
 
+    public static void CheckPartitions(string root, Action<string, bool> check)
+    {
+        var plan = ReadPlan(root);
+        var b = plan.Blind;
+        Layout Example(int i) => new(b.A[i], b.B[i], b.C[i], b.Offset[i], b.Shift[i][0], b.Seed + 2*i);
+        var synthetic = new SealedLayouts(new string('0', 64), [Example(0), Example(1)]);
+        CheckReserve(plan, synthetic);
+        bool Reject(Layout layout)
+        {
+            try { CheckReserve(plan, synthetic with { Layouts = [Example(0), layout] }); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        check("coast partitions reject reuse across layouts and the public regression",
+            Reject(Example(0)) && Reject(plan.Train[0]) && Reject(Example(1) with { Seed = 52002 }) &&
+            Reject(Example(1) with { Shift = 120 }) && Reject(Example(1) with { B = Example(0).B }));
+        var fit = Courses(root, "train", plan.Train, plan.FitCases, Solver.Native, "R")
+            .Concat(Courses(root, "validation", plan.Validation, plan.FitCases, Solver.Native, "R")).ToArray();
+        var evaluation = EvaluationPlan(root, plan, synthetic).ToArray();
+        check("coast held-out dual traffic and 120 complete evaluation episodes",
+            fit.Count(c => c.Split == "train") == 16 && fit.Count(c => c.Split == "validation") == 8 &&
+            fit.All(c => c.Id.Case != "S5") && fit.Select(c => c.Id).Distinct().Count() == 24 &&
+            evaluation.Select(c => c.Id).Distinct().Count() == 120 &&
+            evaluation.Count(c => c.Split == "blind") == 80 && evaluation.Count(c => c.Id.Case == "S5") == 24 &&
+            !fit.Select(c => c.Id.Seed).Intersect(evaluation.Select(c => c.Id.Seed)).Any());
+    }
+
     static string Commitment(string file)
     {
         var digest = File.ReadAllText(file).Trim();
@@ -100,17 +126,22 @@ static partial class CoastProtocolBatch
         string manifest = Path.Combine(folder, "teacher.json");
         string digest = Hash(manifest);
         Teacher(root, commitment, folder, verify: true);
+        RunPython(root, "train_coast.py", folder, candidate, digest);
+    }
+
+    static void RunPython(string root, string script, string first, string second, string digest)
+    {
         string python = Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
             ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON");
         var start = new System.Diagnostics.ProcessStartInfo(python)
         {
             UseShellExecute = false, WorkingDirectory = root,
-            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", "train_coast.py"), folder, candidate, digest }
+            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", script), first, second, digest }
         };
         start.Environment["OPENBLAS_NUM_THREADS"] = "1";
-        using var trainer = System.Diagnostics.Process.Start(start) ?? throw new IOException("Cannot start coastal training");
-        trainer.WaitForExit();
-        if (trainer.ExitCode != 0) throw new InvalidDataException("Coast training failed");
+        using var worker = System.Diagnostics.Process.Start(start) ?? throw new IOException("Cannot start " + script);
+        worker.WaitForExit();
+        if (worker.ExitCode != 0) throw new InvalidDataException(script + " failed");
     }
 
     public static void Teacher(string root, string commitmentFile, string folder, bool verify)

@@ -6,7 +6,11 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "coast", "train", var seal, var teacherDir, var coastModel])
+        if (args is ["flybrain", "coast", "recompute" or "audit", var frozenCoast, var reservation, var evaluation])
+            CoastProtocolBatch.Diagnostic(Directory.GetCurrentDirectory(), frozenCoast, reservation, evaluation, args[2] == "recompute");
+        else if (args is ["flybrain", "coast", "evaluate" or "verify-evaluation", var coastal, var layouts, var flights])
+            CoastProtocolBatch.Evaluate(Directory.GetCurrentDirectory(), coastal, layouts, flights, args[2] == "verify-evaluation");
+        else if (args is ["flybrain", "coast", "train", var seal, var teacherDir, var coastModel])
             CoastProtocolBatch.Fit(Directory.GetCurrentDirectory(), seal, teacherDir, coastModel);
         else if (args is ["flybrain", "coast", "teacher" or "verify-teacher", var commitment, var traces])
             CoastProtocolBatch.Teacher(Directory.GetCurrentDirectory(), commitment, traces, args[2] == "verify-teacher");
@@ -85,6 +89,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
+            Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
             Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");
             Console.Error.WriteLine("FlyBrain.cmd attribution prepare|fly|verify|report <inputs.json> <proof.json> <fit> [--jobs N|run-directory]");
