@@ -55,6 +55,7 @@ sealed class LevelChecks
                 o.HeightErrorM == 600 - expected.Y && Math.Abs(o.SpeedErrorMps - (100 - expected.Speed)) < 2e-5 &&
                 Enumerable.Range(0, 3600).All(k => c.WindAt(k) == (k is >= 960 and < 1440 ? expected.Wind : 0)));
         }
+        PulseChecks();
         Scoring(suite);
         using var physics = new Dynamics(root);
         FlightChecks(suite, physics);
@@ -65,6 +66,35 @@ sealed class LevelChecks
             FlightChecks(suite, physics);
         }
         return count;
+    }
+
+    void PulseChecks()
+    {
+        double[] center = new double[9], scale = Enumerable.Repeat(1.0, 9).ToArray(), initial = new double[9];
+        center[8] = .25;
+        initial[0] = .125;
+        double[] obs = new double[12];
+        obs[10] = .25;
+        PulseEncoder Reset() => new(center, scale, initial);
+        var encoder = Reset();
+        Check("encoder neutral with trim offset", encoder.Step(obs).All(x => x == 0));
+        obs[0] = .0625;
+        Check("encoder carry between windows", encoder.Step(obs)[0] == 0 && encoder.Step(obs)[0] == 1);
+        obs[0] = -.0625;
+        Check("encoder signed floor and sign switch", encoder.Step(obs)[1] == 1 && encoder.Step(obs)[1] == 0);
+        obs[0] = .0625;
+        Check("encoder fresh phase on reset", encoder.Step(obs)[0] == 0 && Reset().Step(obs)[0] == 0 &&
+            encoder.Step(obs)[0] == 1 && initial[0] == .125);
+        obs[0] = 2;
+        obs[1] = -2;
+        obs[4] = obs[9] = obs[11] = 1;
+        obs[10] = .5;
+        Check("encoder saturation, unused fields and lever", encoder.Step(obs)
+            .SequenceEqual([8,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,2,0]));
+        Check("encoder rejects invalid observation", Rejected(() => encoder.Step(new double[11])) &&
+            Rejected(() => encoder.Step(Enumerable.Repeat(double.NaN, 12).ToArray())));
+        Check("encoder rejects bad scale and phase", Rejected(() => new PulseEncoder(center, new double[9], initial)) &&
+            Rejected(() => new PulseEncoder(center, scale, scale)));
     }
 
     void Scoring(LevelSuite suite)
