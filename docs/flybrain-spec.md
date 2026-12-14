@@ -20,7 +20,7 @@
 | 归因 · [attribution-v1](flybrain-attribution.md#paired-flights) | 4 种计数来源 × 2 种读出，每种各 32 正式和 4 配平 | AT-11～16 完成。各组均通过，B1 对全部对照的净胜数为 0 |
 | FLY-002 · [coast-v1](flybrain-coast-v1.json) · 计划协议 v2 | 每模型 5 个场景 × 4 个变体 | [场景回归](scenarios-v0.2.md)已覆盖 S1～S5。尚无海岸神经策略成绩 |
 
-本次修订记录 [AT-11～16 实测与复算](flybrain-attribution.md)，并列出[下一批拟议任务](#next-suite)。保持游戏协议 v1、冻结配置、评分阈值和原批次不变。各套件、求解器、留出集和诊断分别统计。
+本次修订在[非零输入窗口的计数复核](flybrain-study.md#count-agreement)基础上记录 [AT-11～16 实测与复算](flybrain-attribution.md)，并列出[下一批拟议任务](#next-suite)。保持游戏协议 v1、冻结配置、评分阈值和原批次不变。各套件、求解器、留出集和诊断分别统计。
 
 ## 1　要证明什么
 
@@ -433,7 +433,9 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 <a id="next-plan"></a>
 ### 9.2　后续工作计划
 
-**下一步提高反馈任务的区分度。** 原 W 的三张图都失去了 18 条选中直连。新对照已锁住这些直连，编码直传也复现了全部 38,400 个输入窗。与 B1 相比，直传在 Native 有 79 窗、Chrono 有 88 窗实际动作不同。虽然[同输入诊断](flybrain-attribution.md#same-input)能检出差异，现有各组的独立闭环均为满分。
+**下一步提高反馈任务的区分度。** 原 W 的三张图都失去了 18 条选中直连，无法单独判断其余连接变化的影响。只看 B1 至少一路有输入的窗口，全部 18 路输入与下游计数同时相等的比例在 Native 为 99.27%，在 Chrono 为 99.20%。因此新增了保留这 18 条直连的重排和编码直传两类对照。
+
+编码直传复现了全部 38,400 个输入窗。[同输入诊断](flybrain-attribution.md#same-input)显示，使用冻结读出时，直传与 B1 的实际动作在 Native 有 79 窗不同，在 Chrono 有 88 窗不同。[独立闭环试飞](flybrain-attribution.md#paired-flights)中，B1 与 16 个新条件的正式回合均为 32/32，现有通过数无法区分这些操纵差异。
 
 | 顺序 | 工作 | 交付与退出条件 |
 |---|---|---|
