@@ -18,6 +18,8 @@
 
 推送和拉取请求触发 [Windows 自动检查](.github/workflows/windows.yml)。默认任务覆盖原生构建与试飞、Python 单测和模拟控制进程。它不下载全脑连接数据或训练权重。全脑、双引擎独立评测和带界面耐久须另列证据。`python -B -m unittest discover -s tests -v` 使用标准库，覆盖中断续传、校验失败、临时目录选择、异常恢复、缺失字图与失败输出保护。手动触发并选择 `chrono` 后，还会安装 [Windows 锁定环境](chrono_scene/win-64.lock)并执行无窗口集成测试。
 
+自动检查另用一次性 Python 3.12 环境，按 [FlyBrain 依赖版本](flybrain/requirements.lock)只安装 NumPy 和 PyArrow。已有独立研究环境可用其解释器执行 `python -I -B -m unittest discover -s tests -p "*_checks.py" -v`，复核小图重排、锁边、脉冲编码和读出。该组检查无需原始连接数据或训练好的模型。`.\run.cmd check` 还覆盖[反馈开发集](docs/flybrain-feedback-dev.md)的事件时钟、暂停与复算反例。
+
 修改图形资源、启动方式或文件路径时，在带桌面的 Windows 上额外运行 [Chrono 图形回归](docs/chrono.md)。改动引擎或项目画面时，`.\run.cmd capture` 和 `.\run.cmd capture-compare` 可重新生成游戏截图。首页仅使用以下三张项目内画面，更新时复查无个人路径或外部窗口内容。
 
 | 生成文件 | 首页文件 |

@@ -29,6 +29,15 @@ jobs:
           python-version: '3.12'
       - name: Test installer and render file handling
         run: python -B -m unittest discover -s tests -v
+      - name: Check synthetic FlyBrain graphs, encoding and readouts
+        run: |
+          $testEnv = Join-Path $env:RUNNER_TEMP 'flybrain-tests'
+          python -m venv $testEnv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python = Join-Path $testEnv 'Scripts\python.exe'
+          & $python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps -c flybrain/requirements.lock numpy pyarrow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python -I -B -m unittest discover -s tests -p '*_checks.py' -v
       - name: Install verified SDK and engine
         run: python setup.py
       - name: Check native flight model

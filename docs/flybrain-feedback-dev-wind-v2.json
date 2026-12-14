@@ -1,0 +1,9 @@
+{
+  "Version": "feedback-dev-wind-v2",
+  "RecoveryTicks": 1200,
+  "Cases": [
+    { "Id": "trim", "Tick": 0 },
+    { "Id": "wind-positive", "Tick": 720, "WindMps": 5, "PeriodTicks": 2880 },
+    { "Id": "wind-negative", "Tick": 720, "WindMps": -5, "PeriodTicks": 2880 }
+  ]
+}
