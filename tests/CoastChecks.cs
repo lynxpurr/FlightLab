@@ -26,6 +26,7 @@ sealed class CoastChecks
         CheckRoutes(config);
         CheckTraffic(config, File.ReadAllText(Path.Combine(root.FullName, "docs", "flybrain-coast-v1.json")));
         CheckScoring(config);
+        CoastProtocolChecks.Run(root.FullName, config, Check);
         return passed + CoastFlights.Run(root.FullName, integration);
     }
 
