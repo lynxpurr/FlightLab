@@ -6,7 +6,14 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
+        if (args is ["flybrain", "coast", "verify-game-set", _, _]
+            or ["flybrain", "coast", "verify-game-set", _, _, "--against", _])
+            CoastProtocolBatch.VerifyGameSet(Directory.GetCurrentDirectory(), args[3], args[4], args.Length == 7 ? args[6] : null);
+        else if (args is ["flybrain", "coast", "verify-game", _] or ["flybrain", "coast", "verify-game", _, _]
+            or ["flybrain", "coast", "verify-game", _, _, "--against", _])
+            CoastProtocolBatch.VerifyGame(Directory.GetCurrentDirectory(), args[3], args.Length > 4 ? args[4] : null,
+                args.Length == 7 ? args[6] : null);
+        else if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
             CoastProtocolBatch.ControlDiagnostic(Directory.GetCurrentDirectory(), parentDir, resultsDir, args[3] == "recompute");
         else if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
             CoastProtocolBatch.ControlCommand(Directory.GetCurrentDirectory(), originalCoast, controlFit, "fit", "", 1);
@@ -97,6 +104,9 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
+            Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture <candidate>|--teacher [native|chrono]");
+            Console.Error.WriteLine("FlyBrain.cmd coast verify-game <recording> [<candidate> [--against <CT04-evaluation>]]");
+            Console.Error.WriteLine("FlyBrain.cmd coast game-check <candidate> [native|chrono] | coast verify-game-set <file> <candidate> [--against <CT04-evaluation>]");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
             Console.Error.WriteLine("FlyBrain.cmd coast controls fit|report|recompute <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);

@@ -13,6 +13,7 @@ internal sealed class CoastSession
     public Flight Plane => plane;
     public CoastJudge Judge { get; }
     public Task? Pending => pending;
+    public int AppliedWindows { get; private set; }
     public bool Paused { get; set; }
     public bool Replaying { get; set; }
 
@@ -46,6 +47,7 @@ internal sealed class CoastSession
             if (!pending.IsCompleted) return false;
             held = pending.GetAwaiter().GetResult();
             pending = null;
+            AppliedWindows++;
         }
         try
         {

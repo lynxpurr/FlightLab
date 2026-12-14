@@ -6,6 +6,8 @@ namespace FlightLab;
 
 public partial class Instruments
 {
+    internal bool CoastEngaged;
+    internal string CoastDriver = "", CoastStatus = "";
     static readonly Color Danger = new("ff896d");
     static readonly Color Drift = new("ffc752");
 
@@ -34,6 +36,9 @@ public partial class Instruments
 
     string CoastInstruction(CoastJudge judge)
     {
+        if (CoastEngaged && replay < 0 && judge.Termination == null)
+            return paused ? $"{CoastDriver}    Enter  开始 / 继续    F  手动接管" :
+                $"{CoastDriver}    F  接管    Esc  暂停    P  回看    N  换种子";
         if (judge.Termination is { } end)
         {
             string outcome = judge.Passed ? "航路通过" : end.Reason == "Finish" ? "抵达终点 · 未通过" :
@@ -65,6 +70,19 @@ public partial class Instruments
 
     void CoastPanel(CoastJudge judge)
     {
+        if (CoastDriver != "" && replay < 0 && f.Engine != Solver.Compare)
+        {
+            // Leave the centre of the view clear for projected gate markers.
+            float top = (view == 1 ? 292 : 168) + (f.Engine == Solver.Chrono ? 88 : 0);
+            Tile(24, top, 324, 101, Navy);
+            Txt(42, top + 30, CoastDriver, 18, Mint);
+            Txt(273, top + 30, CoastStatus, 16, Sub, false, true);
+            Txt(42, top + 63, $"偏航   {f.Input.Yaw:+0.00;-0.00;0.00}", 18, Snow);
+            Txt(270, top + 63, $"第 {judge.Tick} 步", 16, Snow, false, true);
+            Line(42, top + 81, 330, top + 81, new Color("39566d"), 4);
+            if (f.Input.Yaw != 0) Line(186, top + 81, 186 + f.Input.Yaw * 144, top + 81, Mint, 5);
+            Line(186, top + 74, 186, top + 88, Snow, 2);
+        }
         var geometry = judge.Geometry;
         var gates = geometry.NextGates;
         float left = W - 318, center = left + 147;
@@ -131,7 +149,7 @@ public partial class Instruments
             if (cam.IsPositionBehind(p)) continue;
             var screen = cam.UnprojectPosition(p);
             if (screen.X < 86 || screen.X > W - 330 || screen.Y < 180 || screen.Y > H - 290 ||
-                screen.X < 356 && f.Engine != Solver.Native) continue;
+                screen.X < 356 && (f.Engine != Solver.Native || CoastDriver != "" && screen.Y < 270)) continue;
             var color = body.Kind == CoastKind.Drifter ? Drift : Snow;
             float y = screen.Y + 57;
             float x = Math.Clamp(screen.X, f.Engine == Solver.Native ? 86 : 430, W - 402);

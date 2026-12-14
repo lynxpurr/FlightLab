@@ -59,7 +59,7 @@ static partial class CoastProtocolBatch
         string candidate = Path.Combine(original, "candidate"), fit = Path.Combine(work, "fit");
         string commitment = Commitment(Path.Combine(work, "reserve", "commitment.txt"));
         string old = Hash(Path.Combine(original, "reserve", "private.json"));
-        var (parent, registered) = Frozen(root, plan, candidate, old);
+        var (parent, registered) = CoastModel.Load(root, candidate, old);
         string path = Path.Combine(fit, "controls.json");
         string digest = Hash(path);
         var options = new JsonDocumentOptions { AllowDuplicateProperties = false };

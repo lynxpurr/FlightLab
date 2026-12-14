@@ -1,8 +1,9 @@
-using FlightLab;
 using System.Diagnostics;
 using System.Text;
 
-// A short-lived stdio worker per episode. No model, scene path or trial ID in argv.
+namespace FlightLab;
+
+// One stdio worker per episode. No layout, scenario or trial ID in argv.
 sealed class CoastWorker : IDisposable
 {
     static readonly UTF8Encoding Utf8 = new(false, true);
@@ -12,6 +13,7 @@ sealed class CoastWorker : IDisposable
     readonly byte[] buffer = new byte[BrainProtocol.MaxLine];
     readonly TextWriter log;
     int busy;
+    internal int ProcessId => worker.Id;
 
     public CoastWorker(string root, TextWriter log, string? model = null, string? rewire = null)
     {
@@ -84,7 +86,7 @@ sealed class CoastWorker : IDisposable
         finally { Volatile.Write(ref busy, 0); }
     }
 
-    void Stop()
+    internal void Stop()
     {
         try { if (!worker.HasExited) worker.Kill(); }
         catch (InvalidOperationException) { }

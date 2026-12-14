@@ -44,6 +44,31 @@ static class CoastProtocolChecks
         Counterfactuals(both, check);
         CoastProtocolBatch.CheckPartitions(root, check);
         Clock(root, level, config, check);
+        GameRecords(check);
+    }
+
+    static void GameRecords(Action<string, bool> check)
+    {
+        static bool Rejected(Action action)
+        {
+            try { action(); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        var row = new CoastGameRecord(CoastGameRecord.Version, Guid.NewGuid().ToString("N"), CoastModel.SuiteHash,
+            "R", null, Solver.Native, "S5", 52001, "Complete", 4121, 687, null,
+            new("A L C", null, null, new(4121, "Finish"), null, null, null, 0, true), "", "", "");
+        row.CheckComplete();
+        check("CT-06 interrupted recordings cannot claim a complete score",
+            new[] { "Branch", "Takeover", "Reset", "Exit", "Fault", "CloseFault", "Capture" }
+                .All(end => Rejected((row with { End = end }).CheckComplete)));
+        check("CT-06 rejects mismatched clocks and manual branches",
+            Rejected((row with { Tick = 4120 }).CheckComplete) && Rejected((row with { Windows = 686 }).CheckComplete)
+            && Rejected((row with { BranchTick = 100 }).CheckComplete) && Rejected((row with { Score = null }).CheckComplete));
+        var batch = new CoastGameSet(Solver.Native, [new("a-coast-game-x", ""), new("b-coast-game-y", "")]);
+        batch.Check(2);
+        check("CT-06 requires complete sets of distinct local recordings", Rejected(() => batch.Check(20)) &&
+            Rejected(() => (batch with { Entries = [batch.Entries[0], batch.Entries[0]] }).Check(2)) &&
+            Rejected(() => (batch with { Entries = [new("../a-coast-game-x", "")] }).Check(1)));
     }
 
     static void Counterfactuals(CoastObservation pair, Action<string, bool> check)
@@ -180,9 +205,9 @@ static class CoastProtocolChecks
         check("coast v2 replay holds completed response", !session.TryStep() && judge.Tick == 0 && session.Plane.Pos == start);
         session.Replaying = false;
         check("coast v2 six committed steps per decision", Enumerable.Range(1, 6).All(k => session.TryStep() && judge.Tick == k) &&
-            calls == 1 && judge.Geometry.Solids.SequenceEqual(judge.Geometry.Sample(6)) && !session.TryStep());
+            calls == 1 && session.AppliedWindows == 1 && judge.Geometry.Solids.SequenceEqual(judge.Geometry.Sample(6)) && !session.TryStep());
         session.Retire();
         session.Pending!.GetAwaiter().GetResult();
-        check("coast v2 retired session discards reply", calls == 2 && !session.TryStep() && judge.Tick == 6);
+        check("coast v2 retired session discards reply", calls == 2 && !session.TryStep() && judge.Tick == 6 && session.AppliedWindows == 1);
     }
 }

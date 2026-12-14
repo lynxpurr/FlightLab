@@ -76,6 +76,13 @@ public partial class Field : Node3D
         capturing = OS.GetCmdlineUserArgs().Contains("--capture");
         Reset(Lesson.Runway);
         var args = OS.GetCmdlineUserArgs();
+        bool coastMatrix = args.Contains("--coast-game-check", StringComparer.OrdinalIgnoreCase);
+        bool coastCapture = args.Contains("--coast-capture");
+        if (args.Contains("--coast-game") || args.Contains("--coast-smoke", StringComparer.OrdinalIgnoreCase) || coastMatrix || coastCapture)
+        {
+            LaunchCoast(!args.Contains("--coast-game"), coastMatrix, coastCapture);
+            return;
+        }
         if (args.Contains("--chrono")) SwitchEngine(Solver.Chrono);
         if (args.Contains("--compare")) SwitchEngine(Solver.Compare);
         if (args.Contains("--ai") && !fault) Toggle();
@@ -102,6 +109,7 @@ public partial class Field : Node3D
     }
     public override void _ExitTree()
     {
+        CollectCoastPilots(exit: true);
         experiment?.Dispose();
         physics?.Dispose();
     }
@@ -115,6 +123,7 @@ public partial class Field : Node3D
     }
     void SwitchEngine(Solver mode)
     {
+        if (coastRun != null) return;
         if (help || replay >= 0 || suite != null || (!fault && physics.Mode == mode)) return;
         try
         {
@@ -179,7 +188,8 @@ public partial class Field : Node3D
         }
         suite = null;
         clips.Clear();
-        LoadFlight(Flight.Level(), course: judge);
+        if (coastDemo) StartCoastPilot(judge);
+        else LoadFlight(Flight.Level(), course: judge);
     }
     void StartWind(Approach mode = Approach.Wind)
     {
@@ -252,7 +262,7 @@ public partial class Field : Node3D
     }
     void CourseAction()
     {
-        if (!FullHistory || help || replay >= 0 || fault || capturing) return;
+        if (!FullHistory || help || replay >= 0 || fault || capturing || coastFault) return;
         if (live.WindFinished) StartWind(CurrentApproach);
         else if (coast?.Termination != null) StartCoast(coast.CaseId);
         else paused = !paused;
@@ -264,6 +274,9 @@ public partial class Field : Node3D
     }
     void LoadFlight(Flight fresh, bool bound = false, CoastJudge? course = null)
     {
+        StopCoastPilot("Reset");
+        coastFault = false;
+        coastStatus = coastLabel = "";
         brainHistory = false;
         hud.BrainHistory = false;
         hud.ClearBrain();
@@ -323,7 +336,7 @@ public partial class Field : Node3D
     }
     void StartTrials()
     {
-        if (help || capturing || fault) return;
+        if (help || capturing || fault || coastRun != null) return;
         if (suite is { Finished: false })
         {
             TakeControl(); return;
@@ -335,6 +348,7 @@ public partial class Field : Node3D
     }
     void TakeControl()
     {
+        if (coastDemo && coast != null && (coastRun != null || replay >= 0)) ReleaseCoastPilot();
         if (experiment != null)
         {
             experiment.Dispose();
@@ -397,6 +411,7 @@ public partial class Field : Node3D
         if (capturing || ev is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (fault && key.PhysicalKeycode is not (Key.F2 or Key.F3 or Key.F4)) return;
         if (experiment != null && HandleBrainKey(key.PhysicalKeycode)) return;
+        if (CoastKey(key.PhysicalKeycode)) return;
         switch (key.PhysicalKeycode)
         {
             case Key.F2: SwitchEngine(Solver.Native); break;
@@ -430,6 +445,7 @@ public partial class Field : Node3D
             case Key.Tab: help = !help; break;
             case Key.Escape:
                 if (help) help = false;
+                else if (coastFault && replay < 0) break;
                 else if (replay >= 0 || (coast?.Termination == null && !live.WindFinished)) paused = !paused;
                 break;
             case Key.T: fast = false; slow = !slow; break;
@@ -493,10 +509,16 @@ public partial class Field : Node3D
             if (--intermission == 0 && suite != null) NextTrial();
             return;
         }
+        if (coastFault) return;
         if (experiment?.Stage == ExperimentStage.Closing) { PollBrain(); return; }
         if (live.End || live.WindFinished || coast?.Termination != null || suite?.Finished == true) return;
         var controls = new Controls(Pair(Key.S, Key.W), Pair(Key.D, Key.A),
             Pair(Key.E, Key.Q), Pair(Key.Shift, Key.Ctrl), Pressed(Key.Space));
+        if (coastRun != null)
+        {
+            if (controls == default) { PollCoastPilot(); return; }
+            ReleaseCoastPilot();
+        }
         if (experiment != null)
         {
             if (controls == default) { PollBrain(); return; }
@@ -527,6 +549,7 @@ public partial class Field : Node3D
     int sample;
     public override void _Process(double delta)
     {
+        if (coastDemo) UpdateCoastPilot();
         var f = Current;
         if (fullBrain && experiment != null)
         {
