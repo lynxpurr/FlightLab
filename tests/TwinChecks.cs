@@ -78,6 +78,29 @@ static partial class TwinBatch
                 }
                 Check("viewer reproduces the teacher Both flight", viewer.Finished && reference.SequenceEqual(shown));
             }
+            using (var free = new TwinLive(root, null, free: true))
+            {
+                var reference = File.ReadAllLines(Path.Combine(dir, "Both", "world.jsonl"));
+                var observed = TwinObservation.Start(free.Frame);
+                free.Paused = false;
+                bool same = true;
+                for (int k = 1; k <= 60 * 120; k++)
+                {
+                    if (!free.Pump(true)) throw new InvalidDataException("Free viewer stalled");
+                    if (k <= PairSteps)
+                        same &= Encode(free.Frame with { End = k == PairSteps ? OpenEnd.Complete : null }) == reference[k];
+                    observed = observed.Next(free.Frame, free.Latest!);
+                }
+                Check("free viewer preserves the short Both flight and continues it", same &&
+                    free.Frame.Tick == 7200 && free.Finished && !free.Pump(true) && free.Frame.End == OpenEnd.Complete);
+                Check("free viewer records the swept minimum and loss of sight",
+                    Math.Abs(observed.Minimum - 16.80591) < .001 && Math.Abs(observed.Seconds - 4.76449) < .001 &&
+                    observed.A.LostTick == 570 && observed.B.LostTick == 552 && !observed.A.Visible && !observed.B.Visible &&
+                    observed.A.Returns == 0 && observed.B.Returns == 0 && !TwinObservation.Approaching(free.Frame));
+                var request = free.Latest![0].Request with { Sense = left };
+                var seen = observed.A.Observe(request).Observe(request);
+                Check("observer counts a new sighting once", seen.Returns == 1 && seen.LostTick == observed.A.LostTick);
+            }
             void Replay() => Execute(root, dir, null, true);
             string summary = Path.Combine(dir, "summary.json");
             string metrics = Path.Combine(dir, "resources.json");

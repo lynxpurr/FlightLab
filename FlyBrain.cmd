@@ -32,6 +32,7 @@ if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
 if /i "%~1"=="smoke" goto game
 if /i "%~1"=="twin" if /i "%~2"=="demo" goto twingame
+if /i "%~1"=="twin" if /i "%~2"=="free" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="smoke" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="capture" goto twingame
 if /i "%~1"=="coast" if /i "%~2"=="demo" goto coastgame
@@ -41,6 +42,14 @@ if /i "%~1"=="coast" if /i "%~2"=="capture" goto coastgame
 dotnet run --project tests/Checks.csproj -- flybrain %*
 exit /b %errorlevel%
 :twingame
+set "TWIN_LENGTH="
+if /i "%~2"=="free" set "TWIN_LENGTH=--twin-free"
+if /i "%~3"=="--free" (
+    if /i "%~2"=="demo" exit /b 2
+    if /i "%~2"=="free" exit /b 2
+    set "TWIN_LENGTH=--twin-free"
+    shift /3
+)
 if not "%~4"=="" exit /b 2
 if not defined FLIGHTLAB_BRAIN_AF02 if exist ".local\brain-af02.txt" set /p "FLIGHTLAB_BRAIN_AF02="<".local\brain-af02.txt"
 if not "%~3"=="" set "FLIGHTLAB_BRAIN_AF02=%~f3"
@@ -112,12 +121,12 @@ set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 dotnet build FlightLab.csproj --verbosity quiet || exit /b 3
 if /i "%~1"=="twin" (
-    if /i "%~2"=="demo" (
-        "%ENGINE%\%MONO%.exe" --path . res://game/TwinViewer.tscn
-    ) else if /i "%~2"=="capture" (
-        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . res://game/TwinViewer.tscn -- --twin-capture
+    if /i "%~2"=="capture" (
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . res://game/TwinViewer.tscn -- --twin-capture %TWIN_LENGTH%
+    ) else if /i "%~2"=="smoke" (
+        "%ENGINE%\%MONO%_console.exe" --headless --path . res://game/TwinViewer.tscn -- --twin-smoke %TWIN_LENGTH%
     ) else (
-        "%ENGINE%\%MONO%_console.exe" --headless --path . res://game/TwinViewer.tscn -- --twin-smoke
+        "%ENGINE%\%MONO%.exe" --path . res://game/TwinViewer.tscn -- %TWIN_LENGTH%
     )
     goto done
 )

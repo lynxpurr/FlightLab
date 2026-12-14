@@ -9,7 +9,11 @@ public partial class TwinViewer : Node3D
     readonly Node3D a = new(), b = new();
     readonly List<PairFrame> frames = new(TwinScene.Steps + 1);
     readonly List<TwinLive.Decision[]> decisions = new();
+    readonly List<TwinObservation> observations = new();
     readonly TwinPanel panel = new();
+    int review = -1;
+    PairFrame Displayed => review < 0 ? flight.Frame : frames[review];
+    bool free;
     TwinLive flight = null!;
     string root = "", error = "";
     string? source;
@@ -22,13 +26,20 @@ public partial class TwinViewer : Node3D
         GetWindow().Title = "FlightLab   /   FlyBrain     MA-03   ·   双机共飞";
         root = ProjectSettings.GlobalizePath("res://");
         var args = OS.GetCmdlineUserArgs();
+        free = args.Contains("--twin-free");
+        if (free)
+        {
+            period = 1;
+            GetWindow().Title = "FlightLab   /   FlyBrain     MA-03   ·   60 秒自由共飞";
+            panel.Seek = fraction => Review((int)Math.Round(fraction * flight.Steps));
+        }
         bool capture = args.Contains("--twin-capture");
         automatic = capture || args.Contains("--twin-smoke");
         string? model = System.Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_AF02");
         source = model == "--teacher" ? null : model ?? "";
         var models = new Models();
-        models.SkyLight(this, coast: true);
-        var shore = models.Shore();
+        models.SkyLight(this, coast: true, panoramic: free);
+        var shore = models.Shore(panoramic: free);
         shore.Position = new(-560, 0, 0);
         AddChild(shore);
         AddChild(a);
@@ -47,12 +58,15 @@ public partial class TwinViewer : Node3D
     void Restart()
     {
         flight?.Dispose();
-        flight = new TwinLive(root, source);
+        flight = new TwinLive(root, source, free);
         error = "";
         phase = 0;
         frames.Clear();
         frames.Add(flight.Frame);
         decisions.Clear();
+        review = -1;
+        observations.Clear();
+        observations.Add(TwinObservation.Start(flight.Frame));
         SetView(0);
     }
 
@@ -80,9 +94,17 @@ public partial class TwinViewer : Node3D
             if (!flight.Pump(due)) return;
             phase = 0;
             frames.Add(flight.Frame);
+            if (free) observations.Add(observations[^1].Next(flight.Frame, flight.Latest!));
             if ((flight.Frame.Tick - 1) % Exploration.WindowSteps == 0) decisions.Add(flight.Latest!);
         }
         catch (Exception ex) { Fail(ex); }
+    }
+
+    void Review(int tick)
+    {
+        if (!free || error != "" || !flight.Ready || flight.Frame.Tick == 0) return;
+        flight.Paused = true;
+        review = Math.Clamp(tick, 0, flight.Frame.Tick);
     }
 
     void Command(Key key)
@@ -91,6 +113,17 @@ public partial class TwinViewer : Node3D
         if (error != "") return;
         switch (key)
         {
+            case Key.Left or Key.Right when free:
+                Review(Displayed.Tick + (key == Key.Left ? -1 : 1));
+                break;
+            case Key.C when free:
+                Review(observations[^1].NearestTick);
+                SetView(0);
+                break;
+            case Key.Space when review >= 0:
+                review = -1;
+                flight.Paused = false;
+                break;
             case Key.Space when flight.Finished:
             case Key.R when flight.Ready:
                 Restart();
@@ -110,8 +143,8 @@ public partial class TwinViewer : Node3D
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventKey { Pressed: true, Echo: false } key)
-            Command(key.Keycode);
+        if (e is InputEventKey { Pressed: true } key &&
+            (!key.Echo || key.Keycode is Key.Left or Key.Right)) Command(key.Keycode);
         if (e is InputEventMouseButton { Pressed: true } wheel &&
             wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
@@ -145,20 +178,26 @@ public partial class TwinViewer : Node3D
 
     public override void _Process(double delta)
     {
-        var f = flight.Frame;
+        var f = Displayed;
         V left = Vec(f.A.Position), right = Vec(f.B.Position);
         float span = left.DistanceTo(right);
-        magnification = view == 0 && enlarge ? 4 : 1;
+        // The free flight goes from a close pass to kilometre-scale separation.
+        // Ease into an overhead view at close range and reduce the visual scale.
+        float width = free ? Mathf.Sqrt(span * span + 88 * 88) : Mathf.Lerp(2 * TwinScene.Offset, span, .55f);
+        magnification = view != 0 || !enlarge ? 1 : free ? Math.Max(1, width / 180) : 4;
+        camera.Near = free && view == 0 ? Math.Max(.15f, width * .02f) : .15f;
+        camera.Far = free ? 48000 : 24000;
         Place(a, f.A, magnification);
         Place(b, f.B, magnification);
         if (view == 0)
         {
             V center = (left + right) * .5f;
             var size = GetViewport().GetVisibleRect().Size;
-            // Ease in only part of the way, so the approach remains visible.
-            float width = Mathf.Lerp(2 * TwinScene.Offset, span, .55f);
-            float radius = width * 1.69f / Math.Min(2.4f, size.X / size.Y) * zoom;
-            camera.Position = center + new V(0, .25f, .968f) * radius;
+            float fit = 1.69f / Math.Min(2.4f, size.X / size.Y);
+            float close = free ? 1 - Mathf.SmoothStep(35, 540, span) : 0;
+            float radius = width * Math.Max(fit, close * 1.1f) * zoom;
+            float up = .25f + .69f * close;
+            camera.Position = center + new V(0, up, Mathf.Sqrt(1 - up * up)) * radius;
             camera.LookAt(center, V.Up);
         }
         else if (view is 1 or 2)
@@ -169,7 +208,8 @@ public partial class TwinViewer : Node3D
             var peer = (view == 1 ? right - left : left - right).Normalized();
             var forward = -plane.Basis.Z;
             forward.Y = 0;
-            var direction = forward.Normalized().Lerp(peer, .65f).Normalized();
+            float bias = free ? .65f * Mathf.SmoothStep(0, .7f, forward.Dot(peer) + .25f) : .65f;
+            var direction = forward.Normalized().Lerp(peer, bias).Normalized();
             camera.Position = plane.Position + (V.Up * 5 - direction * 24) * zoom;
             camera.LookAt(plane.Position + V.Up * 1.7f * zoom, V.Up);
         }

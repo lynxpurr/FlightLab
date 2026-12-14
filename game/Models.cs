@@ -117,13 +117,14 @@ internal class Models
         return root;
     }
 
-    public Node3D Shore()
+    public Node3D Shore(bool panoramic = false)
     {
         var root = new Node3D();
         var surface = Add(root, new PlaneMesh { Size = new(40000, 40000) }, V.Zero, "135c7f");
         surface.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type spatial;
             render_mode unshaded, fog_disabled;
+            uniform float haze_distance = 8500.0;
             varying vec2 ground;
             void vertex() { ground = VERTEX.xz; }
             void fragment() {
@@ -137,9 +138,10 @@ internal class Models
                 land = mix(land,vec3(.94,.84,.63),smoothstep(-45.0,-40.0,water));
                 vec3 color = mix(land,sea,smoothstep(-2.0,3.0,water));
                 color = mix(color,vec3(.93,1.0,1.0),1.0-smoothstep(2.0,9.0,abs(water-wave*3.0)));
-                ALBEDO = mix(color,vec3(.77,.87,.93),smoothstep(300.0,8500.0,length(VERTEX)));
+                ALBEDO = mix(color,vec3(.77,.87,.93),smoothstep(300.0,haze_distance,length(VERTEX)));
             }
             """ } };
+        if (panoramic) ((ShaderMaterial)surface.MaterialOverride).SetShaderParameter("haze_distance", 26000f);
         var trees = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -281,7 +283,7 @@ internal class Models
         return root;
     }
 
-    public void SkyLight(Node3D scene, bool coast = false)
+    public void SkyLight(Node3D scene, bool coast = false, bool panoramic = false)
     {
         var sky = new Sky
         {
@@ -306,7 +308,7 @@ internal class Models
                 FogEnabled = true,
                 FogLightColor = new("c5dfed"),
                 FogSkyAffect = .05f,
-                FogDensity = .00016f
+                FogDensity = panoramic ? .000038f : .00016f
             }
         });
         scene.AddChild(new DirectionalLight3D

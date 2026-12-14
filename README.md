@@ -166,7 +166,9 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 ## 双脑共飞（MA-03）
 
-用 `.\FlyBrain.cmd twin demo "<原 AF-02 批次>"` 打开 [Godot 实时观察窗口](docs/flybrain-twin.md#viewer)。无神经模型时可用 `.\FlyBrain.cmd twin demo --teacher` 观看规则教师试飞。空格开始或暂停，1～4 切换双机、跟随 A、跟随 B 和自由视角，T 变速，R 重飞，Esc 退出。
+用 `.\FlyBrain.cmd twin free "<原 AF-02 批次>"` 打开 [60 秒自由共飞](docs/flybrain-twin.md#free)。空格开始，C 定位最近点，拖动时间轴回看。已配置 `.local\brain-af02.txt` 时可省略目录。没有模型时可使用 `.\FlyBrain.cmd twin free --teacher`。
+
+用 `.\FlyBrain.cmd twin demo "<原 AF-02 批次>"` 运行 3.5 秒 [Godot 实时短测](docs/flybrain-twin.md#viewer)。无神经模型时可用 `.\FlyBrain.cmd twin demo --teacher` 观看规则教师试飞。空格开始或暂停，1～4 切换双机、跟随 A、跟随 B 和自由视角，T 变速，R 重飞，Esc 退出。
 
 在 `feature/flybrain-twin` 分支运行 `.\FlyBrain.cmd twin check`，可用规则教师检查 6 种双机条件。再运行 `.\FlyBrain.cmd twin report "<本次目录>"`，逐步比较看见同伴和收到同伴反馈的影响。[双神经实例试飞与资源复核](docs/flybrain-twin.md)另需原 AF-02 候选和研究环境。
 

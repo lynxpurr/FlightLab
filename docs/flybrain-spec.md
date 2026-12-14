@@ -469,7 +469,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
 | 已集成 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
 | 已集成 | [MA-02](flybrain-encounter.md) | 复现 8 场单机记录，双机 1,920 窗神经重算通过。未使用新训练或独立留出 |
-| 功能分支已验证 | [MA-03](flybrain-twin.md) | 两个神经进程独立重置、控制与回收。[Godot 观察窗口](flybrain-twin.md#viewer)已复现 Both 短测，资源数据限无窗口批次 |
+| 功能分支已验证 | [MA-03](flybrain-twin.md) | 两个神经进程独立重置、控制与回收。[Godot 观察窗口](flybrain-twin.md#viewer)已复现 Both 短测，另完成 [60 秒连续观察](flybrain-twin.md#free)。资源数据限无窗口批次 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 

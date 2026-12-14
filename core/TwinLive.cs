@@ -16,13 +16,15 @@ internal sealed class TwinLive : IDisposable
     public PairFrame Frame => clock.Frame;
     public bool Paused { get => clock.Paused; set => clock.Paused = value; }
     public bool Neural { get; }
+    public int Steps { get; }
     public bool Ready { get; private set; }
     public bool Finished => closing?.IsCompletedSuccessfully == true;
     public Decision[]? Latest { get; private set; }
 
-    public TwinLive(string root, string? source)
+    public TwinLive(string root, string? source, bool free = false)
     {
-        clock = new PairClock(root, TwinScene.Steps, scene: new TwinScene(true, true, false)) { Paused = true };
+        Steps = free ? Exploration.ShortSteps : TwinScene.Steps;
+        clock = new PairClock(root, Steps, scene: new TwinScene(true, true, false)) { Paused = true };
         Neural = source != null;
         if (source == null)
         {
@@ -100,7 +102,9 @@ internal sealed class TwinLive : IDisposable
         if (!clock.TryStep()) throw new InvalidDataException(clock.Failure ?? "MA-03 clock stalled");
         if (clock.End != null)
         {
-            if (clock.End != OpenEnd.Complete || clock.Tick != TwinScene.Steps)
+            bool completed = clock.End == OpenEnd.Complete && clock.Tick == Steps;
+            bool earlyStop = Steps == Exploration.ShortSteps && clock.End is OpenEnd.Contact or OpenEnd.Boundary;
+            if (!completed && !earlyStop)
                 throw new InvalidDataException($"Unexpected MA-03 end: {clock.End}");
             closing = Task.WhenAll(workers.OfType<LandmarkBrain>().Select(w => Task.Run(w.Close)));
         }

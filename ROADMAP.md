@@ -79,7 +79,7 @@
 | 已集成 · AF-02 | [地标响应与复算](docs/flybrain-landmarks.md#results) | 8 个示范、80 个开发回合，11,200 个神经窗重新计算通过。10 对神经与脉冲直传中有 3 对航迹不同，尚未证明结构优势 |
 | 已集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
 | 已集成 · MA-02 | [神经驾驶员与规则同伴](docs/flybrain-encounter.md#results) | 复现 8 场单机记录，完成 28 场双机对照与 1,920 个双机神经窗重算。仅 NPC 发起扰动时出现双向操纵差异，直传复现 14/14 组世界状态 |
-| 待集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程。观察窗口复现 Both 的 421 帧和 140 个控制窗 |
+| 待集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程。观察窗口复现 Both 的 421 帧和 140 个控制窗。[60 秒延长观察](docs/flybrain-twin.md#free)中两机交错后持续分离 |
 | P2 · MA-04 互动对照 | [分开设计任务与自由探索](docs/flybrain-interaction.md#pairs)。另用 AF-03～04 检查视觉和避让 | 先登记单向、双向与预录同伴条件，冻结初态、覆盖与间隔指标，保留无响应场次和直传对照 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
