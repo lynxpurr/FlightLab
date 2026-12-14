@@ -60,10 +60,12 @@ sealed class LevelChecks
         using var physics = new Dynamics(root);
         FlightChecks(suite, physics);
         CheckLog(suite, physics);
+        FeedbackDev.Checks(root, physics, suite, Check);
         if (integration)
         {
             physics.Select(Solver.Chrono);
             FlightChecks(suite, physics);
+            FeedbackDev.Checks(root, physics, suite, Check);
         }
         return count;
     }
