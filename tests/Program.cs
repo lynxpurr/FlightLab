@@ -6,7 +6,13 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "train", "--plan", "rewire-v1", "--model", var parent])
+        if (args is ["flybrain", "attribution", "report", var file, var proof, var fitDir, var flightDir])
+            FlightStudy.AttributionReport(Directory.GetCurrentDirectory(), file, proof, fitDir, flightDir);
+        else if (args is ["flybrain", "attribution", ..])
+            FlightStudy.AttributionCommand(Directory.GetCurrentDirectory(), args[2..]);
+        else if (args is ["flybrain", "check", "--attribution", _] or ["flybrain", "check", "--attribution", _, "--graphs"])
+            FlightStudy.Attribution(Directory.GetCurrentDirectory(), args[3], args.Length == 5);
+        else if (args is ["flybrain", "train", "--plan", "rewire-v1", "--model", var parent])
             FlightStudy.FitW(Directory.GetCurrentDirectory(), parent);
         else if (args is ["flybrain", "check", "--endurance", var elapsed, "--model", var b1])
             FlightStudy.VerifyClock(elapsed, b1);
@@ -60,6 +66,8 @@ if (args.FirstOrDefault() == "flybrain")
         else
         {
             Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | check --backend b1 --run <batch> | verify --run <directory> [--recompute] | train --plan train-v1 | train --plan rewire-v1 --model <B1> | study --group A|W|B2|feedback | study --verify <batch> | study --report <inputs.json> | validate|evaluate --model <directory> [--engine chrono --native <batch>] | controls --model <directory> --native <batch> --chrono <batch> | demo --backend mock|full|b1 | free | check --free | smoke [--free]");
+            Console.Error.WriteLine("FlyBrain.cmd check --attribution <inputs.json> [--graphs]");
+            Console.Error.WriteLine("FlyBrain.cmd attribution prepare|fly|verify|report <inputs.json> <proof.json> <fit> [--jobs N|run-directory]");
             Environment.ExitCode = 2;
         }
     }
