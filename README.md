@@ -141,6 +141,10 @@ python setup.py
 
 **在 Godot 中观察与接管（CT-06 功能分支）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
 
+## 自主探索与多机互动（设计提案）
+
+[FLY-003](docs/flybrain-exploration.md) 计划取消指定航线，检验飞机能否根据局部感觉选择方向。[FLY-004](docs/flybrain-interaction.md) 计划先加入能回应的规则 NPC，再让两个独立神经实例共飞。两项均未实现。现有 `.\FlyBrain.cmd free` 是 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
+
 ## 参与开发
 
 我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，从 `develop` 创建功能分支，并向 `develop` 提交 Pull Request 和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。
