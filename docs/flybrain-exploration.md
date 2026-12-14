@@ -1,6 +1,6 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-14 · AF-01 已集成，AF-02 已完成本机开发对照，正式留出尚未预登记 · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
+2026-12-14 · AF-01 与 AF-02 已集成，正式留出尚未预登记 · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
