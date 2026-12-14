@@ -1,6 +1,6 @@
 # FlightLab · 飞行实验室
 
-**开发分支 · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
+**开发分支 `develop` · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
 **An Open Flight Simulation and Embodied Intelligence Research Platform**
 
@@ -12,12 +12,12 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 [下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
-下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 随开发分支提供，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
+下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 已在 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 集成，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
 
 <a id="quick-start"></a>
 ## 首次运行
 
-在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。体验发行版可下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录。使用开发分支时直接进入对应源码目录。两者均在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
+在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。体验发行版可下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录。体验开发功能时，在 GitHub 的分支选择器中选 `develop` 再下载源码。已有克隆可在工作树干净时运行 `git switch develop`。两者均在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
 
 ```powershell
 python setup.py
@@ -125,10 +125,10 @@ python setup.py
 
 全脑入口使用独立的稀疏 CPU 后端。首次配置按[数据与环境](docs/flybrain-probe.md) → [构建与校验](docs/flybrain-full.md) → [训练并选择 B1](docs/flybrain-b1.md)操作。仓库不含连接数据或训练权重。平飞实验保留游戏自稳，关闭教学自动驾驶。普通教学仍用[规则驾驶](core/Pilot.cs)，海岸航路仍由玩家操纵。
 
-**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)。
+**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)及[后续归因计划](docs/flybrain-spec.md#next-plan)。
 
 **无需脑模型的基线**　`.\run.cmd level native` 运行零输入 Z 和手写反馈 R，也可选 `chrono` 或 `both`。每组、每引擎分别统计 32 次扰动和 4 次配平诊断。双引擎批次约 170 MiB。打开输出目录的 `index.html` 比较轨迹，用 `.\run.cmd level-replay "<批次目录>"` 离线复算。
 
 ## 参与开发
 
-我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，并通过 Pull Request 提交改动和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。
+我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，从 `develop` 创建功能分支，并向 `develop` 提交 Pull Request 和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。

@@ -8,9 +8,15 @@
 4. 提交前检查暂存文件。不要提交本地工具、环境、录屏、报告、缓存、字形图集、数据集或模型权重。新增外部资产时需说明来源和使用条件。
 5. 改动功能时更新对应的运行说明。设计文档中的提案请与已实现功能分开描述。文档和代码使用 UTF-8，命令脚本的换行由 `.gitattributes` 管理。
 
+## 分支与合入
+
+- 默认分支 `main` 保留稳定版本。开发工作从 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分出 `feature/*`。提交 Pull Request 时将目标分支设为 `develop`，确认差异里只包含本次工作。
+- 合入前附上相应的本地测试和未测范围，核对 GitHub Actions 结果。清理临时分支前确认所需改动已合入且没有仍在使用它的 Pull Request。发行评审、合入 `main`、打标签和发布分别处理。
+- FlyBrain 实验请按[主规格第 9 节](docs/flybrain-spec.md#next-plan)区分现有基线和待实现对照。报告应能追溯到具体提交、配置和数据指纹。公开文档只放复现方法、汇总与限制，原始批次和本机路径留在本地。
+
 ## 回归测试
 
-推送和拉取请求触发 [Windows 自动检查](.github/workflows/windows.yml)。默认任务只安装原生环境。`python -B -m unittest discover -s tests -v` 使用标准库，覆盖中断续传、校验失败、临时目录选择、异常恢复、缺失字图与失败输出保护。手动触发并选择 `chrono` 后，还会安装 [Windows 锁定环境](chrono_scene/win-64.lock)并执行无窗口集成测试。
+推送和拉取请求触发 [Windows 自动检查](.github/workflows/windows.yml)。默认任务覆盖原生构建与试飞、Python 单测和模拟控制进程。它不下载全脑连接数据或训练权重。全脑、双引擎独立评测和带界面耐久须另列证据。`python -B -m unittest discover -s tests -v` 使用标准库，覆盖中断续传、校验失败、临时目录选择、异常恢复、缺失字图与失败输出保护。手动触发并选择 `chrono` 后，还会安装 [Windows 锁定环境](chrono_scene/win-64.lock)并执行无窗口集成测试。
 
 修改图形资源、启动方式或文件路径时，在带桌面的 Windows 上额外运行 [Chrono 图形回归](docs/chrono.md)。改动引擎或项目画面时，`.\run.cmd capture` 和 `.\run.cmd capture-compare` 可重新生成游戏截图。首页仅使用以下三张项目内画面，更新时复查无个人路径或外部窗口内容。
 
