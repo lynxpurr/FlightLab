@@ -25,6 +25,7 @@ sealed class LandmarkBrain : IDisposable
     }
 
     readonly Process worker;
+    readonly CancellationTokenRegistration cancellation;
     // On Windows the venv executable may launch the real interpreter as a
     // child. Use its handle for accounting and keep the launcher for shutdown.
     readonly Process? interpreter;
@@ -35,7 +36,7 @@ sealed class LandmarkBrain : IDisposable
     internal string ErrorOutput => errors.WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
     public Identity Profile { get; }
 
-    public LandmarkBrain(string root, bool twin = false, bool stallTest = false)
+    public LandmarkBrain(string root, bool twin = false, bool stallTest = false, CancellationToken stop = default)
     {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
             ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON"))
@@ -51,6 +52,12 @@ sealed class LandmarkBrain : IDisposable
         errors = worker.StandardError.ReadToEndAsync();
         try
         {
+            // Closing the viewer must also unblock a pipe during the initial handshake.
+            cancellation = stop.Register(() =>
+            {
+                try { if (!worker.HasExited) worker.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { } // Exited between the check and Kill.
+            });
             if (twin)
             {
                 if (!int.TryParse(Read(60), out int pid) || pid <= 0)
@@ -115,6 +122,7 @@ sealed class LandmarkBrain : IDisposable
 
     public void Dispose()
     {
+        cancellation.Dispose();
         try { Stop(); }
         finally { interpreter?.Dispose(); worker.Dispose(); }
     }

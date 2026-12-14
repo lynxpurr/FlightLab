@@ -1,10 +1,44 @@
 # MA-03　两个独立神经实例共飞
 
-2026-12-14 · Native 无窗口开发实验 · [共享时钟](flybrain-interaction.md#clock) · [单脑对照](flybrain-encounter.md#results) · [路线图](../ROADMAP.md#autonomy)
+2026-12-14 · Native 开发实验与 Godot 实时观察 · [共享时钟](flybrain-interaction.md#clock) · [单脑对照](flybrain-encounter.md#results) · [路线图](../ROADMAP.md#autonomy)
 
 **结果。** 两个进程分别用同一份 AF-02 冻结候选驾驶飞机。保持本机能看见同伴，只改变同伴能否看见本机，A 和 B 的操纵分别在第 193 和 205 步出现差异。脉冲直传逐步复现了互相可见时的双机状态和操纵。这个实验验证了合成感觉下的双向反馈，尚无自发合作或网络结构优势的证据。
 
-## 运行与复核
+<a id="viewer"></a>
+
+## 打开 Godot 观察窗口
+
+完成[原生安装](../README.md#quick-start)后，在仓库根目录运行以下命令。第一条使用[原 AF-02 研究环境](flybrain-landmarks.md)，第二条可在没有模型的机器上操作相同场景。
+
+```powershell
+.\FlyBrain.cmd twin demo "<原 AF-02 批次>"
+.\FlyBrain.cmd twin demo --teacher
+```
+
+可把原 AF-02 目录的绝对路径单独写在本机 `.local\brain-af02.txt` 第一行，或设置 `FLIGHTLAB_BRAIN_AF02`，随后直接用 `.\FlyBrain.cmd twin demo`。显式目录优先。神经模式核对原计划与候选的 SHA-256、两个解释器的身份和网络标识，任何失败均停止试飞。教师模式在窗口顶部明确标注。
+
+[窗口](../game/TwinViewer.cs)只运行双方互相可见的 Both 场景。等顶部出现“等待开始”后按空格，默认 0.25×，3.5 秒仿真约用 14 秒。结束后保留最后一帧，两个神经进程退出。重飞会启动新进程和新会话。
+
+| 操作 | 效果 |
+|---|---|
+| 空格、T、R、Esc | 开始或暂停、循环切换 0.25× / 0.5× / 1×、重新试飞、退出 |
+| 1、2、3、4 | 双机跟随、跟随 A、跟随 B、自由视角。暂停时也可换视角 |
+| 右键拖动、WASD、Q / E、Shift | 进入自由视角并转向、前后左右移动、降升、加速 |
+| 滚轮、M | 缩放或在自由视角前后移动。双机视角下 M 切换 4 倍机模和原尺寸 |
+
+青色为 A，橙色为 B。两侧显示本机空速、高度、坡度、滚转指令和最近一次已采用的控制窗。神经模式显示该窗全网总放电数与 18 路读出计数，教师模式显示输入脉冲。净距按两机中心的扫掠距离扣除两个 6 m 半径计算。机模放大、海岸布景、轨迹和摄像机均不改变观测或物理状态。
+
+[实时驱动](../core/TwinLive.cs)每 6 步向两个独立神经进程分别发送本机脉冲。等双方回复后才共同推进。暂停时允许接收已发出请求的回复，恢复前不应用、不再发新请求。仿真倍率是目标值，等待回复可能延长墙钟时间。视角切换不接管操纵。
+
+```powershell
+.\FlyBrain.cmd twin smoke --teacher
+.\FlyBrain.cmd twin smoke "<原 AF-02 批次>"
+.\FlyBrain.cmd twin capture "<原 AF-02 批次>"
+```
+
+[窗口检查](../game/TwinSmoke.cs)覆盖启动、暂停、变速、重飞、四种镜头和退出。神经和教师两种模式分别与对应的无窗口 Both 记录核对。世界时间线按 LF 统一换行后核对全部 421 帧。信号按 A 后 B 的顺序核对 140 个控制窗的输入脉冲和神经回复，只有新分配的回复会话标识在比对时置空。`capture` 另将六张画面写入 `captures/`。窗口验证沿用既有短测条件，未测带界面耐久、Chrono 双脑或自主合作。
+
+## 无窗口运行与复核
 
 在 `feature/flybrain-twin` 分支完成[原生安装](../README.md#quick-start)后，用规则教师跑 6 场双机试飞和逐步复算。后两条使用 `MA-03 records` 输出的目录。教师按连续观测控制，脉冲只作诊断。运行 `.\run.cmd check` 另测[失败反例](../tests/TwinChecks.cs)。
 
@@ -77,4 +111,4 @@ A 在第 120 步先出现第 14 路脉冲的差异（从零编号，塔标记仰
 
 最初的 Windows 试跑只测到了虚拟环境启动器，已排除其资源数据。有效批次使用 `FLY-004/ma-03-dev-v2`，由子进程报告实际解释器身份。[进程检查](../tests/TwinWorkers.cs)覆盖 8 个先后启动的实例及其启动器，4 个正常退出、4 个故障诊断强制回收，结束时残留为零。
 
-`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本次没有使用 Chrono、带界面共飞、独立留出或长时间耐久场景。后续[MA-04](flybrain-interaction.md#pairs)需分开验证指定任务、单向跟随和双向互动。
+`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本节计时仅覆盖无窗口 Native 短测。另见[实时观察窗口](#viewer)的功能验证。后续[MA-04](flybrain-interaction.md#pairs)需分开验证指定任务、单向跟随和双向互动。

@@ -6,6 +6,7 @@ namespace FlightLab;
 // range, action, worker identity or communications channel in their input.
 internal sealed record TwinScene(bool SeeA, bool SeeB, bool Swap) : IPairScene
 {
+    public const int Steps = 420;
     public const int Offset = 370, Stagger = 50, Heading = 40;
     public Flight Start(Seat seat)
     {

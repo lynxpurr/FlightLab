@@ -59,6 +59,25 @@ static partial class TwinBatch
                 Encode(fresh) == Encode(Execute(root, dir, null, true)));
             Check("logged both feedback directions", fresh.Effects.FeedbackA.Action > 0 &&
                 fresh.Effects.FeedbackB.Action > 0 && fresh.Effects.NeuralWindows == 0);
+            using (var viewer = new TwinLive(root, null))
+            {
+                Check("viewer waits on first frame", !viewer.Pump(true) && viewer.Ready && viewer.Frame.Tick == 0);
+                var reference = File.ReadAllLines(Path.Combine(dir, "Both", "world.jsonl"));
+                var shown = new List<string> { Encode(viewer.Frame) };
+                viewer.Paused = false;
+                for (int i = 0; i < PairSteps; i++)
+                {
+                    if (!viewer.Pump(true)) throw new InvalidDataException("Teacher viewer stalled");
+                    shown.Add(Encode(viewer.Frame));
+                    if (i != Exploration.WindowSteps - 1) continue;
+                    viewer.Paused = true;
+                    var firstWindow = viewer.Latest;
+                    Check("viewer buffers the next pair while paused", !viewer.Pump(true) &&
+                        viewer.Frame.Tick == Exploration.WindowSteps && viewer.Latest == firstWindow);
+                    viewer.Paused = false;
+                }
+                Check("viewer reproduces the teacher Both flight", viewer.Finished && reference.SequenceEqual(shown));
+            }
             void Replay() => Execute(root, dir, null, true);
             string summary = Path.Combine(dir, "summary.json");
             string metrics = Path.Combine(dir, "resources.json");

@@ -52,9 +52,9 @@ internal class Models
         Add(parent, m.Commit(), V.Zero, color);
     }
 
-    public (Node3D gear, Node3D hook) Plane(Node3D jet)
+    public (Node3D gear, Node3D hook) Plane(Node3D jet, string trim = "f56126", string blue = "16476a")
     {
-        const string white = "e5edf1", trim = "f56126", blue = "16476a", dark = "1d3143";
+        const string white = "e5edf1", dark = "1d3143";
         Node3D Body(float z, float start, float end, float len, string c)
         {
             var part = Round(jet, new(0, 0, z), start, end, len, c, 16);
@@ -281,7 +281,7 @@ internal class Models
         return root;
     }
 
-    public Node3D World(Node3D scene, Node3D ship)
+    public void SkyLight(Node3D scene, bool coast = false)
     {
         var sky = new Sky
         {
@@ -289,9 +289,9 @@ internal class Models
             {
                 SkyTopColor = new("164e9a"),
                 SkyCurve = .25f,
-                SkyHorizonColor = new("f9ede1"),
-                GroundHorizonColor = new("cfe5ec"),
-                GroundBottomColor = new("56778c")
+                SkyHorizonColor = new(coast ? "c4deed" : "f9ede1"),
+                GroundHorizonColor = new(coast ? "c4deed" : "cfe5ec"),
+                GroundBottomColor = new(coast ? "c4deed" : "56778c")
             }
         };
         scene.AddChild(new WorldEnvironment
@@ -317,6 +317,11 @@ internal class Models
             ShadowEnabled = true,
             DirectionalShadowMaxDistance = 180
         });
+    }
+
+    public Node3D World(Node3D scene, Node3D ship)
+    {
+        SkyLight(scene);
         var world = new Node3D();
         scene.AddChild(world);
         // Shorter triangles keep runway paint and turf separated at shallow camera angles.

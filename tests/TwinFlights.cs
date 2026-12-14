@@ -7,7 +7,7 @@ using static FlightLab.PairClock;
 
 static partial class TwinBatch
 {
-    const int PairSteps = 420, SoloSteps = 2400;
+    const int PairSteps = TwinScene.Steps, SoloSteps = 2400;
     enum Trial { Solo, Isolated, Reset, Blind, AOnly, BOnly, Both, Order, Swap, Binding, Direct }
     static Trial[] Plan(bool neural) => neural ? Enum.GetValues<Trial>() :
         [Trial.Blind, Trial.AOnly, Trial.BOnly, Trial.Both, Trial.Order, Trial.Swap];

@@ -1,4 +1,5 @@
 using FlightLab;
+using Candidate = LandmarkCandidate;
 using System.Numerics;
 using System.Text.Json;
 using static FlightLab.Exploration;
@@ -18,8 +19,6 @@ static partial class ExplorationBatch
     internal sealed record Sample(OpenRequest Request, Panorama View, double[] Signal, int[] Pulses,
         LandmarkBrain.Response? Brain, Steering Lateral, Controls Raw, Controls Applied);
     sealed record Receipt(Condition Case, Guid Session, int Steps, OpenEnd End, string Hash);
-    sealed record Candidate(LandmarkBrain.Identity Network, int Windows, double Penalty,
-        LandmarkFit CountReadout, LandmarkFit ContinuousReadout);
     sealed record Results(string Format, bool Neural, string PlanHash, string? CandidateHash, Receipt[] Runs);
     sealed record Trace(Receipt Run, List<Sample> Decisions, List<Vector3> Positions);
 

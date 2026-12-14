@@ -6,8 +6,8 @@ using System.Text.Json;
 // training, file writes or replacement of the network are allowed here.
 static partial class ExplorationBatch
 {
-    internal const string FrozenCandidate = "6048CE74FCF806D25F2F8E9356478652D714CB9F2CBE37CEA9561920C3AA8DD8";
-    internal const string FrozenPlan = "098BE802FC4484059D110C78AE5A26ADE1E8E584000EEAD101C4761221D32974";
+    internal const string FrozenCandidate = LandmarkCandidate.FrozenCandidate;
+    internal const string FrozenPlan = LandmarkCandidate.FrozenPlan;
     internal sealed record Solo(string Name, Guid Session, string Hash);
     internal sealed record SoloTrace(Sample[] Decisions, Vector3[] Positions);
     internal sealed record Baseline(LandmarkFit Readout, Solo[] Sources,
@@ -16,11 +16,7 @@ static partial class ExplorationBatch
 
     internal static Baseline BaselineForPair(string root, string dir, LandmarkBrain? worker)
     {
-        string file = Path.Combine(dir, "candidate.json");
-        if (Hash(file) != FrozenCandidate || Hash(Path.Combine(dir, "plan.json")) != FrozenPlan)
-            throw new InvalidDataException("MA-02 requires the frozen AF-02 candidate and plan");
-        var candidate = JsonSerializer.Deserialize<Candidate>(File.ReadAllText(file), Json)!;
-        candidate.Network.Check();
+        var candidate = LandmarkCandidate.LoadFrozen(dir);
         if (worker != null && worker.Profile != candidate.Network)
             throw new InvalidDataException("MA-02 network identity mismatch");
         var saved = JsonSerializer.Deserialize<Results>(File.ReadAllText(Path.Combine(dir, "summary.json")), Json)!;

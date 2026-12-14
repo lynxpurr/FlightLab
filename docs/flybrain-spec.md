@@ -31,7 +31,7 @@
 | FLY-004 · [MA-02 单脑与 NPC](flybrain-encounter.md#results) | 两个镜像初态 × 神经与直传 × 7 种条件 | 28 场已复算。仅 NPC 发起扰动时出现双向操纵差异。直传复现全部 14 组双机航迹 |
 | FLY-004 · [MA-03 双脑共飞](flybrain-twin.md#results) | 两实例隔离复现、7 场神经共飞和 1 场直传 | 2,980 个神经窗重算通过。两机都响应同伴反馈，直传复现互相可见时的双机状态与操纵 |
 
-**修订范围**　0.25 记录 [MA-02 合入结果](../ROADMAP.md#integration)与 [MA-03 开发对照](flybrain-twin.md#results)。自主目标选择、神经四轴控制和共同探索仍待验证。平飞和海岸的协议、冻结文件、训练预算和判据保持不变。
+**修订范围**　0.25 记录 [MA-02 合入结果](../ROADMAP.md#integration)、[MA-03 开发对照](flybrain-twin.md#results)与 [Godot 观察窗口](flybrain-twin.md#viewer)。自主目标选择、神经四轴控制和共同探索仍待验证。平飞和海岸的协议、冻结文件、训练预算和判据保持不变。
 
 ## 1　要证明什么
 
@@ -469,7 +469,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
 | 已集成 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
 | 已集成 | [MA-02](flybrain-encounter.md) | 复现 8 场单机记录，双机 1,920 窗神经重算通过。未使用新训练或独立留出 |
-| 功能分支已验证 | [MA-03](flybrain-twin.md) | 两个神经进程独立重置、控制与回收。仅验证无窗口短测，带界面性能另测 |
+| 功能分支已验证 | [MA-03](flybrain-twin.md) | 两个神经进程独立重置、控制与回收。[Godot 观察窗口](flybrain-twin.md#viewer)已复现 Both 短测，资源数据限无窗口批次 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 
