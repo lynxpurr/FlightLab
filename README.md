@@ -129,6 +129,8 @@ python setup.py
 
 **无需脑模型的基线**　`.\run.cmd level native` 运行零输入 Z 和手写反馈 R，也可选 `chrono` 或 `both`。每组、每引擎分别统计 32 次扰动和 4 次配平诊断。双引擎批次约 170 MiB。打开输出目录的 `index.html` 比较轨迹，用 `.\run.cmd level-replay "<批次目录>"` 离线复算。
 
+**海岸规则驾驶**　`.\FlyBrain.cmd check --coast` 使用普通 Python 运行零输入和规则教师。加 `--chrono` 可在两套引擎独立试飞。见[38 维协议、结果与复算](docs/flybrain-coast.md)。B1 的[独立接入与回滚](docs/flybrain-m6.md)另有记录。
+
 ## 参与开发
 
 我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，从 `develop` 创建功能分支，并向 `develop` 提交 Pull Request 和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。

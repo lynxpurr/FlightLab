@@ -6,7 +6,7 @@
 
 ## 交付内容与范围
 
-- [源码与普通游戏安装](../README.md)、[本地工具引导](../setup.py)、[检查程序](../tests/Program.cs)和[平飞配置](flybrain-level-v1.json)随源码交付。此次 Git 归档的 SHA-256 为 `13b3ee232994767267d1813bceb2be941b22a3de3be7912b153061087c67e9b6`。复核其他机器生成的归档时先确认 Git 提交和套件字节，归档元数据可能不同。
+- [源码与普通游戏安装](../README.md)、[本地工具引导](../setup.py)、[检查程序](../tests/Program.cs)和[平飞配置](flybrain-level-v1.json)随源码交付。此次 Git 归档的 SHA-256 为 `13b3ee232994767267d1813becb2be941b22a3de3be7912b153061087c67e9b6`。复核其他机器生成的归档时先确认 Git 提交和套件字节，归档元数据可能不同。
 - 可选模型依次参见[数据来源、校验与使用边界](flybrain-probe.md)、[依赖锁](../flybrain/requirements.lock)、[独立 CPU 构建与复算](flybrain-full.md)、[B1 训练及模型卡](flybrain-b1.md)和[双引擎性能及已知限制](flybrain-study.md#evidence)。本次 B1 的 model.json SHA-256 为 `8f135883c4e0e2c24aed8d20aabd1154e6db040efa65eccfe563f9b072718b2e`。
 - 本机已有 .NET SDK 10.0.405 和 Godot 4.8 Mono。测试将两个工具目录复制到独立的 LOCALAPPDATA，运行 setup.py 确认两项已安装，使用独立的 NuGet 包目录重新构建。普通 Python 为 3.14.0，模型环境为单独安装的 Python 3.12.10 和锁定的 13 个包。使用已安装的 PyChrono 10 和现有的只读研究输入、稀疏 CPU 构建。
 - 回滚通过进程隔离配置完成。未卸载共享依赖，未在空白 Windows 上联网重装全部工具，未验证其他平台或 B2。本记录不包含发行审批。上游代码、图数据、缓存、衍生权重及完整日志各自留在本机，分发条件未核清的材料不随源码发布。
