@@ -71,7 +71,9 @@ public sealed class ExperimentRunner : IDisposable
         LevelBaseline.CheckState(Plane, 0, default);
         pending = Task.Run<LevelWindow?>(() =>
         {
-            client = new(root, policy, injection, limits ?? new(), record, lifetime.Token);
+            var profile = policy == "b1" ? new B1Profile(Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_B1")
+                ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_B1 to a frozen B1 folder")) : null;
+            client = new(root, policy, injection, limits ?? new(), record, lifetime.Token, profile);
             ProcessId = client.ProcessId;
             client.Reset(Episode, seed);
             return (LevelWindow?)null;

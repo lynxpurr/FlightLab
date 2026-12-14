@@ -8,11 +8,26 @@ if (args.FirstOrDefault() == "flybrain")
     {
         if (args is ["flybrain", "verify", "--run", var dir])
         {
-            if (File.Exists(Path.Combine(dir, "model.json"))) FullBatch.Verify(dir);
+            if (File.Exists(Path.Combine(dir, "frozen.json"))) TrainedBatch.Verify(dir);
+            else if (File.Exists(Path.Combine(dir, "model.json"))) FullBatch.Verify(dir);
             else MockBatch.Verify(dir);
         }
         else if (args is ["flybrain", "verify", "--run", var batchPath, "--recompute"])
-            FullBatch.Verify(batchPath, Directory.GetCurrentDirectory());
+        {
+            if (File.Exists(Path.Combine(batchPath, "frozen.json"))) TrainedBatch.Verify(batchPath, Directory.GetCurrentDirectory());
+            else FullBatch.Verify(batchPath, Directory.GetCurrentDirectory());
+        }
+        else if (args is ["flybrain", "validate" or "evaluate", "--model", var candidate])
+            TrainedBatch.Run(Directory.GetCurrentDirectory(), candidate, args[1] == "validate" ? "validation" : "native");
+        else if (args is ["flybrain", "evaluate", "--model", var frozen, "--engine", "chrono", "--native", var native])
+            TrainedBatch.Run(Directory.GetCurrentDirectory(), frozen, "chrono", native);
+        else if (args is ["flybrain", "controls", "--model", var fit, "--native", var first, "--chrono", var second])
+            B1Controls.Run(Directory.GetCurrentDirectory(), first, second, fit);
+        else if (args is ["flybrain", "controls", "--verify", var record, "--native", var n, "--chrono", var c])
+            B1Controls.Run(Directory.GetCurrentDirectory(), n, c, null, record);
+        else if (args is ["flybrain", "train", "--plan", "train-v1"]) TrainPlan.Fit(Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "check", "--backend", "b1", "--run", var evidence])
+            B1Checks.Run(evidence);
         else if (args is ["flybrain", "check", "--free"]) FreeChecks.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "check", "--backend", "full"])
         {
@@ -28,7 +43,7 @@ if (args.FirstOrDefault() == "flybrain")
         }
         else
         {
-            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | verify --run <directory> [--recompute] | demo | free | check --free | smoke [--free]");
+            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | check --backend b1 --run <batch> | verify --run <directory> [--recompute] | train --plan train-v1 | validate|evaluate --model <directory> [--engine chrono --native <batch>] | controls --model <directory> --native <batch> --chrono <batch> | demo --backend mock|full|b1 | free | check --free | smoke [--free]");
             Environment.ExitCode = 2;
         }
     }

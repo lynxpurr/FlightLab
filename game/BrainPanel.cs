@@ -14,6 +14,8 @@ public partial class Instruments
     public Action<int>? SelectBrainGain;
     public BrainTrial? FreePreset { get; private set; }
     public int RequestedGain { get; set; }
+    string? b1Case;
+    bool trained => b1Case != null;
     int shownTick;
     ulong refreshBrainAt;
     static readonly Color Grid = new("365061");
@@ -23,6 +25,7 @@ public partial class Instruments
     public void ClearBrain()
     {
         BrainSuite = null;
+        b1Case = null;
         FreePreset = null;
         BrainWindows.Clear();
         points.Clear();
@@ -30,9 +33,10 @@ public partial class Instruments
         refreshBrainAt = 0;
     }
 
-    public void StartTrace(LevelSuite level, BrainTrial? trial, int gain, Flight start)
+    public void StartTrace(LevelSuite level, BrainTrial? trial, int gain, Flight start, string? b1)
     {
         BrainSuite = level;
+        b1Case = b1;
         FreePreset = trial;
         RequestedGain = gain;
         points.Add(new(start.Pos.Y, start.Pos.Y, 0, 0, level.Errors(level.Observe(start))));
@@ -80,7 +84,7 @@ public partial class Instruments
         Tile(24, 102, 324, 181, Navy);
         Txt(42, 135, state, 21, gain == 0 ? Coral : Mint);
         Txt(188, 134, $"窗  {n} / 600", 16, Snow);
-        Txt(42, 165, $"A1   ·   低速同步     {k / 120.0:F1} 秒 / {point.Wall:F1} 秒", 16, Sub);
+        Txt(42, 165, $"{(trained ? "B1" : "A1")}   ·   低速同步     {k / 120.0:F1} 秒 / {point.Wall:F1} 秒", 16, Sub);
         if (FreePreset != null)
         {
             Txt(42, 191, $"输出增益  {gain}×", 17, Snow);
@@ -96,8 +100,8 @@ public partial class Instruments
         }
         else
         {
-            Txt(42, 202, "原始读出    ·    固定 1×", 19, Mint);
-            Txt(42, 232, "目标 600 m     初始 620 m", 16, Snow);
+            Txt(42, 202, trained ? "训练读出    ·    固定 1×" : "原始读出    ·    固定 1×", 19, Mint);
+            Txt(42, 232, $"目标 600 m     初始 {points[0].Height:F0} m", 16, Snow);
         }
         Txt(42, 268, $"非零操纵  {w?.Nonzero ?? 0} / {n} 窗", 16, Snow);
         if (point.Wall > 0) Txt(268, 268, $"{k / 120.0 / point.Wall:F2}×", 15, Sub, true);
@@ -160,6 +164,18 @@ public partial class Instruments
         Txt(185, 640, $"坡度 {e.BankDeg:F1}°", 16, Snow);
     }
 
+    static string B1Activity(int[] counts, int axis)
+    {
+        ReadOnlySpan<int> pairs = axis is 0 or 3 ? [0, 1, 3, 5, 8] : [2, 4, 6, 7];
+        int active = 0;
+        foreach (int pair in pairs)
+        {
+            if (counts[pair * 2] > 0) active++;
+            if (counts[pair * 2 + 1] > 0) active++;
+        }
+        return $"{active}/{pairs.Length * 2}";
+    }
+
     void DrawSignals(int n, BrainWindow? current)
     {
         float x = W - 348;
@@ -192,7 +208,7 @@ public partial class Instruments
         Tile(x, 270, 324, 387, Navy);
         Txt(x + 18, 302, "四轴操纵", 20, Snow);
         Txt(x + 167, 301, $"最近 6 秒   ±{scale * 100:F0}%", 15, Sub);
-        Txt(x + 18, 329, "读出 + / − Hz", 14, Sub);
+        Txt(x + 18, 329, trained ? "活跃读出 / 总数" : "读出 + / − Hz", 14, Sub);
         Txt(x + 160, 329, "原始 %", 15, Coral);
         Txt(x + 247, 329, "实际 %", 15, Mint);
         for (int axis = 0; axis < 4; axis++)
@@ -201,7 +217,9 @@ public partial class Instruments
             Txt(x + 18, y, Channels[axis], 17, Snow);
             if (b != null)
             {
-                Txt(x + 63, y, $"{20 * b.Counts[axis * 2]}/{20 * b.Counts[axis * 2 + 1]}", 15, Sub, true);
+                string activity = trained ? B1Activity(b.Counts, axis) :
+                    $"{20 * b.Counts[axis * 2]}/{20 * b.Counts[axis * 2 + 1]}";
+                Txt(x + 63, y, activity, 15, Sub, true);
                 Txt(x + 184, y, $"{current!.Raw[axis] * 100:+0.0;-0.0;0.0}", 17, Coral, true, true);
                 Txt(x + 270, y, $"{current.Actual[axis] * 100:+0.0;-0.0;0.0}", 17, Mint, true, true);
             }

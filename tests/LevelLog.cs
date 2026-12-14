@@ -65,11 +65,11 @@ static class LevelLog
         Replay(dir, suite, c, group.ToString(), null);
 
     internal static LevelResult Replay(string dir, LevelSuite suite, LevelCase c, string group,
-        Action<LevelWindow>? verify, int brainSteps = 0)
+        Action<LevelWindow>? verify, int brainSteps = 0, bool independentCase = false)
     {
         using var state = File.OpenText(Path.Combine(dir, "state.csv"));
         using var windows = File.OpenText(Path.Combine(dir, "windows.jsonl"));
-        var f = suite.Start(c);
+        var f = independentCase ? suite.InitialState(c) : suite.Start(c);
         var score = new LevelEvaluation(suite);
         Controls input = default;
         if (state.ReadLine() != Header || state.ReadLine() != State(0, f, group, suite.Errors(suite.Observe(f))))

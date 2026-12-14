@@ -4,6 +4,7 @@ cd /d "%~dp0"
 if not defined FLIGHTLAB_BRAIN_PYTHON if exist ".local\brain-python.txt" set /p "FLIGHTLAB_BRAIN_PYTHON="<".local\brain-python.txt"
 if not defined FLIGHTLAB_BRAIN_DATA if exist ".local\brain-data.txt" set /p "FLIGHTLAB_BRAIN_DATA="<".local\brain-data.txt"
 if not defined FLIGHTLAB_BRAIN_HOME if exist ".local\brain-home.txt" set /p "FLIGHTLAB_BRAIN_HOME="<".local\brain-home.txt"
+if not defined FLIGHTLAB_BRAIN_B1 if exist ".local\brain-b1.txt" set /p "FLIGHTLAB_BRAIN_B1="<".local\brain-b1.txt"
 if /i "%~1"=="report" (
     if /i not "%~2"=="--free" exit /b 2
     if "%~3"=="" exit /b 2
@@ -61,7 +62,8 @@ if /i "%~1"=="free" (
     if not "%~3"=="" exit /b 2
     set "BACKEND=free"
 ) else if /i "%~2"=="--backend" (
-    if /i not "%~3"=="mock" if /i not "%~3"=="full" exit /b 2
+    if /i not "%~3"=="mock" if /i not "%~3"=="full" if /i not "%~3"=="b1" exit /b 2
+    if /i "%~3"=="b1" set "BACKEND=b1"
     if /i "%~3"=="full" set "BACKEND=full"
 ) else if not "%~2"=="" exit /b 2
 if /i "%~1"=="capture" if "%BACKEND%"=="mock" exit /b 2

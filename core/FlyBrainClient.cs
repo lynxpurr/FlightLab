@@ -28,7 +28,7 @@ public sealed partial record BrainProtocol(string Model, string Mapping, int Str
         JsonSerializer.Serialize(new { v = 1, type = "step", episode, seq, tick, obs });
     public static string Close => JsonSerializer.Serialize(new { v = 1, type = "close" });
 
-    static JsonElement Read(string line, string type)
+    internal static JsonElement Read(string line, string type)
     {
         if (Encoding.UTF8.GetByteCount(line) >= MaxLine || line.Contains('\n'))
             throw new InvalidDataException("Protocol line length or framing");
@@ -88,24 +88,27 @@ internal sealed class FlyBrainClient : IDisposable
     readonly Action<BrainExchange>? record;
     readonly Task errors;
     readonly BrainProtocol protocol;
+    readonly B1Profile? candidate;
     string diagnostic = "";
     string episode = "";
     int sequence;
 
     public FlyBrainClient(string project, string policy, string injection, BrainTimeouts limits,
-        Action<BrainExchange>? record, CancellationToken token)
+        Action<BrainExchange>? record, CancellationToken token, B1Profile? candidate = null)
     {
         this.limits = limits;
         this.record = record;
+        if ((policy == "b1") != (candidate != null)) throw new ArgumentException("Expected a B1 profile");
+        this.candidate = candidate;
         int strength = policy switch
         {
-            "zero" or "feedback" => 0, "full-300" => 300, "full-600" => 600, "full-900" => 900,
+            "zero" or "feedback" => 0, "full-300" => 300, "full-600" => 600, "full-900" => 900, "b1" => 160,
             _ => throw new ArgumentException("Unknown brain policy")
         };
         bool full = strength > 0;
         if (full && injection != "") throw new ArgumentException("Fault injection is mock only");
-        string script = Path.Combine(project, "flybrain", full ? "full.py" : "mock.py");
-        protocol = full ? BrainProtocol.Active(strength).Protocol : BrainProtocol.For(script, policy);
+        string script = Path.Combine(project, "flybrain", candidate != null ? "b1.py" : full ? "full.py" : "mock.py");
+        protocol = candidate?.Protocol ?? (full ? BrainProtocol.Active(strength).Protocol : BrainProtocol.For(script, policy));
         string python = full ? Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
             ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON")
             : Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python";
@@ -113,7 +116,7 @@ internal sealed class FlyBrainClient : IDisposable
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = project,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { "-I", "-B", "-u", script, policy, injection }
+            ArgumentList = { "-I", "-B", "-u", script, policy, candidate?.Folder ?? injection }
         };
         if (full) info.Environment["OPENBLAS_NUM_THREADS"] = "1";
         token.ThrowIfCancellationRequested();
@@ -189,9 +192,11 @@ internal sealed class FlyBrainClient : IDisposable
         var obs = observation.Values();
         var row = Exchange(BrainProtocol.Step(episode, seq, tick, obs), limits.StepMs, $"step {seq}");
         var u = BrainProtocol.Action(row.Reply, episode, seq, tick);
-        if (protocol.Strength > 0) Latest = protocol.Readout(row.Reply, seq, obs, u);
+        var raw = u;
+        if (candidate != null) Latest = candidate.Verify(row.Reply, seq, u, out raw);
+        else if (protocol.Strength > 0) Latest = protocol.Readout(row.Reply, seq, obs, u);
         sequence++;
-        return new(seq, tick, obs, u, new((float)u[0], (float)u[1], (float)u[2], (float)u[3], false), row.ElapsedMs, Latest == null ? 0 : 500);
+        return new(seq, tick, obs, raw, new((float)u[0], (float)u[1], (float)u[2], (float)u[3], false), row.ElapsedMs, Latest == null ? 0 : 500);
     }
 
     public void Close() => BrainProtocol.Closed(Exchange(BrainProtocol.Close, 2000, "close", true).Reply);

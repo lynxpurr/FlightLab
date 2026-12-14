@@ -1,0 +1,38 @@
+{
+  "Train": [
+    {"Seed":83101,"Case":{"Id":"train-01","DeltaHeightM":24,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83102,"Case":{"Id":"train-02","DeltaHeightM":-24,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83103,"Case":{"Id":"train-03","DeltaHeightM":12,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83104,"Case":{"Id":"train-04","DeltaHeightM":-12,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83105,"Case":{"Id":"train-05","DeltaHeightM":0,"DeltaAirspeedMps":6,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83106,"Case":{"Id":"train-06","DeltaHeightM":0,"DeltaAirspeedMps":-6,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83107,"Case":{"Id":"train-07","DeltaHeightM":0,"DeltaAirspeedMps":3,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83108,"Case":{"Id":"train-08","DeltaHeightM":0,"DeltaAirspeedMps":-3,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83109,"Case":{"Id":"train-09","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":7,"BankDeg":10}},
+    {"Seed":83110,"Case":{"Id":"train-10","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":-7,"BankDeg":-10}},
+    {"Seed":83111,"Case":{"Id":"train-11","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":4,"BankDeg":-6}},
+    {"Seed":83112,"Case":{"Id":"train-12","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":-4,"BankDeg":6}},
+    {"Seed":83113,"Case":{"Id":"train-13","DeltaHeightM":18,"DeltaAirspeedMps":-4,"HeadingDeg":-5,"BankDeg":3,"wind_x_mps":2,"WindTicks":[720,1200]}},
+    {"Seed":83114,"Case":{"Id":"train-14","DeltaHeightM":-18,"DeltaAirspeedMps":4,"HeadingDeg":5,"BankDeg":-3,"wind_x_mps":-2,"WindTicks":[720,1200]}},
+    {"Seed":83115,"Case":{"Id":"train-15","DeltaHeightM":14,"DeltaAirspeedMps":5,"HeadingDeg":3,"BankDeg":6,"wind_x_mps":-4,"WindTicks":[1080,1560]}},
+    {"Seed":83116,"Case":{"Id":"train-16","DeltaHeightM":-14,"DeltaAirspeedMps":-5,"HeadingDeg":-3,"BankDeg":-6,"wind_x_mps":4,"WindTicks":[1080,1560]}}
+  ],
+  "Validation": [
+    {"Seed":83201,"Case":{"Id":"validation-01","DeltaHeightM":16,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83202,"Case":{"Id":"validation-02","DeltaHeightM":-17,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83203,"Case":{"Id":"validation-03","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":5,"BankDeg":-4}},
+    {"Seed":83204,"Case":{"Id":"validation-04","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":-5,"BankDeg":4}},
+    {"Seed":83205,"Case":{"Id":"validation-05","DeltaHeightM":12,"DeltaAirspeedMps":-3,"HeadingDeg":5,"BankDeg":4,"wind_x_mps":2.5,"WindTicks":[840,1260]}},
+    {"Seed":83206,"Case":{"Id":"validation-06","DeltaHeightM":-12,"DeltaAirspeedMps":3,"HeadingDeg":-5,"BankDeg":-4,"wind_x_mps":-2.5,"WindTicks":[840,1260]}}
+  ],
+  "Holdout": [
+    {"Seed":83301,"Case":{"Id":"holdout-01","DeltaHeightM":19,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83302,"Case":{"Id":"holdout-02","DeltaHeightM":-21,"DeltaAirspeedMps":0,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83303,"Case":{"Id":"holdout-03","DeltaHeightM":0,"DeltaAirspeedMps":4.5,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83304,"Case":{"Id":"holdout-04","DeltaHeightM":0,"DeltaAirspeedMps":-5.5,"HeadingDeg":0,"BankDeg":0}},
+    {"Seed":83305,"Case":{"Id":"holdout-05","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":5.5,"BankDeg":7}},
+    {"Seed":83306,"Case":{"Id":"holdout-06","DeltaHeightM":0,"DeltaAirspeedMps":0,"HeadingDeg":-6.5,"BankDeg":-9}},
+    {"Seed":83307,"Case":{"Id":"holdout-07","DeltaHeightM":16,"DeltaAirspeedMps":-3.5,"HeadingDeg":4,"BankDeg":2,"wind_x_mps":-3.5,"WindTicks":[900,1380]}},
+    {"Seed":83308,"Case":{"Id":"holdout-08","DeltaHeightM":-16,"DeltaAirspeedMps":3.5,"HeadingDeg":-4,"BankDeg":-2,"wind_x_mps":3.5,"WindTicks":[900,1380]}}
+  ]
+}

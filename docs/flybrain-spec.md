@@ -1,14 +1,14 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.7　|　2026-12-13　|　Native 完成 M3 工程诊断，平飞恢复未过线**
+**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.8　|　2026-12-14　|　B1 通过双引擎平飞 E2，E3 未通过**
 
 适用于 FlightLab 项目根目录。本文与[平飞验收配置](flybrain-level-v1.json)共同定义首期开发范围。阈值沿用冻结的工程目标。首轮本机结果见[全脑诊断](flybrain-full.md)。项目现状见 [README](../README.md)，原有[游戏设计](design.md)继续适用。
 
 **研究顺序**　先用 FLY-001 冻结初态、扰动和计分（M0）。随后独立验证全脑模型能否跨窗连续推进（M1）和外部控制会话能否可靠驱动游戏（M2）。两者通过后才让真实神经输出闭环操纵飞机（M3）。M4 首先冻结连接组，训练外围映射和读出。自研模仿学习、强化学习及更多场景均非接入前提。
 
-**现有证据**　以开发分支 `6687051` 为起点。S1～S5、天气、多机进近和复飞转向验证了场景、物理、脚本交通与手写规则。保留这些回归，暂缓连续多次避让、动态航路重规划和冲突解除后的自动返航着陆。它们可独立扩展为 FLY-002 用例。已有独立全脑探测与未训练神经试飞。当前没有训练权重。
+**现有证据**　以开发分支 `6687051` 为起点。S1～S5、天气、多机进近和复飞转向验证了场景、物理、脚本交通与手写规则。保留这些回归，暂缓连续多次避让、动态航路重规划和冲突解除后的自动返航着陆。它们可独立扩展为 FLY-002 用例。已完成独立全脑探测、A1 未训练试飞与 B1 外围读出训练。仓库不分发权重。
 
-**实现进度**　开发分支 `a14e169` 已实现 M0 以及 M2 中的本地 Z/R 对照、逐步记录和复算。修订 0.6 增加 [CPU 全脑探测和模拟控制](flybrain-probe.md)，两条路径分别验证。保留原协议、配置和全部阈值。修订 0.7 增加稀疏 CPU 后端、OpenCL 离线测试及真实闭环。M3 完成 E1 所需的 Native 诊断。M4～M6 和 E2～E4 尚未达成。
+**实现进度**　开发分支 `a14e169` 已实现 M0 以及 M2 中的本地 Z/R 对照、逐步记录和复算。修订 0.6 增加 [CPU 全脑探测和模拟控制](flybrain-probe.md)，两条路径分别验证。保留原协议、配置和全部阈值。修订 0.7 增加稀疏 CPU 后端、OpenCL 离线测试及真实闭环。M3 完成 E1 所需的 Native 诊断。修订 0.8 完成 M4 和 M5 的跨引擎部分。[B1](flybrain-b1.md) 通过 E2。错时和直接映射也满分，E3 的两个差值条件均不满足。完整 A/W 评测和 M6 实时耐久尚未完成。
 
 | 套件 | 分母与范围 | 前置工作 |
 |---|---|---|
@@ -337,18 +337,19 @@ M1 在独立 Windows x64 环境运行 Brian2 CPU 探测，使用完整 v783 连�
 
 另设[自由试飞与弱信号检查](flybrain-free.md)，入口为 `.\FlyBrain.cmd free`。采用独立初态和种子，不产生 level-v1 评分。原 A1 演示的 1 倍读出不可调。两种入口都显示独立的同初态零输入参考轨迹。
 
-### 8.6　计划中的训练和归因命令
+### 8.6　B1 训练和归因命令
 
-以下命令尚未实现。
+按[B1 模型卡](flybrain-b1.md)准备独立 CPU 环境。以下变量分别指向训练输出、Native 和 Chrono 批次目录。固定使用 level-v1。验证回合、留出回合和公开回归均单列，任何回合都不得用于事后选模。
 
 ```powershell
 .\FlyBrain.cmd train --plan train-v1
-.\FlyBrain.cmd evaluate --suite docs\flybrain-level-v1.json --engine native --groups B --model candidate-v1
-.\FlyBrain.cmd evaluate --suite docs\flybrain-level-v1.json --engine chrono --groups B --model candidate-v1
-.\FlyBrain.cmd ablate --suite docs\flybrain-level-v1.json --engine both --model candidate-v1
+.\FlyBrain.cmd validate --model $model
+.\FlyBrain.cmd evaluate --model $model
+.\FlyBrain.cmd evaluate --model $model --engine chrono --native $native
+.\FlyBrain.cmd controls --model $model --native $native --chrono $chrono
 ```
 
-训练和归因命令的计划退出码为 0 通过、1 完整执行但目标未通过、2 缺依赖或配置无效、3 运行异常或证据不完整、4 人工取消。命令打印批次目录和失败摘要，不能吞掉子进程错误。
+当前命令沿用 FlyBrain 诊断的退出语义。0 表示生成或复核完整记录，2 表示参数不符，3 表示运行或校验失败。任务是否过线取决于报告中的通过矩阵。训练依赖、模型或批次不一致时终止。完整 A/W 与长时性能检查仍按第 6、7 节规划。
 
 ## 9　下一阶段验收与变更管理
 
