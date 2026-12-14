@@ -6,7 +6,15 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "coast", "recompute" or "audit", var frozenCoast, var reservation, var evaluation])
+        if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
+            CoastProtocolBatch.ControlDiagnostic(Directory.GetCurrentDirectory(), parentDir, resultsDir, args[3] == "recompute");
+        else if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
+            CoastProtocolBatch.ControlCommand(Directory.GetCurrentDirectory(), originalCoast, controlFit, "fit", "", 1);
+        else if (args is ["flybrain", "coast", "controls", "run" or "verify", "regression" or "fresh", _, _]
+            or ["flybrain", "coast", "controls", "run", "regression" or "fresh", _, _, "--jobs", _])
+            CoastProtocolBatch.ControlCommand(Directory.GetCurrentDirectory(), args[5], args[6], args[3], args[4],
+                args.Length == 9 ? int.Parse(args[8]) : 2);
+        else if (args is ["flybrain", "coast", "recompute" or "audit", var frozenCoast, var reservation, var evaluation])
             CoastProtocolBatch.Diagnostic(Directory.GetCurrentDirectory(), frozenCoast, reservation, evaluation, args[2] == "recompute");
         else if (args is ["flybrain", "coast", "evaluate" or "verify-evaluation", var coastal, var layouts, var flights])
             CoastProtocolBatch.Evaluate(Directory.GetCurrentDirectory(), coastal, layouts, flights, args[2] == "verify-evaluation");
@@ -90,6 +98,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd coast controls fit|report|recompute <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
             Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");
             Console.Error.WriteLine("FlyBrain.cmd attribution prepare|fly|verify|report <inputs.json> <proof.json> <fit> [--jobs N|run-directory]");

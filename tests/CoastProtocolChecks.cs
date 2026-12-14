@@ -41,8 +41,45 @@ static class CoastProtocolChecks
         check("coast v2 surface distance and ordinal tie", slots[0][1] == 110 && slots[1][1] == -100 &&
             CoastObservation.Nearby([b, a with { Radius = 21 }], default, default, 9)[0][1] == 110);
         Protocol(first, check);
+        Counterfactuals(both, check);
         CoastProtocolBatch.CheckPartitions(root, check);
         Clock(root, level, config, check);
+    }
+
+    static void Counterfactuals(CoastObservation pair, Action<string, bool> check)
+    {
+        var original = pair.Flatten();
+        var masked = CoastProtocolBatch.Visible("M", pair).Flatten();
+        check("CT-05 masks both near slots only, leaving the original intact",
+            masked.Take(22).SequenceEqual(original.Take(22)) && masked.Skip(22).All(v => v == 0) &&
+            original[22] == 1 && original[30] == 1 && pair.Flatten().SequenceEqual(original) &&
+            CoastProtocolBatch.Visible("P", pair).Flatten().SequenceEqual(original));
+        var scales = Enumerable.Repeat(1.0, 9).ToArray();
+        var phase = Enumerable.Repeat(.25, 9).ToArray();
+        double[] weights = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+        var obs = pair with { Obs = new double[12] };
+        obs.Obs[2] = .0625;
+        Controls Step(CoastCounterfactual c, int tick) => c.Decide(obs, tick, "test", _ => { });
+        var pulse = new CoastCounterfactual("P", weights, scales, phase, 300);
+        var direct = new CoastCounterfactual("D", weights, scales, phase, 300);
+        var silent = new CoastCounterfactual("S", weights, scales, phase, 300);
+        check("CT-05 pulse carry, phase isolation, continuous direct and silence",
+            Step(pulse, 0).Yaw == 0 && Step(pulse, 6).Yaw == .125 && phase[0] == .25 &&
+            Step(direct, 0).Yaw == .0625 && Step(silent, 0) == default);
+        var source = Enumerable.Range(0, 7).Select(i => { var row = new int[18]; row[0] = i; return row; }).ToArray();
+        var shifted = new CoastCounterfactual("T", weights, scales, phase, 300, source);
+        check("CT-05 T wraps at the actual source length",
+            Enumerable.Range(0, 15).All(i => Step(shifted, 6*i).Yaw == (i+300)%7 / 8.0));
+        bool Reject(Action probe)
+        {
+            try { probe(); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        check("CT-05 rejects unpaired, empty and out-of-order controls",
+            Reject(() => new CoastCounterfactual("T", weights, scales, phase, 300)) &&
+            Reject(() => new CoastCounterfactual("T", weights, scales, phase, 300, [])) &&
+            Reject(() => new CoastCounterfactual("P", weights, scales, phase, 300, source)) &&
+            Reject(() => Step(shifted, 0)));
     }
 
     static void Protocol(CoastObservation obs, Action<string, bool> check)
