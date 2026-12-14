@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平飞归因对照 · FlightLab</title>
+<style>
+:root{font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:#172f3d;background:#f3f6f8}
+*{box-sizing:border-box}body{max-width:1230px;margin:auto;padding:32px 4% 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b,small{letter-spacing:.04em}small,footer,p{color:#456170}h1{margin:8px 0;font-size:clamp(1.8rem,4vw,2.9rem);letter-spacing:-.03em}
+h2{margin:0;font-size:1.21rem}p{margin:6px 0 18px;font-size:.93rem}
+a{color:#075e75;text-underline-offset:4px}nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+select{padding:7px 24px 7px 10px;border:1px solid #a6bbc6;font:inherit;color:#123348;background:white;border-radius:6px}
+section{padding:22px clamp(12px,2vw,25px);border-radius:10px;background:white;margin:20px 0;border:1px solid #d9e3e9}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #e2e8ec}th{color:#496477;font-weight:500;background:#f6f9fa;font-size:.83rem}
+td:first-child,th:first-child{text-align:left}tr:last-child td{border:none}tbody tr:hover{background:#f4faf9}
+.meter{display:inline-block;position:relative;width:95px;background:#e2ecee;vertical-align:middle;margin-right:10px;height:9px;border-radius:2px}
+.meter i{display:block;background:#087d78;height:100%;border-radius:2px}
+.meter::after{content:"";position:absolute;top:-4px;left:var(--ref);height:17px;width:2px;background:#1c394a}
+.note{padding:12px 18px;border-left:4px solid #0e7d7c;background:#e1f1ee;margin:20px 0;color:#114642}
+.muted{color:#5d7180}footer{font-size:.82rem;overflow-wrap:anywhere}code{font-size:.85rem}
+@media(max-width:640px){body{padding:20px 12px}nav{font-size:.87rem}th,td{padding:9px 6px}
+header{display:block}header nav{margin-top:10px}.meter{width:52px}
+td:first-child,th:first-child{position:sticky;left:0;background:#f6f9fa;z-index:1;box-shadow:1px 0 #d9e3e9}}
+</style>
+<header><b>FLIGHTLAB　/　FLY-001</b><nav><a href="episodes.csv">回合 CSV</a><a href="comparison.json">比较数据 JSON</a></nav></header>
+<h1>平飞归因对照</h1>
+<p>独立闭环和同输入诊断分别统计。每个条件包含 32 个正式回合，另列 4 个配平回合。仅适用于虚构飞机软件仿真。</p>
+<nav>
+<label>引擎　<select id="engine"><option>Native</option><option>Chrono</option></select></label>
+<label>读出　<select id="condition"><option value="frozen-B1">冻结 B1</option><option value="refit">同预算重训</option></select></label>
+</nav>
+<div class="note" id="verdict" aria-live="polite"></div>
+<section><h2>独立闭环 · 通过数与代价</h2>
+<p>每个控制器只看自己的飞机。配对四格依次为双通过、仅 B1 通过、仅对照通过、双失败。净胜为 B1 减对照。总变差条越短表示相邻动作变化越少，竖线标出 B1 的均值。</p>
+<div class="scroll"><table><thead><tr><th>控制器</th><th>正式通过</th><th>配平</th><th>配对四格</th><th>净胜</th><th>平均总变差</th><th>稳定时刻均值 / s</th><th>决策合计 / s</th></tr></thead><tbody id="flights"></tbody></table></div>
+<p>稳定时刻取最后一次进入并持续满足四项误差阈值的首个物理步，仅对存在该时刻的回合求均值。决策时间包含网络通信，不含物理推进与模型加载，受并行负载影响。</p></section>
+<section><h2>同输入诊断 · 19,200 个控制窗</h2>
+<p>以下各组都使用 B1 归档观测。计数差异要求 18 路中至少一路不同。动作差异按四轴实际单精度控制量计算。直传的计数来自编码器。</p>
+<div class="scroll"><table><thead><tr><th>对照</th><th>有输入时计数差异</th><th>全零输入时计数差异</th><th>限幅前差异窗</th><th>实际动作差异窗</th><th>计数总和</th><th>特征秩</th><th>首次计数差异</th></tr></thead><tbody id="diagnostics"></tbody></table></div></section>
+<section><header><h2>逐回合复核</h2><label>对照　<select id="arm"></select></label></header>
+<p>初态与种子逐项配对。表中四项误差为末 10 秒均方根，配平不计入正式通过数。</p>
+<div class="scroll"><table><thead><tr><th>初态 / 种子</th><th>B1</th><th>对照</th><th>高度 m</th><th>空速 m/s</th><th>航向 °</th><th>横滚 °</th><th>总变差</th><th>决策 P99 ms</th><th>首因</th></tr></thead><tbody id="trials"></tbody></table></div></section>
+<footer>本报告不改变 E3。两组成绩接近时只能说明此套任务的区分能力有限。<br>方案 SHA-256　<code id="plan"></code><br>批次清单 SHA-256　<code id="manifest"></code></footer>
+<script type="application/json" id="data">/*ATTRIBUTION_DATA*/</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el('data').textContent);
+const {Groups,Rows}=data.Matrix;
+const name=t=>t==='direct'?'编码直传':'锁边 '+t;
+const num=(v,n=3)=>v==null?'—':v.toFixed(n);
+const grade=ok=>ok?'通过':'失败';
+function variation(value,reference,maximum){
+  const bar=document.createElement('span'),fill=document.createElement('i');
+  bar.className='meter';bar.style.setProperty('--ref',100*reference/maximum+'%');
+  fill.style.width=100*value/maximum+'%';bar.append(fill);
+  const cell=document.createElement('span');cell.append(bar,num(value));return cell;
+}
+function row(id,values){
+  const tr=el(id).insertRow();
+  for(const value of values){
+    const td=tr.insertCell();
+    if(value instanceof Node)td.append(value);
+    else td.textContent=value;
+  }
+}
+const picked=()=>Groups.filter(g=>g.Arm.Engine===el('engine').value&&g.Arm.Readout===el('condition').value);
+function details(){
+  el('trials').replaceChildren();
+  const group=picked().find(g=>g.Arm.Tag===el('arm').value);
+  for(const r of Rows.filter(r=>r.Arm===group.Arm.Key)){
+    const m=r.Score.Rmse;
+    row('trials',[(r.Diagnostic?'配平':r.Case)+' / '+r.Seed,grade(r.Reference.Passed),grade(r.Score.Passed),
+      num(m?.HeightM),num(m?.AirspeedMps),num(m?.HeadingDeg),num(m?.BankDeg),num(r.Score.Variation.reduce((a,b)=>a+b)),num(r.P99Ms),r.Score.Failure??'—']);
+  }
+}
+function render(){
+  const groups=picked(), base=groups[0];
+  const near=groups.filter(g=>g.Comparison==='unresolved').length;
+  const equal=groups.every(g=>g.NetB===0);
+  const maxTV=Math.max(1,base.MeanBVariation,...groups.map(g=>g.MeanVariation))*1.04;
+  const tv=value=>variation(value,base.MeanBVariation,maxTV);
+  const values=groups.map(g=>g.MeanVariation);
+  el('verdict').textContent=(equal?'四组对照与 B1 的正式通过数相同。':near+' 组对照与 B1 的通过数相差不到 4 回合。')+
+    '本组对照的平均操纵总变差为 '+num(Math.min(...values))+' 至 '+num(Math.max(...values))+'，B1 为 '+num(base.MeanBVariation)+'。';
+  el('flights').replaceChildren();el('diagnostics').replaceChildren();
+  const reference=Rows.filter(r=>r.Arm===base.Arm.Key&&r.Reference.Passed);
+  row('flights',['B1 原图',reference.filter(r=>!r.Diagnostic).length+'/32',reference.filter(r=>r.Diagnostic).length+'/4','—','—',
+    tv(base.MeanBVariation),num(base.MeanBSettledSeconds),'—']);
+  for(const g of groups){
+    row('flights',[name(g.Arm.Tag),g.Tally.Passed+'/'+g.Tally.Total,g.Tally.TrimPassed+'/4',
+      [g.Both,g.OnlyB,g.OnlyControl,g.Neither].join(' / '),g.NetB,tv(g.MeanVariation),num(g.MeanSettledSeconds),num(g.DecisionMs/1000)]);
+    const d=data.Same[g.Arm.Tag].Diagnostics[g.Arm.Engine].find(x=>x.Condition===g.Arm.Readout);
+    const ratio=x=>x.CountChanged+' / '+x.Windows;
+    row('diagnostics',[name(g.Arm.Tag),ratio(d.Active),ratio(d.Silent),d.All.RawChanged,d.All.AppliedChanged,d.All.CountTotal,
+      d.All.Rank,d.FirstCount?d.FirstCount.Key.slice(7)+' · 窗 '+(d.FirstCount.Seq+1):'—']);
+  }
+  details();
+}
+for(const g of picked())el('arm').add(new Option(name(g.Arm.Tag),g.Arm.Tag));
+el('plan').textContent=data.Plan;el('manifest').textContent=data.Manifest;
+el('arm').onchange=details;el('engine').onchange=el('condition').onchange=render;render();
+</script></html>
