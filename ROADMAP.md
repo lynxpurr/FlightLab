@@ -4,7 +4,7 @@
 
 [v0.1.0](CHANGELOG.md) 已提供四个教学场景、规则自动驾驶、回放、五项试飞和两种物理求解器。F4 可以回答第一个问题。第二个问题需要让每个驾驶员独立获得反馈、完成试飞，再比较结果。
 
-**集成状态（2026-12-14）**　`main` 保持 v0.1.0。[PR #2](https://github.com/lynxpurr/FlightLab/pull/2) 将 AT-17～19 合入 `develop`，[PR #3](https://github.com/lynxpurr/FlightLab/pull/3) 合入 M6 回滚、海岸协议与 Z/R 复算。[PR #4](https://github.com/lynxpurr/FlightLab/pull/4) 合入 Coast-B0 训练与评测（`736bcdd`），[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49246680233)通过。以下 CT-05 结果来自后续功能分支，v0.2.0 尚未发布。
+**集成状态（2026-12-14）**　`main` 保持 v0.1.0。`develop` 已合入 [AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[Coast-B0 训练评测](https://github.com/lynxpurr/FlightLab/pull/4)及 [CT-05 对照](https://github.com/lynxpurr/FlightLab/pull/5)（`247bb87`），[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49253179504)通过。以下 CT-06 结果来自后续功能分支，v0.2.0 尚未发布。
 
 ## 从 v0.1.0 到 v0.2.0
 
@@ -41,12 +41,13 @@
 | CT-03 与 CT-04 基线 | [海岸协议 v2](docs/flybrain-coast.md)双引擎共 80 回合，逐窗复核 38 维输入。零输入各 4/20，同观测规则教师各 20/20、零接触 |
 | CT-04 海岸神经闭环 | [Coast-B0](docs/flybrain-coast-training.md#results)只训练偏航读出。独立留出、公开回归在两引擎分别通过 20/20，零接触。54,927 个决策窗的下游计数都与输入刺激次数一致，未显示额外的拓扑收益 |
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
+| CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
 
 ### 接下来做什么
 
-1. **CT-06 接入 Godot。** 从独立的海岸研究入口加载冻结候选与协议 v2。先核验暂停时物理与神经时钟都停止，恢复后无跳窗，普通教学和平飞 v1 保持原样。
-2. **CT-06 验证接管与退出。** 在等待回复和回放分支两种情况下接管，确保旧动作不再生效。覆盖迟到、超时、异常退出、重置与进程回收，逐步核对飞机、活动对象与航门。
-3. **双引擎复核。** 在 Native、Chrono 对照命令行与 Godot 的同场景记录，复跑平飞、海岸和 F6。若继续研究拓扑贡献，先设计保留选定直连的对照，并为新候选另封存测试布局。
+1. **先验证保留直连的构图。** 按[后续对照设计](docs/flybrain-coast-topology.md)锁定 18 条直连，测试重排、修复和摘要复建。先在小图确认不变量，再登记算法与种子。
+2. **区分信号变化与驾驶变化。** 先重放同一组观测，再在新封存布局上逐图比较冻结读出与匹配重训。保留现有 Z/R、直传 P 和连续映射 D 的结果。
+3. **评估带界面运行负担。** 命令行和 Godot 轨迹已对齐。另测海岸模式的帧耗时、决策等待、实际仿真倍率与反复接管后的资源占用，单列实时性和普通游戏性能。
 
 ## 后续里程碑
 

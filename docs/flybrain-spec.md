@@ -1,10 +1,10 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.17　|　2026-12-14　|　开发分支，未发布**
+**FLY-001 平飞与 FLY-002 海岸扩展　|　规格修订 0.18　|　2026-12-14　|　开发分支，未发布**
 
 **当前结论**　B1 已用果蝇连接组模型的脉冲计数操纵虚构飞机，在两套求解器中分别恢复平飞。[AT-19 留出评测](flybrain-holdout.md#results)中，B1 与冻结直传在预登记容差内逐例打平。直接映射 D 通过数相同，恢复更快、跟踪误差更低。现有结果未显示原网络拓扑带来额外收益。B2 只作为平滑操纵的补充实验。
 
-**海岸进展**　[Coast-B0](flybrain-coast-training.md#results) 使用固定几何编码和九系数偏航读出。[CT-05 新留出](flybrain-coast-controls.md#results)中，屏蔽邻近实体后两引擎各从 20/20 降至 16/20。脉冲直传在 120 对回合中复现了每个实际动作和轨迹，连续映射也各通过 20/20。该策略用到了实体信息，现有任务未显示网络结构带来额外收益。
+**海岸进展**　[Coast-B0](flybrain-coast-training.md#results) 使用固定几何编码和九系数偏航读出。[CT-05 新留出](flybrain-coast-controls.md#results)中，屏蔽邻近实体后两引擎各从 20/20 降至 16/20。脉冲直传在 120 对回合中复现了每个实际动作和轨迹，连续映射也各通过 20/20。该策略用到了实体信息，现有任务未显示网络结构带来额外收益。[CT-06](flybrain-coast-godot.md#results) 已把同一候选接入 Godot。两引擎共 40 个公开回合与命令行记录一致。
 
 | 验收项 | 状态 | 实测证据与适用范围 |
 |---|---|---|
@@ -24,8 +24,9 @@
 | 留出 · [AT-19](flybrain-holdout.md) | 12 组各 8 个双轴、4 个变风、4 个动态航向、2 个配平 | 零输入 0/16，其余各 16/16。按误差和恢复时间对照，D 在每一对上领先 B1 |
 | FLY-002 · [coast-v1](flybrain-coast-v1.json) · 协议 v2 | 每驾驶策略 5 个场景 × 4 个变体 | [公开回归](flybrain-coast.md)每引擎 Z 4/20，R 和 Coast-B0 各 20/20。另有[封存留出](flybrain-coast-training.md#results) R 和 Coast-B0 各 20/20 |
 | FLY-002 · [CT-05 配对试飞](flybrain-coast-controls.md) | 新留出每组 20 回合，另做原留出与公开回归 | 新留出 R、B、P、D 各 20/20，M 16/20，S、T、W1～3 各 4/20。不同布局、引擎单列 |
+| FLY-002 · [CT-06 游戏接入](flybrain-coast-godot.md) | 每引擎 20 个公开布局，另测 S5 接管与故障 | 双引擎各 20/20，复算与 CT-04 一致。仅作回归，不计为新增留出 |
 
-本次修订记录 [CT-05 登记、拟合与复算](flybrain-coast-controls.md)。保留 [CT-04 选模](flybrain-coast-training.md)、[M6 回滚](flybrain-m6.md)、[平飞计数复核](flybrain-study.md#count-agreement)、[AT-11～16](flybrain-attribution.md)、[AT-17～18 开发集](flybrain-feedback-dev.md)和[AT-19 留出](flybrain-holdout.md)。平飞 v1、海岸 Z/R 配置和判据不变。
+本次修订记录 [CT-06 交互与复算](flybrain-coast-godot.md)。保留 [CT-05 对照](flybrain-coast-controls.md)、[CT-04 选模](flybrain-coast-training.md)、[M6 回滚](flybrain-m6.md)、[平飞计数复核](flybrain-study.md#count-agreement)、[AT-11～16](flybrain-attribution.md)、[AT-17～18 开发集](flybrain-feedback-dev.md)和[AT-19 留出](flybrain-holdout.md)。平飞 v1、海岸 Z/R 配置和判据不变。
 
 ## 1　要证明什么
 
@@ -450,7 +451,8 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已验证 | M6 交付与回滚，见第 9.3 节 | 无配置启动、隔离接入和退出恢复通过。B2 如拟升为正式候选，需另做新留出验证和完整双引擎 E4 |
 | 已完成 | [CT-04 首轮候选](flybrain-coast-training.md#results) | 冻结后完成双引擎独立留出和公开回归。80 个神经回合逐窗重算一致 |
 | 已完成 | [CT-05 海岸驾驶对照](flybrain-coast-controls.md#results) | 新增 560 回合。分开核对 166,214 个神经窗和 155,022 个本地对照窗 |
-| 下一步 | [CT-06 神经交互](#coast-plan) | 海岸 Godot 入口、暂停与接管、回放分支、迟到回复和进程回收，复跑双引擎与 F6 |
+| 已完成 | [CT-06 神经交互](flybrain-coast-godot.md#results) | 公开布局共 164,670 步、27,456 窗。已验证暂停、接管、回放分支、迟到回复和进程回收，复跑双引擎及 F6 |
+| 下一步 | [保留直连的重排设计](flybrain-coast-topology.md) | 先验证构图不变量，后登记独立试验。另测海岸带界面性能 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 
@@ -600,4 +602,4 @@ FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[协议 v2](flybr
 
 **CT-05 已验证**　[预登记及结果](flybrain-coast-controls.md#results)包含 160 个回归回合和 400 个新留出回合。S3～S5 屏蔽后每引擎从 12/12 降至 8/12，均有 4 次先间隔不足后接触。S1、S2 与原策略轨迹相同。P 由自身观测独立推进，与 B 配对的 82,399 窗中，11,830 窗的双精度指令存在末位差异，实际单精度操纵全部一致。三张随机重连图都失去了选中直连，读出静默，不能单独用来判断拓扑贡献。平飞 E3 和 B1 性能结论维持原范围。
 
-**CT-06 尚待验证**　命令行状态复算、神经重算及平飞、F6 回归已覆盖。下一步在 Godot 独立加载海岸候选，检查暂停和恢复时钟、手动接管与回放切换、迟到回复丢弃、错误退出与子进程回收。双引擎均需核对对象与飞机同帧，之后再复跑旧套件。
+**CT-06 已验证**　[Godot 入口和复算](flybrain-coast-godot.md#results)与 CT-04 共用协议及冻结校验。每个引擎的 20 个公开回合均通过，状态、世界、得分与协议内容均对齐。暂停或回看时只缓存已发出请求的结果，不再发新请求。F 接管或 Enter 从回放分支后，旧会话失效，后续手动飞行不计分。中断、故障、缺项和重复回合不能通过完整批次复核。海岸带界面耐久仍需独立测试。

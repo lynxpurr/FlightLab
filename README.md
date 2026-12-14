@@ -131,7 +131,9 @@ python setup.py
 
 **海岸规则驾驶**　`.\FlyBrain.cmd check --coast` 使用普通 Python 运行零输入和规则教师。加 `--chrono` 可在两套引擎独立试飞。见[38 维协议、结果与复算](docs/flybrain-coast.md)。B1 的[独立接入与回滚](docs/flybrain-m6.md)另有记录。
 
-**海岸神经驾驶**　[Coast-B0 训练与复算](docs/flybrain-coast-training.md)和[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)使用独立的研究环境。在新留出布局上，两个引擎各通过 20/20，屏蔽邻近实体后各降至 16/20。独立脉冲直传在新旧布局 120 对回合中复现了所有实际操纵和轨迹，尚未显示网络结构带来额外收益。目前通过命令行运行。
+**海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。
+
+**在 Godot 中观察与接管**　运行 `.\FlyBrain.cmd coast demo --teacher native` 可直接体验规则驾驶。已准备候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
 
 ## 参与开发
 
