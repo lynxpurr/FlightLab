@@ -465,7 +465,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 拟议 | [CT-07～10](#coast-next) | 带界面计时与保留直连的构图可独立推进。构图通过后再做同输入诊断、匹配拟合和新布局评测 |
 | 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。 |
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
-| 功能分支已验证 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
+| 已集成 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 

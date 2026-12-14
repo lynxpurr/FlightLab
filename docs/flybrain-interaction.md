@@ -6,7 +6,7 @@
 
 ## 运行 MA-01
 
-在 `feature/flybrain-pair-clock` 分支完成[原生安装](../README.md#quick-start)后，运行以下命令。后两条使用第一条输出的 `MA-01 records` 目录。当前入口均为无窗口 Native，无需模型、Python 工作进程或 PyChrono。
+[MA-01 已合入开发分支](https://github.com/lynxpurr/FlightLab/pull/9)。完成[原生安装](../README.md#quick-start)后，运行以下命令。后两条使用第一条输出的 `MA-01 records` 目录。当前入口均为无窗口 Native，无需模型、Python 工作进程或 PyChrono。
 
 ```powershell
 .\FlyBrain.cmd pair check

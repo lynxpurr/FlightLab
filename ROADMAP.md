@@ -11,7 +11,7 @@
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
-| 开发基线 | `develop` · `21210cb` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7) 和 [AF-02](https://github.com/lynxpurr/FlightLab/pull/8)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49290042499)通过 |
+| 开发基线 | `develop` · `9bb61bb` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8) 和 [MA-01](https://github.com/lynxpurr/FlightLab/pull/9)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49294929363)通过 |
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -71,13 +71,13 @@
 
 ### 自主探索与多机互动
 
-**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已在功能分支验证两架规则飞机同帧决策。下一步让单个神经驾驶员与预录同伴和规则 NPC 分别同场。确认每架飞机的动作来源与资源消耗后，再尝试两个神经实例共飞。
+**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。下一步让单个神经驾驶员与预录同伴和规则 NPC 分别同场。确认每架飞机的动作来源与资源消耗后，再尝试两个神经实例共飞。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
 | 已集成 · FLY-003 | AF-01 无航门空场、分段记录与复算 | 两个镜像初态 × 两套输入 × 两次重复。8 次短测共 57,600 步、9,600 窗。另测零输入连续观察、暂停、接管中断和缺项拒绝 |
 | 已集成 · AF-02 | [地标响应与复算](docs/flybrain-landmarks.md#results) | 8 个示范、80 个开发回合，11,200 个神经窗重新计算通过。10 对神经与脉冲直传中有 3 对航迹不同，尚未证明结构优势 |
-| 待集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
+| 已集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
 | P2 · FLY-004 单脑互动 | [MA-02](docs/flybrain-interaction.md#pairs) 先复现无同伴的 AF-02 候选，再接入可见同伴。同时用 AF-03～04 检查视觉和避让 | 同一单机候选分别与预录同伴、规则 NPC 互动。区分单向反应和双向影响，保留未响应结果 |
 | P3 · 双脑与四轴 | [MA-03～05](docs/flybrain-interaction.md#two-brains) 先做隔离与资源检查，再研究编队、信号、共同探索。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
