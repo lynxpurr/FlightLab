@@ -1,6 +1,6 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001～003 实验与 FLY-004～006 研究提案　|　规格修订 0.22　|　2026-12-14　|　研究功能未发布**
+**FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.23　|　2026-12-14　|　研究功能未发布**
 
 **当前结论**　B1 已用果蝇连接组模型的脉冲计数操纵虚构飞机，在两套求解器中分别恢复平飞。[AT-19 留出评测](flybrain-holdout.md#results)中，B1 与冻结直传在预登记容差内逐例打平。直接映射 D 通过数相同，恢复更快、跟踪误差更低。现有结果未显示原网络拓扑带来额外收益。B2 只作为平滑操纵的补充实验。
 
@@ -13,7 +13,7 @@
 | E3 贡献归因 | 两项均未通过 | [完整配对](flybrain-study.md)中，B1 相对错时回放 T 和直接映射 D 均只多通过 0 个，要求分别至少多 4 个。随机重连破坏了选中的直连 |
 | E4 交互性能 | B1 本机通过 | [带界面耐久](flybrain-study.md)每引擎 10 仿真分钟与 20 次应用内接管，倍率分别为 0.9928×、0.9891×。未覆盖 B2 或普通游戏的整体性能 |
 
-**阅读入口**　[体验和接管](guide.md#flybrain) · [准备环境](flybrain-probe.md) · [B1 模型卡](flybrain-b1.md) · [报告指纹](flybrain-study.md#evidence) · [开发计划](../ROADMAP.md#next)。第 8～9 节列平飞验收和[归因证据](#attribution-plan)，第 10 节定义[海岸任务](#coast-plan)，第 11 节提出[自主探索与多机互动](#autonomy)。
+**阅读入口**　[体验和接管](guide.md#flybrain) · [准备环境](flybrain-probe.md) · [B1 模型卡](flybrain-b1.md) · [报告指纹](flybrain-study.md#evidence) · [开发计划](../ROADMAP.md#next)。第 8～9 节列平飞验收和[归因证据](#attribution-plan)，第 10 节定义[海岸任务](#coast-plan)，第 11 节说明[自主探索与多机互动](#autonomy)。
 
 | 范围 | 每个引擎的分母 | 状态 |
 |---|---|---|
@@ -27,8 +27,9 @@
 | FLY-002 · [CT-06 游戏接入](flybrain-coast-godot.md) | 每引擎 20 个公开布局，另测 S5 接管与故障 | 双引擎各 20/20，复算与 CT-04 一致。仅作回归，不计为新增留出 |
 | FLY-003 · [AF-01 无航门空场](flybrain-exploration.md#first) | Native 两个初态 × 两套输入 × 两次重复 | 8 次短测均可复算，另有连续观察越界记录。未接入神经策略 |
 | FLY-003 · [AF-02 地标响应](flybrain-landmarks.md) | Native 8 个示范，8 种策略 × 2 个镜像初态 × 5 种布置 | 拟合读出在交换地标后改变转向。神经与脉冲直传的 10 对中，7 对实际操纵与位置完全一致 |
+| FLY-004 · [MA-01 双机时钟](flybrain-interaction.md#results) | Native 15 场，分别检查双规则控制、顺序交换和预录同伴 | 18,000 个共同物理步已复算。两次角色交换均观察到同伴响应和反馈返回，限规则诊断 |
 
-**修订范围**　0.22 记录 [AF-01 合入结果](../ROADMAP.md#integration)与 [AF-02 的地标开发对照](flybrain-landmarks.md#results)。自主目标选择、四轴控制和[多机互动](flybrain-interaction.md)仍待验证。平飞和海岸的协议、冻结文件、训练预算和判据保持不变。
+**修订范围**　0.23 记录 [AF-02 合入结果](../ROADMAP.md#integration)与 [MA-01 双机实验](flybrain-interaction.md#results)。自主目标选择、神经四轴控制和神经驾驶员同场互动仍待验证。平飞和海岸的协议、冻结文件、训练预算和判据保持不变。
 
 ## 1　要证明什么
 
@@ -462,8 +463,9 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 | [CT-06 神经交互](flybrain-coast-godot.md#results) | 公开布局共 164,670 步、27,456 窗。已验证暂停、接管、回放分支、迟到回复和进程回收，复跑双引擎及 F6 |
 | 已验证 | [CT-06 规则教师](../ROADMAP.md#integration) | 合入 `develop` 后，[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49280142303)通过 Native S5 交互与完整回合复算，无需私有模型 |
 | 拟议 | [CT-07～10](#coast-next) | 带界面计时与保留直连的构图可独立推进。构图通过后再做同输入诊断、匹配拟合和新布局评测 |
-| 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。共享时钟的双机检查仍待实现 |
+| 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。 |
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
+| 功能分支已验证 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 
@@ -640,12 +642,12 @@ FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[协议 v2](flybr
 
 ## 11　自主探索与多机互动
 
-**状态与范围。** 以下项目均限 FlightLab 本地虚拟飞行。[AF-01](flybrain-exploration.md#first) 已提供无窗口入口、分段记录和独立复算。零输入及预录输入均不使用神经模型。[AF-02](flybrain-landmarks.md) 已冻结开发候选，验证有纵向辅助的方向响应。尚无独立留出或同场互动结果。第 6～7 节的平飞 E1～E4 和第 10 节的海岸 CT 系列继续按原口径验收。任务、控制权和神经贡献分别报告。
+**状态与范围。** 以下项目均限 FlightLab 本地虚拟飞行。[AF-01](flybrain-exploration.md#first) 已提供无窗口入口、分段记录和独立复算。零输入及预录输入均不使用神经模型。[AF-02](flybrain-landmarks.md) 已冻结开发候选，验证有纵向辅助的方向响应。[MA-01](flybrain-interaction.md#results) 已验证两架规则飞机的反馈。尚无 AF-02 独立留出或神经驾驶员同场互动结果。第 6～7 节的平飞 E1～E4 和第 10 节的海岸 CT 系列继续按原口径验收。任务、控制权和神经贡献分别报告。
 
 | 项目 | 研究问题 | 进入条件与证据 |
 |---|---|---|
 | [FLY-003 自主探索](flybrain-exploration.md) | 不指定航向和终点时，局部感觉会怎样改变飞机的选择？ | 已验证无航门空场和有辅助的地标响应。待验证虚拟视觉、避让与四轴控制 |
-| [FLY-004 多机互动](flybrain-interaction.md) | 同伴的响应能否改变下一次选择？ | 从双规则控制和预录同伴对照开始。两架独立神经实例共飞前，须验证同步推进、信息隔离、资源占用与故障退出 |
+| [FLY-004 多机互动](flybrain-interaction.md) | 同伴的响应能否改变下一次选择？ | 双规则控制和预录同伴对照已复算。先验证单个神经实例与同伴同场，再检查双实例的隔离、资源占用与故障退出 |
 | FLY-005 记忆与适应 | 同一当前观测下，改变历史是否影响后续行为？ | 先做 [AF-07](flybrain-exploration.md#stages) 的分项重置。外部记忆、神经动态、在线学习分别立项，另设未见环境检验迁移 |
 | FLY-006 长期生态观察 | 多个独立实例能否长时运行，行为是否随个体和环境变化？ | 依赖 AF-08 耐久与 [MA-05](flybrain-interaction.md#two-brains) 扩容记录。先核对分段衔接、重复运行与资源上限，再设计长期观察 |
 

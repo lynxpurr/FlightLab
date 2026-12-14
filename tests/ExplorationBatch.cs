@@ -10,9 +10,9 @@ static partial class ExplorationBatch
     const string Format = "FLY-003/af-01-v1";
     const int SegmentSteps = 30 * 120;
     const int WindowCount = ShortSteps / WindowSteps;
-    static readonly JsonSerializerOptions Json = new(LevelLog.Json) { IncludeFields = true };
-    static string Encode<T>(T value) => JsonSerializer.Serialize(value, Json);
-    static string Hash(string path)
+    internal static readonly JsonSerializerOptions Json = new(LevelLog.Json) { IncludeFields = true };
+    internal static string Encode<T>(T value) => JsonSerializer.Serialize(value, Json);
+    internal static string Hash(string path)
     {
         using var stream = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(stream));

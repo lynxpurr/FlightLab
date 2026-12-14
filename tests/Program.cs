@@ -6,7 +6,11 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "landmarks", "check"])
+        if (args is ["flybrain", "pair", "check"])
+            PairBatch.Record(Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "pair", "verify" or "report", var pairDir])
+            PairBatch.Verify(pairDir, args[2] == "report" ? Directory.GetCurrentDirectory() : null);
+        else if (args is ["flybrain", "landmarks", "check"])
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), null);
         else if (args is ["flybrain", "landmarks", "neural", var target])
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), target);
@@ -117,6 +121,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
@@ -313,6 +318,7 @@ passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Nativ
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
+passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
