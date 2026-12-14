@@ -6,7 +6,9 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "holdout", ..])
+        if (args is ["flybrain", "holdout", "report", var sourceFile, var graphProof, var fitFolder, var holdoutBatch])
+            FlightStudy.HoldoutReport(Directory.GetCurrentDirectory(), sourceFile, graphProof, fitFolder, holdoutBatch);
+        else if (args is ["flybrain", "holdout", ..])
             FlightStudy.Holdout(Directory.GetCurrentDirectory(), args[2..]);
         else if (args is ["flybrain", "feedback-dev", ..])
             FeedbackDev.Run(Directory.GetCurrentDirectory(), args[2..]);
@@ -73,6 +75,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --attribution <inputs.json> [--graphs]");
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
+            Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");
             Console.Error.WriteLine("FlyBrain.cmd attribution prepare|fly|verify|report <inputs.json> <proof.json> <fit> [--jobs N|run-directory]");
             Environment.ExitCode = 2;
         }
