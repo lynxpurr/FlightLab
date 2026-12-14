@@ -10,7 +10,7 @@
 
 ## AF-01　如何运行和复算
 
-在 `feature/flybrain-exploration` 分支按[首次运行](../README.md#quick-start)准备 Windows 工具。以下命令在仓库根目录运行，使用 [Native 飞机](../core/Flight.cs)和[独立场景](../core/Exploration.cs)，无需神经模型、研究环境或 PyChrono。
+在 `develop` 分支按[首次运行](../README.md#quick-start)准备 Windows 工具。以下命令在仓库根目录运行，使用 [Native 飞机](../core/Flight.cs)和[独立场景](../core/Exploration.cs)，无需神经模型、研究环境或 PyChrono。
 
 ```powershell
 .\FlyBrain.cmd explore check

@@ -461,7 +461,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 | [CT-06 神经交互](flybrain-coast-godot.md#results) | 公开布局共 164,670 步、27,456 窗。已验证暂停、接管、回放分支、迟到回复和进程回收，复跑双引擎及 F6 |
 | 已验证 | [CT-06 规则教师](../ROADMAP.md#integration) | 合入 `develop` 后，[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49280142303)通过 Native S5 交互与完整回合复算，无需私有模型 |
 | 拟议 | [CT-07～10](#coast-next) | 带界面计时与保留直连的构图可独立推进。构图通过后再做同输入诊断、匹配拟合和新布局评测 |
-| 功能分支已验证 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。后续分别验证单机方向选择和双规则控制器的共享时钟 |
+| 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。后续分别验证单机方向选择和双规则控制器的共享时钟 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 

@@ -142,7 +142,7 @@ python setup.py
 
 ## 无航门单机短测（AF-01）
 
-[AF-01](docs/flybrain-exploration.md#first) 的 Native 命令行样例在 `feature/flybrain-exploration` 分支开发。运行 `.\FlyBrain.cmd explore check` 可在无风空场检查 8 次镜像短测及复算。运行 `.\FlyBrain.cmd explore observe` 可在终端连续观察零输入航迹。两者均无需神经模型或 PyChrono。
+[AF-01](docs/flybrain-exploration.md#first) 的 Native 命令行样例已[合入开发分支](https://github.com/lynxpurr/FlightLab/pull/7)。运行 `.\FlyBrain.cmd explore check` 可在无风空场检查 8 次镜像短测及复算。运行 `.\FlyBrain.cmd explore observe` 可在终端连续观察零输入航迹。两者均无需神经模型或 PyChrono。
 
 这里的转向来自预录操纵。根据局部感觉选择方向和[多机互动](docs/flybrain-interaction.md)仍待实现。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
 
