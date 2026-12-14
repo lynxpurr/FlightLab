@@ -42,7 +42,7 @@ static class LevelLog
         });
     }
 
-    static void Restore(string row, Flight f)
+    internal static void Restore(string row, Flight f)
     {
         var fields = row.Split(',');
         if (fields.Length != 38) throw new InvalidDataException("Bad level CSV field count");

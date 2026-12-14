@@ -16,6 +16,10 @@ public partial class Instruments
     public int RequestedGain { get; set; }
     string? b1Case;
     bool trained => b1Case != null;
+    FeedbackEvent? shock;
+    int traceTicks;
+    Solver traceEngine;
+    bool endurance => traceTicks > 0 && traceTicks != 3600;
     int shownTick;
     ulong refreshBrainAt;
     static readonly Color Grid = new("365061");
@@ -26,6 +30,8 @@ public partial class Instruments
     {
         BrainSuite = null;
         b1Case = null;
+        shock = null;
+        traceTicks = 0;
         FreePreset = null;
         BrainWindows.Clear();
         points.Clear();
@@ -33,22 +39,25 @@ public partial class Instruments
         refreshBrainAt = 0;
     }
 
-    public void StartTrace(LevelSuite level, BrainTrial? trial, int gain, Flight start, string? b1)
+    public void StartTrace(LevelSuite level, BrainTrial? trial, int gain, Flight start, string? b1, ExperimentRunner run)
     {
         BrainSuite = level;
         b1Case = b1;
+        shock = run.Shock;
+        traceTicks = run.Duration;
+        traceEngine = start.Engine;
         FreePreset = trial;
         RequestedGain = gain;
         points.Add(new(start.Pos.Y, start.Pos.Y, 0, 0, level.Errors(level.Observe(start))));
     }
 
     // Only committed steps enter the graph. Replay selects a prefix of these arrays.
-    public void RecordBrain(ExperimentRunner run, ZeroFlight zero, double seconds)
+    public void RecordBrain(ExperimentRunner run, ZeroFlight? zero, double seconds)
     {
         var plane = run.Plane;
         var level = BrainSuite!;
-        points.Add(new(plane.Pos.Y, zero.Ended ? null : zero.Position.Y,
-            zero.Ended ? null : V3.Distance(plane.Pos, zero.Position), seconds, level.Errors(level.Observe(plane))));
+        points.Add(new(plane.Pos.Y, zero == null || zero.Ended ? null : zero.Position.Y,
+            zero == null || zero.Ended ? null : V3.Distance(plane.Pos, zero.Position), seconds, level.Errors(level.Observe(plane))));
         if (run.Tick % level.ControlTicks != 1) return;
         int nonzero = BrainWindows.Count == 0 ? 0 : BrainWindows[^1].Nonzero;
         var a = plane.Input;
@@ -83,8 +92,8 @@ public partial class Instruments
         };
         Tile(24, 102, 324, 181, Navy);
         Txt(42, 135, state, 21, gain == 0 ? Coral : Mint);
-        Txt(188, 134, $"窗  {n} / 600", 16, Snow);
-        Txt(42, 165, $"{(trained ? "B1" : "A1")}   ·   低速同步     {k / 120.0:F1} 秒 / {point.Wall:F1} 秒", 16, Sub);
+        Txt(178, 134, $"窗  {n} / {traceTicks / 6}", endurance ? 14 : 16, Snow);
+        Txt(42, 165, $"{(shock != null ? "B2" : trained ? "B1" : "A1")}   ·   {(endurance ? "耐久测量" : trained ? "同步控制" : "低速同步")}     {k / 120.0:F1} 秒 / {point.Wall:F1} 秒", endurance ? 14 : 16, Sub);
         if (FreePreset != null)
         {
             Txt(42, 191, $"输出增益  {gain}×", 17, Snow);
@@ -98,12 +107,18 @@ public partial class Instruments
                 Txt(x + 27, 229, $"{g}×", 18, on ? Ink : Snow, true, true);
             }
         }
+        else if (shock != null)
+        {
+            Txt(42, 202, k < shock.Tick ? $"{(shock.Tick - k) / 120.0:F1} 秒后施加扰动" :
+                $"扰动后 {(k - shock.Tick) / 120.0:F1} 秒", 19, k < shock.Tick ? Coral : Mint);
+            Txt(42, 232, "平滑读出    ·    目标 600 m", 16, Snow);
+        }
         else
         {
             Txt(42, 202, trained ? "训练读出    ·    固定 1×" : "原始读出    ·    固定 1×", 19, Mint);
             Txt(42, 232, $"目标 600 m     初始 {points[0].Height:F0} m", 16, Snow);
         }
-        Txt(42, 268, $"非零操纵  {w?.Nonzero ?? 0} / {n} 窗", 16, Snow);
+        Txt(42, 268, $"非零操纵  {w?.Nonzero ?? 0} / {n} 窗", endurance ? 14 : 16, Snow);
         if (point.Wall > 0) Txt(268, 268, $"{k / 120.0 / point.Wall:F2}×", 15, Sub, true);
         DrawAltitude(k, point);
         DrawSignals(n, w);
@@ -112,10 +127,10 @@ public partial class Instruments
     void DrawAltitude(int tickIndex, Point here)
     {
         Tile(24, 298, 324, 359, Navy);
-        Txt(42, 333, "同初态高度对照", 20, Snow);
+        Txt(42, 333, endurance ? "高度历史" : "同初态高度对照", 20, Snow);
         Txt(248, 332, "米", 16, Sub);
         Txt(42, 365, $"实际   {here.Height:F1}", 17, Mint);
-        Txt(186, 365, here.Zero is float z ? $"零输入   {z:F1}" : "对照已结束", 17, Trace);
+        Txt(186, 365, endurance ? "目标   600.0" : here.Zero is float z ? $"零输入   {z:F1}" : "对照已结束", 17, Trace);
         float lo = 600, hi = 600;
         for (int i = 0; i <= tickIndex; i++)
         {
@@ -126,14 +141,14 @@ public partial class Instruments
         lo = Floor((lo - 3) / 5) * 5;
         hi = Ceiling((hi + 3) / 5) * 5;
         float Y(float height) => 484 - 100 * (height - lo) / (hi - lo);
-        float X(int tick) => 89 + 240f * tick / BrainSuite!.Duration;
+        float X(int tick) => 89 + 240f * tick / traceTicks;
         Txt(41, 390, $"{hi:F0}", 14, Sub, true);
         Txt(41, 488, $"{lo:F0}", 14, Sub, true);
         for (int i = 0; i <= 3; i++)
         {
             float x = 89 + i * 80;
             Line(x, 384, x, 484, Grid, 1);
-            Txt(x, 505, $"{i * 10}", 13, Sub, true, true);
+            Txt(x, 505, $"{i * traceTicks / 360}", 13, Sub, true, true);
         }
         Txt(42, 505, "秒", 14, Sub);
         Line(89, Y(600), 329, Y(600), Sub, 1);
@@ -143,7 +158,7 @@ public partial class Instruments
             P last = new(X(0), Y(points[0].Height));
             for (int i = 0; i < tickIndex;)
             {
-                i = Math.Min(tickIndex, i + 6);
+                i = Math.Min(tickIndex, i + Math.Max(6, traceTicks / 600));
                 float? height = reference ? points[i].Zero : points[i].Height;
                 if (height == null) break;
                 P end = new(X(i), Y(height.Value));
@@ -152,9 +167,9 @@ public partial class Instruments
             }
             DrawCircle(last, 3.5f, color);
         }
-        Curve(true);
+        if (!endurance) Curve(true);
         Curve(false);
-        Txt(42, 539, here.Separation is float d ? $"两机空间距离    {d:F1} m" : "零输入对照已结束", 18, Mint);
+        Txt(42, 539, endurance ? "持续运行    ·    20 Hz" : here.Separation is float d ? $"两机空间距离    {d:F1} m" : "零输入对照已结束", 18, Mint);
         Line(42, 554, 330, 554, Grid, 1);
         Txt(42, 580, "与平飞目标的偏差", 16, Sub);
         var e = here.Error;

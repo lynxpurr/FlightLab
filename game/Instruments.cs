@@ -30,7 +30,7 @@ public partial class Instruments : Control
     public ExperimentStage? BrainStage;
     public bool BrainHistory;
     public LevelSuite? BrainSuite;
-    string BrainLabel => BrainSuite == null ? "模拟数据" : trained ? "全脑 B1" : FreePreset == null ? "全脑 A1" : "全脑自由试飞";
+    string BrainLabel => BrainSuite == null ? "模拟数据" : shock != null ? "全脑 B2" : trained ? "全脑 B1" : FreePreset == null ? "全脑 A1" : "全脑自由试飞";
     public Action? Toggle, RunTests;
     public Action<int>? Review;
     bool fast, hasReport;
@@ -123,6 +123,7 @@ public partial class Instruments : Control
         if (SolverMessage != "") return SolverMessage;
         if (BrainStage != null) return replay >= 0 ? BrainLabel + "    Enter  从此帧转为手动驾驶" :
             FreePreset != null ? "0–4  调增益     N  换初态     Esc  暂停     F  接管" :
+            shock != null ? "N  换扰动     Esc  暂停     F  接管     P  回放" :
             trained ? "N  换初态     Esc  暂停     F  接管     P  回放" :
             "Esc  暂停 / 继续     F  接管     R  重置     P  回放";
         if (course != null) return CoastInstruction(course);
@@ -341,7 +342,7 @@ public partial class Instruments : Control
         int selected = BrainStage != null ? -1 : f.Weather != null ? Labels.Length - 1 :
             course == null ? (int)f.Mode : 4 + Array.IndexOf(Courses, course.CaseId);
         if (BrainStage != null)
-            Txt(W / 2, 59, trained ? $"FlyBrain    /    全脑 B1    ·    {b1Case}    ·    Native" :
+            Txt(W / 2, 59, trained ? $"FlyBrain    /    {BrainLabel}    ·    {b1Case}    ·    {traceEngine}" :
                 FreePreset == null ? "FlyBrain    /    " + BrainLabel + "    ·    平飞恢复    +20 m    ·    Native" :
                 $"FlyBrain    /    自由试飞    ·    {FreePreset.Name}    ·    Native    ·    不计分", 20, Snow, false, true);
         else DrawLessonTabs(selected);
@@ -473,6 +474,7 @@ public partial class Instruments : Control
                     "P   回放或返回      ← / →   逐帧      Enter   从选中帧接管",
                     "F   接管      操纵键也会结束外部控制      C   切换视角",
                     "每轮 30 秒，固定网络未经训练。高增益可能失控。Tab   返回"] : [
+                    shock != null ? "B2 使用平滑读出。两机在同一时刻受到相同扰动。" :
                     trained ? "B1 每 50 ms 按放电计数操纵。右侧显示各轴活跃读出单元数。" :
                     BrainSuite != null ? "CPU 全脑模型每 50 ms 输出四轴动作。固定映射，未经训练。" :
                         "外部脚本读取飞机状态，返回四轴动作。没有神经信号。",

@@ -26,6 +26,7 @@ if not exist "%DOTNET_ROOT%\dotnet.exe" (
     echo Missing FlightLab .NET SDK. See README.md.
     exit /b 2
 )
+if /i "%~1"=="endurance" goto game
 if /i "%~1"=="free" goto game
 if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
@@ -54,7 +55,11 @@ if /i "%~2"=="--verify" (
 exit /b %errorlevel%
 :game
 set "BACKEND=mock"
-if /i "%~1"=="free" (
+if /i "%~1"=="endurance" (
+    if /i not "%~2"=="native" if /i not "%~2"=="chrono" exit /b 2
+    if not "%~3"=="" if not "%~3"=="--short" exit /b 2
+    set "BACKEND=endurance"
+) else if /i "%~1"=="free" (
     if not "%~2"=="" exit /b 2
     set "BACKEND=free"
 ) else if /i "%~2"=="--free" (
@@ -62,7 +67,8 @@ if /i "%~1"=="free" (
     if not "%~3"=="" exit /b 2
     set "BACKEND=free"
 ) else if /i "%~2"=="--backend" (
-    if /i not "%~3"=="mock" if /i not "%~3"=="full" if /i not "%~3"=="b1" exit /b 2
+    if /i not "%~3"=="mock" if /i not "%~3"=="full" if /i not "%~3"=="b1" if /i not "%~3"=="b2" exit /b 2
+    if /i "%~3"=="b2" set "BACKEND=b2"
     if /i "%~3"=="b1" set "BACKEND=b1"
     if /i "%~3"=="full" set "BACKEND=full"
 ) else if not "%~2"=="" exit /b 2
@@ -70,7 +76,9 @@ if /i "%~1"=="capture" if "%BACKEND%"=="mock" exit /b 2
 set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 dotnet build FlightLab.csproj --verbosity quiet || exit /b 3
-if /i "%~1"=="capture" (
+if /i "%~1"=="endurance" (
+    "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --endurance "%~2" "%~3"
+) else if /i "%~1"=="capture" (
     "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --%BACKEND%-capture
 ) else if /i "%~1"=="smoke" (
     "%ENGINE%\%MONO%_console.exe" --headless --path . -- --%BACKEND%-smoke

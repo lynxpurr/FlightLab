@@ -11,8 +11,11 @@ public sealed class B1Profile
     readonly double[][] weights;
     public static readonly string[] Files = ["frozen.json", "weights.json", "model.json", "mapping.json"];
 
-    public B1Profile(string folder)
+    internal bool Rewired { get; }
+
+    public B1Profile(string folder, bool rewired = false)
     {
+        Rewired = rewired;
         Folder = Path.GetFullPath(folder);
         JsonElement Read(string name) => JsonElement.Parse(File.ReadAllBytes(Path.Combine(Folder, name)),
             new JsonDocumentOptions { AllowDuplicateProperties = false });
@@ -29,9 +32,9 @@ public sealed class B1Profile
         Protocol = new(Check("model"), Check("mapping"), 160);
         Check("weights");
         weights = Read("weights.json").Deserialize<double[][]>() ?? throw new InvalidDataException("Missing weights");
-        if (model.GetProperty("version").GetString() != "B1" || weights.Length != 9 ||
+        if (model.GetProperty("version").GetString() != (rewired ? "W" : "B1") || weights.Length != 9 ||
             weights.Any(r => r == null || r.Length != 4 || !r.All(double.IsFinite)) ||
-            !model.GetProperty("at08").GetBoolean() || Read("mapping.json").GetProperty("pairs").GetArrayLength() != 18)
+            (!rewired && !model.GetProperty("at08").GetBoolean()) || Read("mapping.json").GetProperty("pairs").GetArrayLength() != 18)
             throw new InvalidDataException("Malformed B1 profile");
     }
 

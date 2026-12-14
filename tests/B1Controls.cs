@@ -22,7 +22,7 @@ static class B1Controls
     sealed record Manifest(string Format, string Status, string Model, string Native, string Chrono,
         string Direct, int Finished, string? Summary, Dictionary<string,string>? Files);
 
-    sealed class Direct
+    internal sealed class Direct
     {
         readonly double[][] weights;
         readonly double[] center, scales;

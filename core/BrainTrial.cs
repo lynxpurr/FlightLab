@@ -43,13 +43,14 @@ public sealed class ZeroFlight
         plane = start.Copy();
     }
 
-    public void Commit(int tick, float windX = 0)
+    public void Commit(int tick, float windX = 0, FeedbackEvent? shock = null)
     {
         if (tick != Tick + 1) throw new InvalidOperationException("Zero flight out of sync");
         Tick = tick;
         if (Ended) return;
         plane.Wind = new(windX, 0, 0);
         plane.Advance(default);
+        if (shock != null && tick == shock.Tick) shock.Apply(plane);
         LevelBaseline.CheckState(plane, windX, default);
         Ended = LevelBaseline.Interruption(plane) != null;
     }

@@ -110,6 +110,8 @@ python setup.py
 
 每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
+**FlyBrain B2 中途扰动**　已配置 B1 时可运行 `.\FlyBrain.cmd demo --backend b2`。先看倒计时，第 9.75 秒两架模拟飞机同时升高 17 米。比较平滑读出和零输入参考机的高度。按 N 切换 8 种扰动。见[反馈、重连与耐久实验](docs/flybrain-study.md)。
+
 **FlyBrain B1 平飞恢复**　按[训练与验收说明](docs/flybrain-b1.md)配置候选后，运行 `.\FlyBrain.cmd demo --backend b1`。首轮从 620 米恢复到 600 米。按 N 切到复合扰动，观察四轴操纵和零输入参考轨迹。B1 通过双引擎平飞测试，错时和直接映射对照也都过线。尚无连接结构优势的证据。
 
 **FlyBrain A1 全脑诊断**　按[准备与复现说明](docs/flybrain-full.md)单独配置模型后，`.\FlyBrain.cmd demo --backend full` 可在 Native 查看全脑闭环，`.\FlyBrain.cmd check --backend full` 生成带零动作对照的可复算报告。A1 的固定映射未经训练，未通过平飞恢复目标。
@@ -120,7 +122,7 @@ python setup.py
 
 **平飞恢复对照**　`.\run.cmd level native` 运行 [FLY-001](docs/flybrain-spec.md) 的零输入 Z 和手写控制 R 两组基线。可选 `chrono` 或 `both`。每组、每个引擎分别统计 32 次扰动恢复和 4 次配平诊断。打开输出目录的 `index.html` 可切换初态和种子，比较高度、空速、航向与坡度误差。双引擎批次约 170 MiB。用 `.\run.cmd level-replay "<批次目录>"` 从记录复算，无需安装脑模型或启动求解器。
 
-教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。独立的平飞实验保留游戏自稳，关闭教学自动驾驶。A1 使用固定读出，B1 只训练从脉冲计数到操纵的外围系数。普通教学和试飞不加载神经模型。仓库未包含全脑连接数据或训练权重。
+教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。独立的平飞实验保留游戏自稳，关闭教学自动驾驶。A1 使用固定读出，B1 只训练从脉冲计数到操纵的外围系数，B2 对读出做因果平滑。普通教学和试飞不加载神经模型。仓库未包含全脑连接数据或训练权重。
 
 ## 参与开发
 

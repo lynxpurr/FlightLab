@@ -6,7 +6,23 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "verify", "--run", var dir])
+        if (args is ["flybrain", "train", "--plan", "rewire-v1", "--model", var parent])
+            FlightStudy.FitW(Directory.GetCurrentDirectory(), parent);
+        else if (args is ["flybrain", "check", "--endurance", var elapsed, "--model", var b1])
+            FlightStudy.VerifyClock(elapsed, b1);
+        else if (args is ["flybrain", "check", "--study", var feedback])
+            FlightStudy.Check(Directory.GetCurrentDirectory(), feedback);
+        else if (args is ["flybrain", "study", "--report", var reportFile])
+            FlightStudy.Dashboard(Directory.GetCurrentDirectory(), reportFile);
+        else if (args is ["flybrain", "study", "--group", "A"])
+            FlightStudy.Run(Directory.GetCurrentDirectory(), "A", "");
+        else if (args is ["flybrain", "study", "--group", "W" or "B2", "--model", var studyModel])
+            FlightStudy.Run(Directory.GetCurrentDirectory(), args[3], studyModel);
+        else if (args is ["flybrain", "study", "--group", "feedback", "--model", var studyB1, "--controls", var comparison])
+            FlightStudy.Run(Directory.GetCurrentDirectory(), "feedback", studyB1, comparison);
+        else if (args is ["flybrain", "study", "--verify", var studyDir])
+            FlightStudy.Verify(studyDir);
+        else if (args is ["flybrain", "verify", "--run", var dir])
         {
             if (File.Exists(Path.Combine(dir, "frozen.json"))) TrainedBatch.Verify(dir);
             else if (File.Exists(Path.Combine(dir, "model.json"))) FullBatch.Verify(dir);
@@ -43,7 +59,7 @@ if (args.FirstOrDefault() == "flybrain")
         }
         else
         {
-            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | check --backend b1 --run <batch> | verify --run <directory> [--recompute] | train --plan train-v1 | validate|evaluate --model <directory> [--engine chrono --native <batch>] | controls --model <directory> --native <batch> --chrono <batch> | demo --backend mock|full|b1 | free | check --free | smoke [--free]");
+            Console.Error.WriteLine("FlyBrain.cmd check --backend full|mock [--chrono] | check --backend b1 --run <batch> | verify --run <directory> [--recompute] | train --plan train-v1 | train --plan rewire-v1 --model <B1> | study --group A|W|B2|feedback | study --verify <batch> | study --report <inputs.json> | validate|evaluate --model <directory> [--engine chrono --native <batch>] | controls --model <directory> --native <batch> --chrono <batch> | demo --backend mock|full|b1 | free | check --free | smoke [--free]");
             Environment.ExitCode = 2;
         }
     }

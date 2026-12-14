@@ -1,0 +1,16 @@
+{
+  "Version": "feedback-v1",
+  "RewireSeeds": [95101, 95102, 95103],
+  "MinEdgeChange": 0.95,
+  "FilterAlpha": 0.25,
+  "PulsePlanSeed": 96017,
+  "Cases": 8,
+  "FirstTick": 960,
+  "LastTick": 1440,
+  "MaxRecoveryTicks": 1200,
+  "MinPairedDifference": 4,
+  "HeightM": 17,
+  "SpeedMps": 4.25,
+  "HeadingDeg": 5.25,
+  "BankDeg": 7.5
+}

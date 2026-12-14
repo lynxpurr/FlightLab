@@ -13,6 +13,13 @@ public partial class Field
         ("fast", "偏快 5 m/s"), ("slow", "偏慢 5 m/s")
     ];
     int trainedPreset;
+    bool smoothBrain;
+    static string PulseName(FeedbackEvent shock) => shock.Id switch
+    {
+        "up" => "高度 +17 m", "down" => "高度 −17 m", "fast" => "加速", "slow" => "减速",
+        "headingR" => "航向右偏", "headingL" => "航向左偏", "bankR" => "右倾", "bankL" => "左倾",
+        _ => throw new InvalidDataException("Unknown feedback case")
+    };
     int freePreset, freeGain = BrainTrial.DefaultGain;
     ZeroFlight? zeroFlight;
     readonly System.Diagnostics.Stopwatch brainClock = new();
@@ -25,18 +32,24 @@ public partial class Field
         string root = ProjectSettings.GlobalizePath("res://");
         try
         {
-            physics.Select(Solver.Native);
+            physics.Select(enduranceSeconds > 0 ? enduranceEngine : Solver.Native);
             var level = LevelSuite.Load(root);
             var trial = freeBrain ? BrainTrial.Presets[freePreset] : null;
-            experiment = trial == null
+            var plan = smoothBrain ? FeedbackPlan.Read(System.IO.Path.Combine(root, "docs", FeedbackPlan.FileName)) : null;
+            var shock = plan?.Schedule()[trainedPreset];
+            experiment = shock != null
+                ? new ExperimentRunner(root, physics, level, level.Cases.Single(c => c.Id == "trim"), 97001,
+                    "b1", shock: shock, alpha: plan!.FilterAlpha)
+                : trial == null
                 ? new ExperimentRunner(root, physics, level, level.Cases.Single(c => c.Id == (trainedBrain ? B1Cases[trainedPreset].Id : "high")),
-                    level.Seeds[0], trainedBrain ? "b1" : fullBrain ? "full-600" : "feedback", injection: injection)
+                    level.Seeds[0], trainedBrain ? "b1" : fullBrain ? "full-600" : "feedback", injection: injection, enduranceSeconds: enduranceSeconds)
                 : new ExperimentRunner(root, physics, level, trial, freeGain);
             LoadFlight(experiment.Plane, bound: true);
             if (fullBrain)
             {
-                zeroFlight = new(live);
-                hud.StartTrace(level, trial, experiment.RequestedGain, live, trainedBrain ? B1Cases[trainedPreset].Label : null);
+                zeroFlight = enduranceSeconds > 0 ? null : new(live);
+                hud.StartTrace(level, trial, experiment.RequestedGain, live, shock != null ? PulseName(shock) :
+                    trainedBrain ? B1Cases[trainedPreset].Label : null, experiment);
             }
             hud.BrainStage = experiment.Stage;
             hud.BrainHistory = brainHistory = true;
@@ -119,11 +132,13 @@ public partial class Field
         if (advanced)
         {
             history.Add(Snapshot());
-            if (zeroFlight != null)
-            {
-                zeroFlight.Commit(run.Tick, live.Wind.X);
-                hud.RecordBrain(run, zeroFlight, brainClock.Elapsed.TotalSeconds);
-            }
+            zeroFlight?.Commit(run.Tick, live.Wind.X, run.Shock);
+            if (fullBrain) hud.RecordBrain(run, zeroFlight, brainClock.Elapsed.TotalSeconds);
+        }
+        if (enduranceSeconds > 0)
+        {
+            MeasureBrain(run, advanced);
+            return;
         }
         if (!run.Finished) return;
         paused = true;
@@ -135,7 +150,7 @@ public partial class Field
         else if (freeBrain) hud.SolverMessage = (run.StopReason == null ? "试飞结束" : "试飞中止") +
             "    N  换初态    P  回放    R  重试";
         else hud.SolverMessage = (fullBrain ? run.Result!.Passed ? "诊断通过" : "诊断未通过" : "模拟回合结束") +
-            (trainedBrain ? "    N  换初态" : "") + "    P  回放    R  重试    F  手动接管";
+            (smoothBrain ? "    N  换扰动" : trainedBrain ? "    N  换初态" : "") + "    P  回放    R  重试    F  手动接管";
     }
 
     // Exercise the real input, physics and replay paths while the worker is waiting.
@@ -168,15 +183,37 @@ public partial class Field
                 var real = experiment!;
                 if (capture)
                 {
-                    await Until(() => real.Tick == 960);
+                    await Until(() => real.Tick == (real.Shock?.Tick + 720 ?? 960));
                     string folder = ProjectSettings.GlobalizePath("res://captures");
                     System.IO.Directory.CreateDirectory(folder);
-                    string path = System.IO.Path.Combine(folder, $"brain-{(trainedBrain ? "b1" : freeBrain ? "free" : "full")}-{real.Episode}.png");
+                    string path = System.IO.Path.Combine(folder, $"brain-{(smoothBrain ? "b2" : trainedBrain ? "b1" : freeBrain ? "free" : "full")}-{real.Episode}.png");
                     await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                     using var image = GetViewport().GetTexture().GetImage();
                     Require(image.SavePng(path) == Error.Ok, path);
                     real.Dispose();
                     await real.Cleanup;
+                    GetTree().Quit();
+                    return;
+                }
+                if (smoothBrain)
+                {
+                    int onset = real.Shock!.Tick;
+                    await Until(() => real.Tick == onset);
+                    Require(real.Plane.Pos.Y == 617 && zeroFlight?.Position.Y == 617 &&
+                        hud.BrainWindows.All(w => w.Actual.All(x => x == 0)), "B2 matched pre-event tape and jump");
+                    await Until(() => real.Tick == onset + 960);
+                    Require(Math.Abs(real.Plane.Pos.Y - 600) < 5 && zeroFlight?.Position.Y == 617 &&
+                        hud.BrainWindows[onset / 6].Actual[0] < 0, "B2 recovers after first observed shock");
+                    KeyDown(Key.N);
+                    await real.Cleanup;
+                    var nextPulse = experiment!;
+                    Require(nextPulse.Shock?.Id == "fast" && hud.BrainWindows.Count == 0, "B2 switched pulse");
+                    await Until(() => nextPulse.Tick == 6);
+                    Require(nextPulse.Plane.Input == default, "B2 readout state cleared");
+                    KeyDown(Key.F);
+                    await nextPulse.Cleanup;
+                    Require(experiment == null && !live.Auto.Active && nextPulse.Tick == 6 && !nextPulse.TryStep(),
+                        "B2 manual takeover discards pending reply");
                     GetTree().Quit();
                     return;
                 }
@@ -238,7 +275,8 @@ public partial class Field
                     await Until(() => real.Tick == 120);
                     Require(hud.BrainWindows[0].Actual.All(v => v != 0), "B1 four axes in mixed flight");
                 }
-                _PhysicsProcess(Flight.StepTime);
+                if (trainedBrain) Require(real.Stage == ExperimentStage.Waiting, "B1 dispatches on the committed boundary");
+                else _PhysicsProcess(Flight.StepTime);
                 KeyDown(Key.Escape);
                 await real.Pending;
                 _PhysicsProcess(Flight.StepTime);

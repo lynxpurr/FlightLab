@@ -79,11 +79,17 @@ public partial class Field : Node3D
         if (args.Contains("--chrono")) SwitchEngine(Solver.Chrono);
         if (args.Contains("--compare")) SwitchEngine(Solver.Compare);
         if (args.Contains("--ai") && !fault) Toggle();
+        if (args.Contains("--endurance"))
+        {
+            Endurance(args.Contains("chrono", StringComparer.OrdinalIgnoreCase), args.Contains("--short"));
+            return;
+        }
+        smoothBrain = args.Contains("--b2") || args.Contains("--b2-smoke") || args.Contains("--b2-capture");
         freeBrain = args.Contains("--free") || args.Contains("--free-smoke") || args.Contains("--free-capture");
-        trainedBrain = !freeBrain && (args.Contains("--b1") || args.Contains("--b1-smoke") || args.Contains("--b1-capture"));
+        trainedBrain = !freeBrain && (smoothBrain || args.Contains("--b1") || args.Contains("--b1-smoke") || args.Contains("--b1-capture"));
         fullBrain = freeBrain || trainedBrain || args.Contains("--full") || args.Contains("--full-smoke") || args.Contains("--full-capture");
-        if (args.Contains("--b1-capture") || args.Contains("--free-capture") || args.Contains("--full-capture")) { BrainSmoke(true); return; }
-        if (args.Contains("--b1-smoke") || args.Contains("--mock-smoke") || args.Contains("--full-smoke") || args.Contains("--free-smoke"))
+        if (args.Contains("--b2-capture") || args.Contains("--b1-capture") || args.Contains("--free-capture") || args.Contains("--full-capture")) { BrainSmoke(true); return; }
+        if (args.Contains("--b2-smoke") || args.Contains("--b1-smoke") || args.Contains("--mock-smoke") || args.Contains("--full-smoke") || args.Contains("--free-smoke"))
         {
             BrainSmoke();
             return;

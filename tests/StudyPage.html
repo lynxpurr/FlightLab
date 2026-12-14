@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlightLab · 平飞闭环对照</title>
+<style>
+:root{color-scheme:dark;--fg:#e9f4fb;--sea:#60e2bf;--muted:#a1b7c7;--edge:#2c4355;--deep:#0a1723;--card:#102333;--orange:#ffb574}
+*{box-sizing:border-box}body{background:var(--deep);color:var(--fg);font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif;margin:0;font-variant-numeric:tabular-nums}main{max-width:1200px;margin:auto;padding:26px 34px 48px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:.03em}h2{font-size:19px}p,small{color:var(--muted)}
+a{color:var(--sea);text-underline-offset:4px}aside,section{padding:20px 24px;border:1px solid var(--edge);background:var(--card);border-radius:14px;margin-top:16px}
+.line,.row,header{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.line,header{justify-content:space-between}header{margin-bottom:17px}
+.brand{font:600 13px monospace;color:var(--sea);letter-spacing:.18em}.row{gap:8px}.muted{font-size:13px;color:var(--muted)}
+button,select{background:#162e42;color:inherit;border:1px solid #3b556a;border-radius:7px;font:inherit;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#70e0c4;color:#0e2636;border-color:transparent;font-weight:bold}button:hover,select:hover{border-color:var(--sea)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.stats aside{margin:0;display:flex;flex-direction:column;gap:4px;padding:14px 18px}
+strong{font-size:26px;line-height:1.35}b{font-weight:600}.pass{color:var(--sea)}.warn{color:var(--orange)}.narrative{color:#c3d5e1;margin-top:9px}
+label{cursor:pointer}input{vertical-align:middle;accent-color:var(--sea)}#key{margin:10px 0 2px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+svg{display:block;width:100%;min-width:520px;max-height:310px;touch-action:pan-y;background:#0d1e2b;border-radius:8px}svg text{font:13px system-ui;fill:#acc7d7}#value{height:auto;padding:8px 0 4px;min-height:40px;font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid var(--edge)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}
+tr:last-child td{border:0}tr.focus{background:#163745}.scroll{overflow-x:auto;margin:10px 0}footer{margin-top:18px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid section{min-width:0}.bar{display:inline-block;background:#62b2e1;height:5px;border-radius:5px;margin:0 10px 2px 0}
+@media(max-width:880px){.stats{grid-template-columns:1fr 1fr}.grid{display:block}section,main{padding:16px}h1{font-size:23px}}
+</style>
+<main>
+<header><div><div class="brand">FLIGHTLAB　/　FLY-001</div><h1>平飞恢复与神经反馈</h1></div>
+<div class="row" aria-label="选择求解器"><button id="Native" aria-pressed="true">Native</button><button id="Chrono" aria-pressed="false">Chrono</button></div></header>
+<div class="stats" id="stats"></div>
+<section>
+<div class="line"><h2>中途扰动　<span class="muted">feedback-v1</span></h2><div class="row">
+<select id="case" aria-label="中途扰动"></select>
+<select id="metric" aria-label="显示量"><optgroup label="误差"><option>高度误差 · 米</option><option>空速误差 · 米/秒</option><option>航向误差 · 度</option><option>横滚误差 · 度</option></optgroup><optgroup label="操纵"><option>俯仰指令 · %</option><option>滚转指令 · %</option><option>偏航指令 · %</option><option>推力指令 · %</option></optgroup></select>
+</div></div>
+<p class="narrative" id="event"></p><div id="key"></div>
+<div class="scroll"><svg viewBox="0 0 1040 286" id="chart" role="img" aria-label="各组扰动恢复时序"></svg></div>
+<div id="value" aria-live="off"></div><input id="time" type="range" min="0" max="599" value="300" aria-label="读取仿真时刻" style="width:100%">
+<div class="scroll"><table><thead><tr><th>方式</th><th>限时恢复</th><th>平均恢复秒数</th><th>当前用例</th><th>四轴总变化</th></tr></thead><tbody id="pulse"></tbody></table></div>
+<p class="muted">仿真时刻按 20 Hz 抽样，计分使用 120 Hz 全部状态。竖线标出状态跳变，阴影表示 10 秒恢复期限。平均恢复时间仅统计达标回合。总变化为整段四轴指令相邻差的绝对值之和，再按回合平均。</p>
+</section>
+<section>
+<div class="line"><h2>公开平飞回归　<span class="muted">level-v1</span></h2><a href="episodes.csv">下载逐回合 CSV</a></div>
+<p class="narrative" id="tv"></p>
+<div class="scroll"><table><thead><tr><th>方式</th><th>扰动</th><th>配平</th><th>双成功</th><th>仅 B1</th><th>仅对照</th><th>双失败</th><th>高度 RMSE · 米</th><th>四轴总变化</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<p class="muted">以 B1 为基准，逐一配对 8 种扰动 × 4 个种子。配平不计入配对。高度误差先取末 10 秒均方根，再对扰动回合等权平均。T 将原有动作的神经计数整体错开 15 秒，仍保留原回合信息。O 回放没有遭遇扰动的 B1 指令，单独计分。</p>
+</section>
+<div class="grid">
+<section><h2>重连后，信号传到了哪里</h2>
+<div class="scroll"><table><thead><tr><th>重连种子</th><th>改边率</th><th>保留直连</th><th>全网放电</th><th>读出放电</th><th>秩</th></tr></thead><tbody id="w"></tbody></table></div>
+<p class="muted">放电次数合并两个引擎的全部 72 个回合。秩来自训练特征矩阵。每个 W 保持逐节点入度、出度、权重和选点，用相同教师、划分与 18 个系数重新训练。输入输出点最初按原图强连接筛选，重连会破坏选点条件。</p>
+</section>
+<section><h2>证据边界</h2>
+<p id="limits" class="narrative"></p>
+<p class="narrative">中途扰动采用独立的合成状态跳变，同一初态和神经种子。它能检验反馈是否有用，不能替代公开回归的预设判据，也不代表真实飞行中的阵风。</p>
+</section>
+</div>
+<section id="timing"><h2>带界面耐久　<span class="muted">B1 · 预热后连续 10 分钟</span></h2>
+<div class="scroll"><table><thead><tr><th>引擎</th><th>决策窗</th><th>绘制帧</th><th>倍率</th><th>响应 P95</th><th>响应 P99</th><th>接管 P95</th><th>判定</th></tr></thead><tbody id="clocks"></tbody></table></div>
+<p class="muted">倍率至少 0.98×。从派发到通过动作校验的响应时间 P95 ≤ 40 ms、P99 ≤ 50 ms。另测 20 次等待期间模拟按键到界面绘制确认，P95 ≤ 100 ms。仅适用于这台机器、此渲染和负载条件。</p>
+</section>
+<footer class="muted">固定候选 B1　<span id="model"></span>　<a href="summary.json">查看数据</a></footer>
+</main>
+<script>
+const data=/*STUDY_DATA*/;
+const $=id=>document.getElementById(id), mean=a=>a.reduce((t,x)=>t+x,0)/a.length;
+const title={B1:'B1 训练读出',B:'B1 训练读出',B2:'B2 平滑读出',O:'O 无扰动回放',D:'D 直接映射',R:'R 规则教师',T:'T 错时回放',Z:'Z 零操纵',S:'S 静默读出',A:'A1 固定读出'};
+const colors={B1:'#ffb574',B2:'#61e4be',O:'#c3a7f7',D:'#65bdff',R:'#e2e9a6'};
+const labels={up:'高度 +17 米',down:'高度 −17 米',fast:'空速 +4.25 米/秒',slow:'空速 −4.25 米/秒',headingR:'航向右偏 5.25°',headingL:'航向左偏 5.25°',bankR:'右倾 7.5°',bankL:'左倾 7.5°'};
+const tick=(n)=>n==null?'—':(n/120).toFixed(2)+' s';
+const table=(values,cls='')=>'<tr class="'+cls+'">'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const badge=b=>b?'<span class="pass">通过</span>':'<span class="warn">未通过</span>';
+let engine='Native', series=[], x=i=>78+i*1.55;
+for(const [id,name] of Object.entries(labels))$('case').add(new Option(name,id));
+for(const [id,color] of Object.entries(colors)){
+ const label=document.createElement('label');label.style.color=color;
+ label.innerHTML='<input type="checkbox" id="k'+id+'"> '+title[id];$('key').append(label);
+ $('k'+id).checked=id!='R'; $('k'+id).onchange=graph;
+}
+function read(){
+ const i=Number($('time').value);
+ $('cursor').setAttribute('d','M'+x(i)+' 20V245');
+ $('value').innerHTML='<b>'+(i/20).toFixed(2)+' s</b>　'+series.map(s=>'<span style="color:'+colors[s.id]+'">'+s.id+'　'+(s.values[i]?.toFixed(3)??'—')+'</span>').join('　　 ');
+}
+function graph(){
+ const metric=$('metric').selectedIndex, name=$('case').value;
+ const pool=data.Traces.filter(t=>t.Engine===engine), current=pool.filter(t=>t.Case===name);
+ const first=current[0].EventTick/6;
+ $('event').textContent='各组从配平状态出发。仿真第 '+(first/20).toFixed(2)+' 秒施加相同扰动。拖动时间条查看各组数值。';
+ series=Object.keys(colors).filter(id=>$('k'+id).checked).map(id=>{
+  const r=current.find(t=>t.Group===id);
+  return {id,values:metric<4?r.Errors.map(a=>a[metric]):r.Actions.map(a=>100*a[metric-4])};
+ });
+ const max=1.1*Math.max(.001,...series.flatMap(s=>s.values.map(Math.abs)));
+ const y=v=>132-108*v/max;
+ let html='<rect x="'+x(first)+'" y="20" width="310" height="225" fill="#143747"/>';
+ for(let i=0;i<=600;i+=100)html+='<path d="M'+x(i)+' 20V245" stroke="#2b485a"/><text text-anchor="middle" x="'+x(i)+'" y="268">'+(i/20)+' s</text>';
+ for(const v of [-max,-max/2,0,max/2,max])html+='<path d="M78 '+y(v)+'H1008" stroke="'+(v?'#2b485a':'#7092a4')+'"/><text text-anchor="end" x="67" y="'+(y(v)+5)+'">'+Number(v.toPrecision(3))+'</text>';
+ html+='<path d="M'+x(first)+' 20V245" stroke="#c3d7e1" stroke-dasharray="4 4"/>';
+ for(const s of [...series].reverse())html+='<polyline fill="none" stroke="'+colors[s.id]+'" stroke-width="2.1" points="'+s.values.map((v,i)=>x(i).toFixed(2)+','+y(v).toFixed(2)).join(' ')+'"/>';
+ $('chart').innerHTML=html+'<path id="cursor" stroke="#e5eff4" stroke-width="1.2"/>';
+ $('pulse').innerHTML=Object.keys(colors).map(id=>{
+  const list=pool.filter(r=>r.Group===id), ok=list.filter(t=>t.Recovered), row=current.find(t=>t.Group===id);
+  return table(['<span style="color:'+colors[id]+'">'+title[id]+'</span>',ok.length+'/'+list.length,
+   ok.length?tick(mean(ok.map(t=>t.RecoveryTicks))):'—',row.Recovered?tick(row.RecoveryTicks):'未达标',
+   mean(list.map(t=>t.Variation.reduce((a,b)=>a+b))).toFixed(3)]);
+ }).join('');
+ read();
+}
+function display(){
+ for(const id of ['Native','Chrono'])$(id).setAttribute('aria-pressed',String(engine===id));
+ const groups=data.Groups.filter(r=>r.Engine===engine), stats=data.Stats.find(r=>r.Engine===engine);
+ const find=name=>groups.find(g=>g.Group===name);
+ const reduction=100*(1-find('B2').Variation/find('B').Variation);
+ $('stats').innerHTML=[['B1 公开扰动',find('B').Tally.Passed+'/32','平飞门槛 '+badge(stats.E2)],
+  ['B2 四轴总变化',(reduction>=0?'−':'+')+Math.abs(reduction).toFixed(1)+'%','相对 B1 · 公开回合'],
+  ['活动归因',badge(stats.Activity),'对照 Z / S / T'],
+  ['结构优势',badge(stats.Topology),'对照 W / D']].map(a=>'<aside><small>'+a[0]+'</small><strong>'+a[1]+'</strong><small>'+a[2]+'</small></aside>').join('');
+ $('tv').textContent='B1 与 B2 每回合的四轴总变化均值分别为 '+find('B').Variation.toFixed(2)+' 和 '+find('B2').Variation.toFixed(2)+'。直接映射为 '+find('D').Variation.toFixed(2)+'。';
+ const order=['B','B2','D','R','A','Z','S','T',...data.Networks.map(n=>'W'+n.Audit.seed)];
+ $('matrix').innerHTML=order.map(id=>{
+  const g=find(id);return table([title[id]||id,g.Tally.Passed+'/32',g.Tally.TrimPassed+'/4',g.Both,g.OnlyB,g.OnlyControl,g.Neither,
+   g.MeanHeightRmse?.toFixed(4)??'—','<i class="bar" style="width:'+Math.min(88,g.Variation*4)+'px"></i>'+g.Variation.toFixed(2)],
+   id==='B'||id==='B2'?'focus':'');
+ }).join('');
+ $('limits').textContent='公开套件要求 B1 比各相应对照至少多通过 4 个回合。本引擎上，B1 相对错时 T 的通过数差为 '+
+ (find('B').Tally.Passed-find('T').Tally.Passed)+'，相对直接映射 D 的差为 '+(find('B').Tally.Passed-find('D').Tally.Passed)+'。仅凭固定选点在重连后失效，无法确定原图优于其他可训练网络。';
+ graph();
+}
+$('w').innerHTML=data.Networks.map(n=>table([n.Audit.seed,(n.Audit.changed*100).toFixed(3)+'%',n.Audit.preserved_links+'/18',n.Spikes.toLocaleString('zh-CN'),n.Readout,n.Rank])).join('');
+$('timing').hidden=!data.Clocks.length;
+$('clocks').innerHTML=data.Clocks.map(c=>table([c.Engine,c.Windows,c.Frames,c.Ratio.toFixed(4)+'×',...[c.P95Ms,c.P99Ms,c.TakeoverP95Ms].map(v=>v.toFixed(2)+' ms'),badge(c.Passed)])).join('');
+$('model').textContent=data.Model;
+for(const id of ['Native','Chrono'])$(id).onclick=()=>{engine=id;display()};
+$('metric').onchange=graph;
+$('case').onchange=()=>{
+ $('metric').selectedIndex=Math.floor($('case').selectedIndex/2);
+ const t=data.Traces.find(r=>r.Case===$('case').value);
+ $('time').value=t.EventTick/6+60;
+ graph();
+};
+$('time').oninput=read;
+$('chart').onpointermove=ev=>{
+ const m=$('chart').getScreenCTM();
+ if(!m)return;
+ const px=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m.inverse()).x;
+ $('time').value=Math.max(0,Math.min(599,Math.round((px-78)/1.55)));
+ read();
+};
+display();
+</script>
+</html>

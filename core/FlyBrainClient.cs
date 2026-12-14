@@ -107,7 +107,8 @@ internal sealed class FlyBrainClient : IDisposable
         };
         bool full = strength > 0;
         if (full && injection != "") throw new ArgumentException("Fault injection is mock only");
-        string script = Path.Combine(project, "flybrain", candidate != null ? "b1.py" : full ? "full.py" : "mock.py");
+        string script = Path.Combine(project, "flybrain", candidate?.Rewired == true ? "w_worker.py" :
+            candidate != null ? "b1.py" : full ? "full.py" : "mock.py");
         protocol = candidate?.Protocol ?? (full ? BrainProtocol.Active(strength).Protocol : BrainProtocol.For(script, policy));
         string python = full ? Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
             ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON")
