@@ -6,7 +6,7 @@
 
 ## 运行与复核
 
-在 `feature/flybrain-neural-pair` 分支完成[原生安装](../README.md#quick-start)后，可以不加载模型，先用原 AF-02 规则教师与 MA-01 规则 NPC 跑 14 场。用输出的 `MA-02 records` 目录替换下列占位文本。报告命令先复算，成功后在 `reports/flybrain` 下另建离线 HTML。
+[MA-02 已合入开发分支](https://github.com/lynxpurr/FlightLab/pull/10)。完成[原生安装](../README.md#quick-start)后，可以不加载模型，先用原 AF-02 规则教师与 MA-01 规则 NPC 跑 14 场。用输出的 `MA-02 records` 目录替换下列占位文本。报告命令先复算，成功后在 `reports/flybrain` 下另建离线 HTML。
 
 ```powershell
 .\FlyBrain.cmd encounter check

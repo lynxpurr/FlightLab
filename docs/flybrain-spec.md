@@ -467,7 +467,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。 |
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
 | 已集成 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
-| 功能分支已验证 | [MA-02](flybrain-encounter.md) | 复现 8 场单机记录，双机 1,920 窗神经重算通过。未使用新训练或独立留出 |
+| 已集成 | [MA-02](flybrain-encounter.md) | 复现 8 场单机记录，双机 1,920 窗神经重算通过。未使用新训练或独立留出 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 

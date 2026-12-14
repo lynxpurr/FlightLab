@@ -160,7 +160,7 @@ python setup.py
 
 ## 神经驾驶员与规则同伴（MA-02）
 
-在 `feature/flybrain-neural-pair` 分支运行 `.\FlyBrain.cmd encounter check`，可先用两种规则策略检查 14 场无模型对照。运行 `.\FlyBrain.cmd encounter report "<本次目录>"` 查看方位角何时跨过脉冲编码边界。[神经试飞与复核方法](docs/flybrain-encounter.md)另需原 AF-02 候选和研究环境。
+[MA-02](https://github.com/lynxpurr/FlightLab/pull/10) 已合入开发分支。运行 `.\FlyBrain.cmd encounter check`，可先用两种规则策略检查 14 场无模型对照。运行 `.\FlyBrain.cmd encounter report "<本次目录>"` 查看方位角何时跨过脉冲编码边界。[神经试飞与复核方法](docs/flybrain-encounter.md)另需原 AF-02 候选和研究环境。
 
 NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也出现微小变化。交换发起方后，神经驾驶员收到的反馈未改变输入脉冲。直传对照复现了全部 14 组双机航迹。
 
