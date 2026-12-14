@@ -1,6 +1,6 @@
 # M6　B1 独立接入与回滚
 
-2026-12-14 · Windows 11 x64（26300）· [FLY-001 §9.3](flybrain-spec.md#next-plan)
+2026-12-14 · Windows 11 x64（26300）· [FLY-001 §9.3](flybrain-spec.md#delivery)
 
 **结论**　从 [develop 集成提交 31559a6](https://github.com/lynxpurr/FlightLab/commit/31559a684483ce4625764c178d6cb355063ba236) 导出源码，在没有脑模型配置时启动并验证游戏。接入独立环境和 B1 副本，覆盖两种加载失败、正常闭环和手动接管。退出后再次以无配置环境启动。27 条命令中 25 条返回 0，两个预期失败均在第 0 步返回 1。四次检查均未找到该副本遗留的 Python 或 Godot 进程。
 

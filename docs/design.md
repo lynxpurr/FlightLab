@@ -266,7 +266,7 @@ v0.1.0 使用 Godot 4.8 .NET 和 C#。Native 独立运行，Chrono 经本地进�
 | P4c　竞技整合 | 红隼、经典赛、双道具接力、计分与重返 | A01～A04、P01、R01 通过，静态一圈和移动两圈均可完成 |
 | P4d　训练扩展 | 独立场景协议、规则基准、FlyBrain 分组试飞 | 依赖 P4b 和真实模型接入，按 FLY-002 验收。P4c 无需等待模型训练 |
 
-**开发进度。** 开发分支已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见[场景规格](scenarios-v0.2.md)。[FLY-001 平飞恢复](flybrain-spec.md)的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 已完成规则教师、[命令行神经驾驶对照](flybrain-coast-controls.md#results)和 [Godot 海岸接管与回放](flybrain-coast-godot.md#results)。连接结构优势尚未得到证实，平飞耐久测试不覆盖海岸实时性或 P01 整体性能。
+**开发进度。** `develop` 已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见[场景规格](scenarios-v0.2.md)。[FLY-001 平飞恢复](flybrain-spec.md)的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 的协议、规则教师和[命令行驾驶对照](flybrain-coast-controls.md#results)已合入开发分支。[Godot 海岸接管与回放](flybrain-coast-godot.md#results)在[功能分支](../ROADMAP.md#integration)通过回归。连接结构优势尚未得到证实，平飞耐久测试不覆盖海岸实时性或 P01 整体性能。
 
 ## 11　原理参考与适用范围
 

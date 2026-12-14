@@ -2,16 +2,18 @@
 
 2026-12-14 · [FLY-002](flybrain-spec.md#coast-plan) · [CT-04 模型](flybrain-coast-training.md#results) · [CT-05 对照](flybrain-coast-controls.md#results)
 
+本文对应[功能分支的 CT-06 快照](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf)。准备环境前先核对[分支与发布范围](../ROADMAP.md#integration)。
+
 ## 试飞
 
-普通游戏中的海岸练习仍由玩家驾驶。研究入口从混合航路 S5 的预览开始。航门、通勤机、气球和净距与普通练习共用同一场景。无需连接数据即可使用规则教师。下列两条命令分别启动带界面试飞和无窗口检查。
+普通游戏中的海岸练习仍由玩家驾驶。研究入口从混合航路 S5 的预览开始。航门、通勤机、气球和净距与普通练习共用同一场景。[规则教师](flybrain-coast.md)使用普通 Python 3.12 或更高版本，无需连接数据。下列两条命令分别启动带界面试飞和无窗口检查。
 
 ```powershell
 .\FlyBrain.cmd coast demo --teacher native
 .\FlyBrain.cmd coast smoke --teacher native
 ```
 
-神经驾驶需要 [CT-04 环境及候选](flybrain-coast-training.md)。沿用该页的私有目录 `$d`，其 candidate 子目录含 model.json 与 frozen.sha256。使用 Chrono 时另需配置 PyChrono。仓库不分发数据或权重。
+神经驾驶需要 [CT-04 环境及候选](flybrain-coast-training.md)。在同一 PowerShell 窗口沿用训练时的 `$d`。重新打开窗口时，先将 `$d` 设为已有实验目录，确认 `candidate` 子目录含 `model.json` 和 `frozen.sha256`。使用 Chrono 时另需配置 PyChrono。仓库不分发数据或权重。
 
 ```powershell
 $model = Join-Path $d "candidate"
@@ -43,7 +45,7 @@ $model = Join-Path $d "candidate"
 
 每条命令单独检查退出码。smoke 运行 S5 与接管反例。game-check 使用同一 Godot 物理回调，在无窗口模式下依次飞完当前引擎的 5 类 × 4 个公开变体。每回合在 reports/flybrain 下建立独立目录，记录 state.csv、world.jsonl、wire.jsonl、summary.json。完成整组后才生成索引，记录目录名及摘要。新会话号、时间和延迟会改变文件摘要。
 
-将单次完成的目录填入 `$run`，整组索引文件填入 `$set`。规则教师用第一条，神经驾驶用其余命令。
+从 `Coast game records` 输出中选取 `summary.json` 里 `End` 为 `Complete` 的目录，赋给 `$run`。将 game-check 输出的 `Coast game set` 索引文件路径赋给 `$set`。第一条命令用于规则教师，第二条用于单次神经驾驶。后两条用于神经驾驶整组复算，最后一条另需首轮 CT-04 评测目录。
 
 ```powershell
 .\FlyBrain.cmd coast verify-game "$run"
@@ -74,3 +76,20 @@ $model = Join-Path $d "candidate"
 |---|---|
 | Native | b2c6f683b8e67c40c0c1f463adf67f0963c7333e99230e66e5358796f45d7aae |
 | Chrono | d68ecde9b445cf6ea5746de2d7eb60fa5efaf78539b28aa597cdbeafd34f74fa |
+
+<a id="timing"></a>
+
+## 计时复核与 CT-07 测量建议
+
+**回调预算推算。** 在[项目设定](../project.godot)的 120 Hz 下，假定每墙钟秒稳定收到 120 次物理回调，常速运行且无暂停、回放或额外等待。[场景回调](../game/Field.cs)每次进入一次 [PollCoastPilot](../game/CoastBrain.cs)，常速最多调用一次 [TryStep](../core/CoastSession.cs)。每到 6 步的边界，首次调用只发出请求就返回，下一次调用才可能取到动作。完整一窗至少占 7 次回调，理想稳态倍率上限为 **6/7 ≈ 0.857×**。以 S5、52001 为例，4,122 步加 687 次发请求共需至少 4,809 次回调，相当于用约 40.075 秒的回调预算推进 34.35 仿真秒。这个推算不含启动和退出。
+
+**归档中的通信耗时。** 先复核上表两份索引及各回合的 `WireHash`。逐引擎合并 20 份 `wire.jsonl`，仅取 `Request` 解码后 `type` 为 `step` 的 `ElapsedMs`，排除握手、重置和关闭。升序排列后取第 `ceil(p × N)` 项。最后一列按未舍入的单次物理回调间隔计数。
+
+| 无窗口批次 | 窗数 | P50（ms） | P95（ms） | P99（ms） | 最大（ms） | 超过 1000/120 ms 的窗数 |
+|---|---:|---:|---:|---:|---:|---:|
+| Native | 13,728 | 3.7298 | 8.3030 | 9.5535 | 12.7804 | 657 |
+| Chrono | 13,728 | 3.6780 | 8.7044 | 10.1739 | 16.7594 | 916 |
+
+[通信计时](../core/CoastWorker.cs)从请求编码前到读完并解码回复，未覆盖任务排队、日志写入、回复校验、物理推进和渲染。[无窗口检查](../game/CoastSmoke.cs)关闭自动物理回调，按测试循环手动推进。两批运行时间有重叠，表中数字只描述这两次通信采样。不能据此推算实际漏窗数、比较求解器快慢或认定带界面实时性达标。
+
+**建议先测再改。** 按[规格第 10.5 节](flybrain-spec.md#coast-next)固定常速和渲染条件，分开记录只发请求、等待回复和实际提交的回调。随后可参考[平飞调度](../core/ExperimentRunner.cs)，在第六步完成判分和状态提交后，用该步的观测发下一窗请求。首窗单列，结束、暂停、回放及失效会话禁止派发。保留单个在途请求、每步一次判分和原来的动作生效步号。用同一矩阵和接管反例复核改动。

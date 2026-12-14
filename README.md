@@ -1,6 +1,6 @@
 # FlightLab · 飞行实验室
 
-**开发分支 `develop` · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
+**开发版 · [分支与功能范围](ROADMAP.md#integration) · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
 **An Open Flight Simulation and Embodied Intelligence Research Platform**
 
@@ -17,7 +17,11 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 <a id="quick-start"></a>
 ## 首次运行
 
-在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。体验发行版可下载 `FlightLab-v0.1.0-source.zip` 并解压到可写目录。体验开发功能时，在 GitHub 的分支选择器中选 `develop` 再下载源码。已有克隆可在工作树干净时运行 `git switch develop`。两者均在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
+在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。按用途选择源码，解压或克隆到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
+
+- **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
+- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-14，已合入海岸命令行对照 CT-05。
+- **Godot 海岸外部驾驶**　使用 [CT-06 源码快照](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf)。此时 `coast demo` 只在功能分支提供。
 
 ```powershell
 python setup.py
@@ -125,15 +129,17 @@ python setup.py
 
 全脑入口使用独立的稀疏 CPU 后端。首次配置按[数据与环境](docs/flybrain-probe.md) → [构建与校验](docs/flybrain-full.md) → [训练并选择 B1](docs/flybrain-b1.md)操作。仓库不含连接数据或训练权重。平飞实验保留游戏自稳，关闭教学自动驾驶。普通教学仍用[规则驾驶](core/Pilot.cs)，海岸航路仍由玩家操纵。
 
-**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)及[后续归因计划](docs/flybrain-spec.md#next-plan)。
+**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)、[独立留出结果](docs/flybrain-holdout.md#results)及[后续计划](ROADMAP.md#next)。
 
 **无需脑模型的基线**　`.\run.cmd level native` 运行零输入 Z 和手写反馈 R，也可选 `chrono` 或 `both`。每组、每引擎分别统计 32 次扰动和 4 次配平诊断。双引擎批次约 170 MiB。打开输出目录的 `index.html` 比较轨迹，用 `.\run.cmd level-replay "<批次目录>"` 离线复算。
+
+## FlyBrain 海岸实验
 
 **海岸规则驾驶**　`.\FlyBrain.cmd check --coast` 使用普通 Python 运行零输入和规则教师。加 `--chrono` 可在两套引擎独立试飞。见[38 维协议、结果与复算](docs/flybrain-coast.md)。B1 的[独立接入与回滚](docs/flybrain-m6.md)另有记录。
 
 **海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。
 
-**在 Godot 中观察与接管**　运行 `.\FlyBrain.cmd coast demo --teacher native` 可直接体验规则驾驶。已准备候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
+**在 Godot 中观察与接管（CT-06 功能分支）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
 
 ## 参与开发
 

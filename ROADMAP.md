@@ -4,7 +4,17 @@
 
 [v0.1.0](CHANGELOG.md) 已提供四个教学场景、规则自动驾驶、回放、五项试飞和两种物理求解器。F4 可以回答第一个问题。第二个问题需要让每个驾驶员独立获得反馈、完成试飞，再比较结果。
 
-**集成状态（2026-12-14）**　`main` 保持 v0.1.0。`develop` 已合入 [AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[Coast-B0 训练评测](https://github.com/lynxpurr/FlightLab/pull/4)及 [CT-05 对照](https://github.com/lynxpurr/FlightLab/pull/5)（`247bb87`），[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49253179504)通过。以下 CT-06 结果来自后续功能分支，v0.2.0 尚未发布。
+<a id="integration"></a>
+
+## 代码与发布状态（2026-12-14）
+
+| 范围 | 已核对的版本 | 可用能力与证据 |
+|---|---|---|
+| 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
+| 开发基线 | `develop` · `247bb87` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4) 和 [CT-05](https://github.com/lynxpurr/FlightLab/pull/5)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49253179504)通过 |
+| 功能分支 | [feature/flybrain-coast-godot](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf) · `f78353c` | CT-06 已推送，[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49259270014)通过。盘点时尚未发起 PR |
+
+[Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例和常规 Godot 回归。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
 ## 从 v0.1.0 到 v0.2.0
 
@@ -21,7 +31,7 @@
 
 ## FlyBrain 研究进展（2026-12-14）
 
-保留现有天气、海岸和进近回归。连续避让、动态改航和自动返航着陆留待场景扩展。下表的游戏版本顺序不约束 [FLY-001 平飞恢复](docs/flybrain-spec.md) 的研究步骤。
+[平飞 B1](docs/flybrain-spec.md) 和 [海岸 Coast-B0](docs/flybrain-coast-training.md#results) 都能用神经计数完成各自的任务。两者共用 18 对刺激与读出节点，观测、训练尺度和输出不同。现有对照未显示网络中其余连接带来额外收益。海岸试飞已验证任务成绩与回放一致性，带界面运行速度仍待实测。
 
 | 阶段 | 进展和验收依据 |
 |---|---|
@@ -43,11 +53,21 @@
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
 
+<a id="next"></a>
+
 ### 接下来做什么
 
-1. **先验证保留直连的构图。** 按[后续对照设计](docs/flybrain-coast-topology.md)锁定 18 条直连，测试重排、修复和摘要复建。先在小图确认不变量，再登记算法与种子。
-2. **区分信号变化与驾驶变化。** 先重放同一组观测，再在新封存布局上逐图比较冻结读出与匹配重训。保留现有 Z/R、直传 P 和连续映射 D 的结果。
-3. **评估带界面运行负担。** 命令行和 Godot 轨迹已对齐。另测海岸模式的帧耗时、决策等待、实际仿真倍率与反复接管后的资源占用，单列实时性和普通游戏性能。
+以下为拟议顺序。CT-07 先查带界面运行速度，CT-08 可独立开始。CT-09、CT-10 使用命令行闭环，无需等待界面优化。
+
+| 优先级与任务 | 交付和进入下一步的条件 |
+|---|---|
+| P0 · 集成 CT-06 | 在 Windows 自动检查中加入 `.\FlyBrain.cmd coast smoke --teacher native`，对其中完整回合运行 `.\FlyBrain.cmd coast verify-game`，不依赖私有数据。经 PR 对照 [CT-06 证据](docs/flybrain-coast-godot.md#results)审查变更，合入后核对 `develop` 检查并更新入口说明 |
+| P1 · CT-07 带界面计时 | 先量出[每窗额外回调](docs/flybrain-coast-godot.md#timing)和实际等待各占多少，再试改请求时机。两引擎各 20 个回合须逐例对齐，接管和故障回退检查也须通过，另报实测倍率与帧耗时 |
+| P1 · CT-08 保留直连的构图 | 复用平飞算法，先核对海岸映射、固定边与计划摘要。三图各复建两次，通过[图身份与结构检查](docs/flybrain-coast-topology.md#graphs)后才接入读出 |
+| P2 · CT-09 信号与拟合 | 用已归档的 80 个回合定位计数、指令和实际操纵的首次差异。拟合前预登记并封存新布局。按原训练预算复核原图与连续映射，冻结三图各自的匹配读出 |
+| P2 · CT-10 新布局评测 | 按预登记的[配对矩阵](docs/flybrain-coast-topology.md#holdout)冻结全部条件再开封。拟跑 11 组 × 20 回合 × 2 引擎，逐图报告通过、接触、净距及操纵差异 |
+
+[研究规格](docs/flybrain-spec.md#coast-next)列出各阶段的验收边界。游戏 v0.2.0 另需评审风况、交通预设和判定参数，补做同种子回放与复飞复核。连续避让、动态改航和自动返航着陆留待场景扩展。可选研究环境的空白系统安装与分发审查仍待完成。
 
 ## 后续里程碑
 
