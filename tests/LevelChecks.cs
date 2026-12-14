@@ -56,14 +56,17 @@ sealed class LevelChecks
                 Enumerable.Range(0, 3600).All(k => c.WindAt(k) == (k is >= 960 and < 1440 ? expected.Wind : 0)));
         }
         PulseChecks();
+        FlightStudy.CheckHoldoutFixtures(root, Check);
         Scoring(suite);
         using var physics = new Dynamics(root);
         FlightChecks(suite, physics);
         CheckLog(suite, physics);
+        FeedbackDev.Checks(root, physics, suite, Check);
         if (integration)
         {
             physics.Select(Solver.Chrono);
             FlightChecks(suite, physics);
+            FeedbackDev.Checks(root, physics, suite, Check);
         }
         return count;
     }

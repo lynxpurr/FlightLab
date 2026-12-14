@@ -1,0 +1,27 @@
+{
+  "Version": "feedback-dev-v1",
+  "RecoveryTicks": 1200,
+  "Cases": [
+    { "Id": "trim", "Tick": 0 },
+    { "Id": "up", "Tick": 1080, "HeightM": 18 },
+    { "Id": "down", "Tick": 1080, "HeightM": -18 },
+    { "Id": "right", "Tick": 1080, "HeadingDeg": 6 },
+    { "Id": "left", "Tick": 1080, "HeadingDeg": -6 },
+    { "Id": "fast", "Tick": 1201, "SpeedMps": 4.5 },
+    { "Id": "slow", "Tick": 1201, "SpeedMps": -4.5 },
+    { "Id": "bank-right", "Tick": 1201, "BankDeg": 8 },
+    { "Id": "bank-left", "Tick": 1201, "BankDeg": -8 },
+    { "Id": "up-right", "Tick": 1080, "HeightM": 18, "HeadingDeg": 6 },
+    { "Id": "up-left", "Tick": 1080, "HeightM": 18, "HeadingDeg": -6 },
+    { "Id": "down-right", "Tick": 1080, "HeightM": -18, "HeadingDeg": 6 },
+    { "Id": "down-left", "Tick": 1080, "HeightM": -18, "HeadingDeg": -6 },
+    { "Id": "fast-right", "Tick": 1201, "SpeedMps": 4.5, "BankDeg": 8 },
+    { "Id": "fast-left", "Tick": 1201, "SpeedMps": 4.5, "BankDeg": -8 },
+    { "Id": "slow-right", "Tick": 1201, "SpeedMps": -4.5, "BankDeg": 8 },
+    { "Id": "slow-left", "Tick": 1201, "SpeedMps": -4.5, "BankDeg": -8 },
+    { "Id": "wind-positive", "Tick": 720, "WindMps": 5, "PeriodTicks": 1920 },
+    { "Id": "wind-negative", "Tick": 720, "WindMps": -5, "PeriodTicks": 1920 },
+    { "Id": "target-right", "Tick": 719, "HeadingDeg": 6.5, "PeriodTicks": 2880 },
+    { "Id": "target-left", "Tick": 719, "HeadingDeg": -6.5, "PeriodTicks": 2880 }
+  ]
+}
