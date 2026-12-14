@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlightLab · 飞行实验室 | 游戏设计稿 0.4</title><style>*{box-sizing:border-box}html{scroll-padding-top:1em}body{margin:0;font:16px/1.88 "Microsoft YaHei", "PingFang SC",sans-serif;color:#213b50;background:#f2f6f7}
+<title>FlightLab · 飞行实验室 | 游戏设计稿 0.5</title><style>*{box-sizing:border-box}html{scroll-padding-top:1em}body{margin:0;font:16px/1.88 "Microsoft YaHei", "PingFang SC",sans-serif;color:#213b50;background:#f2f6f7}
 .layout{width:min(1260px,100%);margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);align-items:start}
 nav{padding:46px 10px 30px;position:sticky;top:0;max-height:100vh;overflow:auto}
 nav a{display:block;padding:6px 10px;color:#36566b;font-size:14px;text-decoration:none;border-left:2px solid #cddce1}
@@ -32,7 +32,7 @@ img{width:100%;display:block;margin:1.6em 0}footer{margin-top:3em;border-top:1px
 <a href="#section-21">10　开发顺序与评审节点</a>
 <a href="#section-22">11　原理参考与适用范围</a>
 </nav><main><h1 id="flightlab">FlightLab · 飞行实验室</h1>
-<p><strong>游戏设计稿 0.4　/　2026-12-13　/　基线 v0.1.0，扩展待评审</strong></p>
+<p><strong>游戏设计稿 0.5　/　2026-12-14　/　基线 v0.1.0，扩展待评审</strong></p>
 <p>玩家拉杆，机头抬起，飞机却还在下沉。这一刻，画面应该能回答三个问题：刚才的输入改变了什么？飞机实际往哪里飞？再试一次时，可以只改变哪一个动作？</p>
 <p>已发布的 v0.1.0 提供跑道起飞、陆地进近、移动甲板着舰和眼镜蛇演示四个独立入口。玩家可以接管规则驾驶员，回看飞行过程，或运行五项自动试飞。将机场、航母、航门和其他飞机串成一次自由飞行，仍是设计目标。</p>
 <p><strong>阅读指南。</strong> <a href="guide.md">飞行手册</a>说明当前玩法。<a href="scenarios-v0.2.md">v0.2.0 场景规格</a>细化第 10 节的 P4a 和 P4b。第 6 节的竞技模式与 <a href="flybrain-spec.md">FlyBrain 实验</a>另行验收。文档修订号、游戏版本和实验协议分别编号。</p>
@@ -652,7 +652,7 @@ img{width:100%;display:block;margin:1.6em 0}footer{margin-top:3em;border-top:1px
 </tr>
 </tbody>
 </table>
-<p><strong>开发进度。</strong> 开发分支已实现 S1～S5 的静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见<a href="scenarios-v0.2.md">场景规格</a>。<a href="flybrain-spec.md">FLY-001 平飞恢复</a>已完成 M0 和本地零输入、规则反馈对照。已分别验证全脑连续运行与外部模拟控制，下一步评估真实神经信号的闭环操纵。P4d 海岸神经试飞另行验收。</p>
+<p><strong>开发进度。</strong> 开发分支已实现 S1～S5 的静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见<a href="scenarios-v0.2.md">场景规格</a>。<a href="flybrain-spec.md">FLY-001 平飞恢复</a>已接入全脑闭环。B1 在两套求解器上通过平飞恢复和本机专用耐久测试，连接结构优势尚未得到证实。耐久场景不覆盖 P01 的游戏性能测试。P4d 仍需海岸观测协议、独立规则教师和神经策略试飞。</p>
 <h2 id="section-22">11　原理参考与适用范围</h2>
 <ul>
 <li>NASA Glenn 的 <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-rotations/">Aircraft Rotations</a> 说明三轴旋转和操纵面之间的关系，用于基础操纵课。</li>

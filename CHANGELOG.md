@@ -5,11 +5,10 @@
 - 加入[海岸练习](docs/scenarios-v0.2.md) S1～S5，支持航门、浮标、脚本交通、连续间距判定、回放接管和独立复算。
 - 加入变向侧风、通勤机横穿和多机进近。规则驾驶员可以复飞并为另一架飞机做一次横向避让。原 F6 五项保留。
 - 建立 [FLY-001 平飞基线](docs/flybrain-spec.md)。用 `level` 分别运行零输入和手写反馈控制，用 `level-replay` 复算逐帧记录。原基线独立运行。
-- 增加可选的 [B2 中途扰动演示和双引擎对照](docs/flybrain-study.md)。补齐 A1 与三组随机重连 W，支持离线检查、交互式对照报告和带界面的 B1 耐久测量。
-- 增加可选的 [B1 训练读出与平飞恢复](docs/flybrain-b1.md)。支持 8 种扰动、双引擎独立验收、逐窗复算和配对曲线。B1 达到平飞门槛，暂不能证明果蝇连接结构有优势。
-- 增加可选的 [FlyBrain 全脑闭环](docs/flybrain-full.md)。C++ 稀疏 CPU 与 Brian2 逐脉冲对照，OpenCL 支持离线比对。Native 可执行未训练的平飞诊断、回放与复算。
-- 增加[全脑自由试飞](docs/flybrain-free.md)，支持切换初态和输出增益。固定演示同时显示脉冲、四轴操纵历史和零输入高度对照。
 - 增加 [FlyBrain 诊断](docs/flybrain-probe.md)。全脑 CPU 探测与游戏隔离。独立模拟脚本可接管平飞，支持逐窗复核、故障停步和手动接管。
+- 接入 [A1 全脑闭环](docs/flybrain-full.md)和[自由试飞](docs/flybrain-free.md)。稀疏 CPU 后端用指定刺激逐脉冲对照 Brian2，OpenCL 用于离线测试。可切换增益，对照脉冲、实际动作和零输入航迹。
+- 增加 [B1 读出训练与独立评测](docs/flybrain-b1.md)。同一候选在 Native 和 Chrono 的平飞回归各通过 32/32，达到 E2。补齐 A1 和三组随机重连后，错时回放与直接映射仍与 B1 同分，E3 两项均未通过。
+- 增加 [B2 平滑读出、中途扰动和交互式报告](docs/flybrain-study.md)。B1、B2 在两个引擎的单轴扰动各恢复 8/8。B1 在本机专用场景完成双引擎带界面耐久和接管测试，达到 E4。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 

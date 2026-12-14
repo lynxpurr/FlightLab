@@ -4,7 +4,7 @@
 
 **An Open Flight Simulation and Embodied Intelligence Research Platform**
 
-FlightLab pairs four interactive flight lessons with a rule-based autopilot, replay and an optional Project Chrono backend. You can compare two physics models using the same control inputs. The [roadmap](ROADMAP.md) outlines future learning experiments. The interface and flight notes are in Chinese.
+FlightLab pairs four interactive flight lessons with a rule-based autopilot, replay and an optional Project Chrono backend. You can compare two physics models using the same control inputs. The development branch also includes an optional [FlyBrain experiment](docs/flybrain-spec.md) that tests level-flight recovery with a frozen connectome and a trained readout. The interface and flight notes are in Chinese.
 
 拉起机头时，飞机为什么还在下降？在同一条进近航线上，换用刚体求解器会怎样？你可以自己飞，也可以让自动驾驶完成试飞，再回放操纵、姿态和航迹。飞机、参数和评分规则均为教学游戏设计，仅用于虚拟实验。
 
@@ -110,19 +110,24 @@ python setup.py
 
 每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
-**FlyBrain B2 中途扰动**　已配置 B1 时可运行 `.\FlyBrain.cmd demo --backend b2`。先看倒计时，第 9.75 秒两架模拟飞机同时升高 17 米。比较平滑读出和零输入参考机的高度。按 N 切换 8 种扰动。见[反馈、重连与耐久实验](docs/flybrain-study.md)。
+<a id="flybrain"></a>
+## FlyBrain 平飞实验（开发分支）
 
-**FlyBrain B1 平飞恢复**　按[训练与验收说明](docs/flybrain-b1.md)配置候选后，运行 `.\FlyBrain.cmd demo --backend b1`。首轮从 620 米恢复到 600 米。按 N 切到复合扰动，观察四轴操纵和零输入参考轨迹。B1 通过双引擎平飞测试，错时和直接映射对照也都过线。尚无连接结构优势的证据。
+想看飞机主动纠偏，已有冻结的 B1 模型时，运行 `.\FlyBrain.cmd demo --backend b2`。先等左上角倒计时结束。仿真第 **9.75 秒**，程序把两架飞机从 600 米同时移到 617 米。看青线回落到目标高度，再和蓝色零输入参考机比较。按 **N** 换扰动，按 **F** 接管。操作与依赖见[飞行手册](docs/guide.md#flybrain)。
 
-**FlyBrain A1 全脑诊断**　按[准备与复现说明](docs/flybrain-full.md)单独配置模型后，`.\FlyBrain.cmd demo --backend full` 可在 Native 查看全脑闭环，`.\FlyBrain.cmd check --backend full` 生成带零动作对照的可复算报告。A1 的固定映射未经训练，未通过平飞恢复目标。
+| 从项目根目录运行 | 谁在操纵 | 适合观察 |
+|---|---|---|
+| `.\FlyBrain.cmd demo` | [Python 模拟脚本](docs/flybrain-probe.md) | 验证外部控制与接管，无需连接数据 |
+| `.\FlyBrain.cmd demo --backend full` | [A1 全脑与固定读出](docs/flybrain-full.md) | 网络已在运行，部分操纵很弱，未通过平飞恢复 |
+| `.\FlyBrain.cmd free` | [A1 自由试飞](docs/flybrain-free.md) | 用 0～4 切换输出增益，比较动作与零输入航迹，不计分 |
+| `.\FlyBrain.cmd demo --backend b1` | [B1 全脑与训练读出](docs/flybrain-b1.md) | 从 620 米恢复到 600 米，按 N 看复合扰动下的四轴操纵 |
+| `.\FlyBrain.cmd demo --backend b2` | [B2 平滑读出](docs/flybrain-study.md) | 复用 B1 权重，比较扰动前后的动作和恢复过程 |
 
-**观察全脑操纵**　已准备好全脑后端时，运行 `.\FlyBrain.cmd free`。用 0～4 切换输出增益，按 N 换初态。左侧比较实际高度和同初态零输入飞机，右侧显示脉冲与四轴动作。见[自由试飞与弱信号检查](docs/flybrain-free.md)。
+全脑入口使用独立的稀疏 CPU 后端。首次配置按[数据与环境](docs/flybrain-probe.md) → [构建与校验](docs/flybrain-full.md) → [训练并选择 B1](docs/flybrain-b1.md)操作。仓库不含连接数据或训练权重。平飞实验保留游戏自稳，关闭教学自动驾驶。普通教学仍用[规则驾驶](core/Pilot.cs)，海岸航路仍由玩家操纵。
 
-**FlyBrain 模拟数据**　开发分支用 `.\FlyBrain.cmd demo` 体验外部脚本驾驶，按 F 可接管。`.\FlyBrain.cmd check --backend mock` 验证通信与逐步操纵，附加 `--chrono` 可检查独立闭环和同输入对比。模拟驾驶仅需普通 Python。全脑连续运行探测在独立环境进行。见[诊断与复现说明](docs/flybrain-probe.md)。
+**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)。
 
-**平飞恢复对照**　`.\run.cmd level native` 运行 [FLY-001](docs/flybrain-spec.md) 的零输入 Z 和手写控制 R 两组基线。可选 `chrono` 或 `both`。每组、每个引擎分别统计 32 次扰动恢复和 4 次配平诊断。打开输出目录的 `index.html` 可切换初态和种子，比较高度、空速、航向与坡度误差。双引擎批次约 170 MiB。用 `.\run.cmd level-replay "<批次目录>"` 从记录复算，无需安装脑模型或启动求解器。
-
-教学场景使用[规则与反馈控制](core/Pilot.cs)。[海岸航路](docs/flybrain-coast-v1.json)由玩家手动飞行，交通按时间表移动。独立的平飞实验保留游戏自稳，关闭教学自动驾驶。A1 使用固定读出，B1 只训练从脉冲计数到操纵的外围系数，B2 对读出做因果平滑。普通教学和试飞不加载神经模型。仓库未包含全脑连接数据或训练权重。
+**无需脑模型的基线**　`.\run.cmd level native` 运行零输入 Z 和手写反馈 R，也可选 `chrono` 或 `both`。每组、每引擎分别统计 32 次扰动和 4 次配平诊断。双引擎批次约 170 MiB。打开输出目录的 `index.html` 比较轨迹，用 `.\run.cmd level-replay "<批次目录>"` 离线复算。
 
 ## 参与开发
 
