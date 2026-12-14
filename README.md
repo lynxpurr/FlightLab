@@ -148,9 +148,15 @@ python setup.py
 
 ## 地标与转向（AF-02）
 
-在 `feature/flybrain-landmarks` 分支运行 `.\FlyBrain.cmd landmarks check`，可用四种无模型策略观察移除或交换地标的影响。用 `.\FlyBrain.cmd landmarks report "<本次目录>"` 复算并生成交互航迹图。另有[冻结神经网络的本机对照与复现说明](docs/flybrain-landmarks.md)。
+[AF-02](https://github.com/lynxpurr/FlightLab/pull/8) 已合入开发分支。运行 `.\FlyBrain.cmd landmarks check`，可用四种无模型策略观察移除或交换地标的影响。用 `.\FlyBrain.cmd landmarks report "<本次目录>"` 复算并生成交互航迹图。另有[冻结神经网络的本机对照与复现说明](docs/flybrain-landmarks.md)。
 
-从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择和[多机互动](docs/flybrain-interaction.md)仍待验证。
+从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
+
+## 双机共享时钟（MA-01）
+
+在 `feature/flybrain-pair-clock` 分支运行 `.\FlyBrain.cmd pair check`，可让两架规则飞机同帧决策，复算 15 场 Native 短测。把输出的 `MA-01 records` 目录传给 `.\FlyBrain.cmd pair report "<本次目录>"`，即可在离线报告里切换发起机，查看同伴响应和反馈传回的时刻。
+
+[首轮双机实验](docs/flybrain-interaction.md#results)使用规则控制器和预录航迹，不需要神经模型或 PyChrono。首次神经驾驶员与 NPC 同场试验留给 MA-02。
 
 ## 参与开发
 

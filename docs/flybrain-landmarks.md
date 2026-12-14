@@ -6,7 +6,7 @@
 
 ## 运行与复核
 
-在 `feature/flybrain-landmarks` 分支完成[原生安装](../README.md#quick-start)后可先跑不需要私有数据的 40 个回合。用第一条命令输出的 `AF-02 records` 目录替换占位文本。报告命令先逐步复算，再在 `reports/flybrain` 下创建新的离线 HTML。原始记录不变。
+[AF-02 已合入开发分支](https://github.com/lynxpurr/FlightLab/pull/8)。完成[原生安装](../README.md#quick-start)后可先跑不需要私有数据的 40 个回合。用第一条命令输出的 `AF-02 records` 目录替换占位文本。报告命令先逐步复算，再在 `reports/flybrain` 下创建新的离线 HTML。原始记录不变。
 
 ```powershell
 .\FlyBrain.cmd landmarks check

@@ -14,7 +14,7 @@
 
 海岸场地使用 [coast-v1](flybrain-coast-v1.json) 的坐标、对象、变体和阈值，事件含义沿用 [FLY-002 第 10 节](flybrain-spec.md#coast-plan)。海岸练习由玩家操纵，交通按时间表移动。本页回归使用零输入或[读取场景几何的转向规则](../tests/CoastLog.cs)。另有协议 v2 的 38 维观测、[同观测教师](flybrain-coast.md)及[冻结神经候选](flybrain-coast-training.md#results)试飞。[FLY-001 平飞](flybrain-study.md)仍用 12 维观测。
 
-**后续场景的边界。** [FLY-003](flybrain-exploration.md#first) 拟另建无航门场景。[FLY-004](flybrain-interaction.md#pairs) 将以脚本交通作为对照，另测会响应的 NPC。本页的 S1～S5 和进近交通继续使用原始配置、时钟和判定。新增的互动实验不计入 v0.2.0 的完成条件。
+**后续场景的边界。** [FLY-003](flybrain-exploration.md#first) 已建立无航门场景。[FLY-004](flybrain-interaction.md#pairs) 已用预录同伴对照响应式规则 NPC。本页的 S1～S5 和进近交通继续使用原始配置、时钟和判定。新增的互动实验不计入 v0.2.0 的完成条件。
 
 **区分两种批次。** `check-chrono` 的海岸试飞和 `level both` 的平飞对照各有 144 回合。海岸试飞含侧门选择、预期接触和重复试飞，用 `coast-replay` 复算。平飞对照只测扰动恢复，按引擎和组别拆分，每组含 32 个计分回合和 4 个诊断回合，用 `level-replay` 复算。两批结果分别保存，均不能作为 FLY-002 神经策略的 20 回合成绩。后者需要每引擎独立完成 5 个场景 × 4 个变体，按 [FLY-002 第 10.4 节](flybrain-spec.md)另算过门、净距和恢复情况。
 
