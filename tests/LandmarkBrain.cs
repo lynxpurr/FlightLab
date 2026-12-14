@@ -25,23 +25,42 @@ sealed class LandmarkBrain : IDisposable
     }
 
     readonly Process worker;
+    // On Windows the venv executable may launch the real interpreter as a
+    // child. Use its handle for accounting and keep the launcher for shutdown.
+    readonly Process? interpreter;
+    internal Process Worker => interpreter ?? worker;
+    internal bool HasLauncher => interpreter != null;
+    internal bool Exited => worker.HasExited && Worker.HasExited;
     readonly Task<string> errors;
+    internal string ErrorOutput => errors.WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
     public Identity Profile { get; }
 
-    public LandmarkBrain(string root)
+    public LandmarkBrain(string root, bool twin = false, bool stallTest = false)
     {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
             ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON"))
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", "landmarks.py") }
+            ArgumentList = { "-I", "-B", "-u", twin ? Path.Combine(root, "tests", "twin_worker.py")
+                : Path.Combine(root, "flybrain", "landmarks.py") }
         };
+        if (stallTest) start.ArgumentList.Add("--stall");
         start.Environment["OPENBLAS_NUM_THREADS"] = "1";
         worker = Process.Start(start) ?? throw new IOException("Cannot start AF-02 brain");
         errors = worker.StandardError.ReadToEndAsync();
         try
         {
+            if (twin)
+            {
+                if (!int.TryParse(Read(60), out int pid) || pid <= 0)
+                    throw new InvalidDataException("Invalid MA-03 interpreter handshake");
+                if (pid != worker.Id)
+                {
+                    interpreter = Process.GetProcessById(pid);
+                    _ = interpreter.SafeHandle;
+                }
+            }
             Profile = JsonSerializer.Deserialize<Identity>(Read(180), LevelLog.Json)
                 ?? throw new InvalidDataException("Missing AF-02 network identity");
             Profile.Check();
@@ -49,11 +68,13 @@ sealed class LandmarkBrain : IDisposable
         catch { Dispose(); throw; }
     }
 
-    string Read(int seconds)
+    string Read(int seconds) => ReadAsync(seconds).GetAwaiter().GetResult();
+
+    async Task<string> ReadAsync(int seconds)
     {
-        string? line = worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(seconds)).GetAwaiter().GetResult();
+        string? line = await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(seconds)).ConfigureAwait(false);
         if (line == null) throw new EndOfStreamException("AF-02 worker stopped: " +
-            errors.WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult());
+            await errors.WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false));
         if (line.Length > 65536) throw new InvalidDataException("Oversized AF-02 reply");
         return line;
     }
@@ -64,10 +85,14 @@ sealed class LandmarkBrain : IDisposable
         if (Read(15) != JsonSerializer.Serialize(new { Session = session })) throw new InvalidDataException("AF-02 reset");
     }
 
-    public Response Step(string session, int window, int[] pulses)
+    public Response Step(string session, int window, int[] pulses) =>
+        StepAsync(session, window, pulses).GetAwaiter().GetResult();
+
+    public async Task<Response> StepAsync(string session, int window, int[] pulses)
     {
         worker.StandardInput.WriteLine(JsonSerializer.Serialize(new { Session = session, Window = window, Pulses = pulses }));
-        var result = JsonSerializer.Deserialize<Response>(Read(15), LevelLog.Json) ?? throw new InvalidDataException("Missing AF-02 reply");
+        var result = JsonSerializer.Deserialize<Response>(await ReadAsync(15).ConfigureAwait(false), LevelLog.Json)
+            ?? throw new InvalidDataException("Missing AF-02 reply");
         result.Check(session, window);
         return result;
     }
@@ -81,10 +106,16 @@ sealed class LandmarkBrain : IDisposable
             throw new IOException("Unclean AF-02 shutdown");
     }
 
+    internal void Stop()
+    {
+        if (!worker.HasExited) worker.Kill(entireProcessTree: true);
+        if (!worker.WaitForExit(3000) || (interpreter != null && !interpreter.WaitForExit(3000)))
+            throw new IOException("AF-02 worker did not stop");
+    }
+
     public void Dispose()
     {
-        if (!worker.HasExited) worker.Kill();
-        worker.WaitForExit(3000);
-        worker.Dispose();
+        try { Stop(); }
+        finally { interpreter?.Dispose(); worker.Dispose(); }
     }
 }

@@ -24,6 +24,12 @@ internal readonly record struct PairPose(Vector3 Position, Vector3 Velocity, Qua
         Local.Power is >= 0 and <= 1 && PairClock.ValidAxes(Applied);
 }
 internal sealed record PairTrack(Seat Seat, Func<int, PairPose> Sample);
+internal interface IPairScene
+{
+    Flight Start(Seat seat);
+    PairSense Observe(Seat seat, PairPose self, PairPose other);
+}
+
 internal sealed record PairFrame(int Tick, PairPose A, PairPose B, CoastGap Gap, OpenEnd? End)
 {
     public PairPose At(Seat seat) => seat switch
@@ -50,7 +56,7 @@ internal sealed class PairClock : IDisposable
     readonly int horizon;
     readonly bool reverse, signals;
     readonly PairTrack? track;
-    readonly EncounterScene? scene;
+    readonly IPairScene? scene;
     readonly Action<Seat, Dynamics, Flight, Controls> integrate;
     public Guid Run { get; } = Guid.NewGuid();
     public PairFrame Frame { get; private set; }
@@ -80,7 +86,7 @@ internal sealed class PairClock : IDisposable
     }
 
     public PairClock(string root, int horizon, bool reverse = false, bool swap = false, bool signals = false,
-        PairTrack? track = null, Action<Seat, Dynamics, Flight, Controls>? integrate = null, EncounterScene? scene = null)
+        PairTrack? track = null, Action<Seat, Dynamics, Flight, Controls>? integrate = null, IPairScene? scene = null)
     {
         if (horizon <= 0) throw new ArgumentOutOfRangeException(nameof(horizon));
         if (track != null && (signals || !Enum.IsDefined(track.Seat)))
@@ -89,7 +95,7 @@ internal sealed class PairClock : IDisposable
         this.reverse = reverse;
         this.signals = signals;
         this.track = track;
-        if (scene != null && (swap || signals)) throw new ArgumentException("MA-02 uses silent mirrored starts");
+        if (scene != null && (swap || signals)) throw new ArgumentException("Custom pair scenes own the starts and are silent");
         this.scene = scene;
         this.integrate = integrate ?? ((_, solver, plane, axes) => solver.Step(plane, axes));
         a = new(root, scene?.Start(Seat.A) ?? StartPlane(Seat.A, swap));

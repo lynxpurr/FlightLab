@@ -2,7 +2,7 @@ namespace FlightLab;
 
 // MA-02: mirror both the starting geometry and the seat assignment. The focal
 // aircraft carries a spire marker on its companion, with no actual static beacon.
-internal sealed record EncounterScene(int Heading, bool Masked)
+internal sealed record EncounterScene(int Heading, bool Masked) : IPairScene
 {
     public const int Side = 680, Forward = 220;
     public Seat Pilot => Heading > 0 ? Seat.A : Seat.B;

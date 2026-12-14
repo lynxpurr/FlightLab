@@ -71,7 +71,7 @@
 
 ### 自主探索与多机互动
 
-**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。下一步先测单实例成本和双实例隔离，再尝试双脑共飞。
+**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在功能分支完成 Native 双脑共飞。下一步分别设计编队、避让与共同探索对照。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -79,11 +79,12 @@
 | 已集成 · AF-02 | [地标响应与复算](docs/flybrain-landmarks.md#results) | 8 个示范、80 个开发回合，11,200 个神经窗重新计算通过。10 对神经与脉冲直传中有 3 对航迹不同，尚未证明结构优势 |
 | 已集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
 | 已集成 · MA-02 | [神经驾驶员与规则同伴](docs/flybrain-encounter.md#results) | 复现 8 场单机记录，完成 28 场双机对照与 1,920 个双机神经窗重算。仅 NPC 发起扰动时出现双向操纵差异，直传复现 14/14 组世界状态 |
-| P2 · MA-03 前置检查 | [双实例隔离与资源](docs/flybrain-interaction.md#two-brains)。另用 AF-03～04 检查视觉和避让 | 固定同一单机候选，测单实例成本，验证两个实例分别复现单机记录，检查重置、超时、退出与资源回收 |
-| P3 · 双脑与四轴 | [MA-03～05](docs/flybrain-interaction.md#two-brains) 先做隔离与资源检查，再研究编队、信号、共同探索。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
+| 待集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程 |
+| P2 · MA-04 互动对照 | [分开设计任务与自由探索](docs/flybrain-interaction.md#pairs)。另用 AF-03～04 检查视觉和避让 | 先登记单向、双向与预录同伴条件，冻结初态、覆盖与间隔指标，保留无响应场次和直传对照 |
+| P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
 
-AF-03 和 MA-03 及各自后续阶段仍是提案。AF-01 的零输入与预录操纵只用于工程验证。A1 的 [30 秒自由试飞](docs/flybrain-free.md)、海岸航门成绩和脚本交通均不计入自主探索或群体行为的验收。
+AF-03 和 MA-04 及各自后续阶段仍是提案。AF-01 的零输入与预录操纵只用于工程验证。A1 的 [30 秒自由试飞](docs/flybrain-free.md)、海岸航门成绩和脚本交通均不计入自主探索或群体行为的验收。
 
 ## 后续里程碑
 

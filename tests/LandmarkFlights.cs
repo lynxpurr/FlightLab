@@ -15,7 +15,7 @@ static partial class ExplorationBatch
         public bool UsesBrain() => Demo || Driver is Pilot.Neural or Pilot.Fixed;
     }
 
-    sealed record Sample(OpenRequest Request, Panorama View, double[] Signal, int[] Pulses,
+    internal sealed record Sample(OpenRequest Request, Panorama View, double[] Signal, int[] Pulses,
         LandmarkBrain.Response? Brain, Steering Lateral, Controls Raw, Controls Applied);
     sealed record Receipt(Condition Case, Guid Session, int Steps, OpenEnd End, string Hash);
     sealed record Candidate(LandmarkBrain.Identity Network, int Windows, double Penalty,

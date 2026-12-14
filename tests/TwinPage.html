@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MA-03 · 双机反馈与运行成本</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f5;color:#143447;font:15px/1.58 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1050px,94%);margin:26px auto}header,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header b{letter-spacing:.11em;color:#006761;font-size:13px}h1,h2,p{margin:5px 0}h1{font-size:clamp(24px,4vw,33px)}h2{font-size:18px}
+p,small,footer{color:#476071}small,footer{font-size:13px}footer{overflow-wrap:anywhere}
+section{margin:14px 0;padding:18px 22px;border-radius:14px;border:1px solid #d1dfe4;background:white}
+button,select{font:inherit;border:1px solid #b6cbd2;background:#fff;color:#183a4e;border-radius:8px;cursor:pointer;padding:6px 11px}
+button:hover{border-color:#00756b}select{margin-left:8px}button:disabled{cursor:default;opacity:.6}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:15px}
+article{border-left:4px solid #007068;color:#007068;padding-left:14px}
+article+article{border-color:#b4491b;border-left-style:dashed;color:#b4491b}
+article span{display:inline-block;margin-left:12px;font-size:14px;color:#476071}
+article b{display:inline-block;font-size:24px}article button{margin:4px 5px 0 0;font-size:14px}
+button[aria-pressed=true]{color:white;background:#14394a}
+#plot{display:block;width:100%;height:224px;margin:12px 0 6px}svg text{font-size:12px;fill:#4d6876}
+input{accent-color:#00665e;flex:1;min-width:140px}output{min-width:158px;font-weight:650}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}
+td,th{padding:7px 9px;border-bottom:1px solid #e3eaee}th{color:#4e6371;font-size:13px}
+td:first-child,th:first-child{text-align:left}tr.focus{background:#edf9f6;color:#00645e;font-weight:650}
+details{margin-top:10px}summary{cursor:pointer}
+@media(max-width:690px){main{margin:12px auto}section{padding:13px}body{font-size:14px}.cards{grid-template-columns:1fr;gap:12px}input{flex-basis:100%;order:2}article b{font-size:20px}article button{font-size:13px;padding:5px 7px}#plot{height:190px}}
+</style>
+<main>
+<header><div><b>FLIGHTLAB　/　MA-03　·　NATIVE</b><h1>同伴的回应怎样改变航迹</h1></div>
+<label>比较条件<select id="view"><option value="Feedback">同伴反馈</option><option value="Presence">看见同伴</option></select></label></header>
+<p id="intro"></p>
+<section><div class="row"><h2>同一架飞机在两场中的位置差</h2><small>三维距离 · 米　/　点击事件定位首次差异</small></div>
+<div class="cards"><article><h2>A 机 · 实线</h2><b id="a"></b><span id="ya"></span><div id="ea"></div></article>
+<article><h2>B 机 · 虚线</h2><b id="b"></b><span id="yb"></span><div id="eb"></div></article></div>
+<svg id="plot" role="img" aria-label="两架飞机相对各自对照航迹的位置差"></svg>
+<div class="row"><output id="time" for="step"></output><input id="step" type="range" min="0" aria-label="物理步"><button id="end">跳到终点</button></div>
+</section>
+<p id="result"></p>
+<section><div class="row"><h2>无窗口运行成本</h2><small>倍率按仿真秒数除以本场墙钟秒数计算</small></div>
+<div class="table"><table><thead><tr><th>场次</th><th>倍率</th><th>P50 ms</th><th>P95 ms</th><th>P99 ms</th><th>最大 ms</th><th>CPU 秒</th><th>峰值 MiB</th><th>日志 KiB</th></tr></thead><tbody id="cost"></tbody></table></div>
+<p>等待时间从发出首份请求到收齐回复。整场倍率包含物理推进和记录写入，排除启动、重置和退出。内存取宿主与解释器工作集之和的采样峰值。各场输入与时长不同，不能据此推断带界面实时性。</p></section>
+<footer>按 120 Hz 推进，每 6 步决策一次。观测时刻使用已提交步号，实际操纵从下一步生效。各次比较沿用相同的纵向辅助。
+<details><summary>复算信息</summary><div id="info"></div></details></footer>
+</main>
+<script>
+const d=__MA03__,el=id=>document.getElementById(id),svg=el('plot'),slider=el('step');
+const cases={Solo:'单机基线',Isolated:'双机隔离',Reset:'重置并交换输入',Blind:'双方遮蔽',AOnly:'仅 A 看见 B',BOnly:'仅 B 看见 A',Both:'互相可见',Order:'调度反转',Swap:'交换起点',Binding:'交换进程',Direct:'脉冲直传'};
+slider.max=d.PairSteps;slider.value=d.PairSteps;
+for(const s of d.Stats){
+ const tr=el('cost').insertRow(),t=s.Latency;
+ if(['Both','Solo','Isolated'].includes(s.Trial))tr.className='focus';
+ for(const x of [cases[s.Trial],s.Speed.toFixed(2)+'×',t.P50.toFixed(3),t.P95.toFixed(3),t.P99.toFixed(3),t.Max.toFixed(3),s.CpuSeconds.toFixed(3),(s.PeakBytes/1048576).toFixed(1),(s.LogBytes/1024).toFixed(1)])tr.insertCell().textContent=x;
+}
+el('info').textContent='退出后残留进程 '+d.Alive+'　清单 SHA-256　'+d.Hash;
+el('result').textContent=d.Neural?(d.DirectMatches?'脉冲直传完整复现了互相可见时的双机状态和操纵。':'神经与直传的共同帧存在差异。')+'本实验使用合成标记，不能据此推断自发合作。':'当前使用两套规则教师检查共享时钟，无神经模型。脉冲仅作观测记录。';
+let curves;
+function draw(){
+ const k=+slider.value,w=svg.clientWidth,h=svg.clientHeight;
+ const top=Math.max(.01,...curves.map(c=>c.Effect.MaxDistanceM))*1.08;
+ const X=i=>49+i*(w-67)/d.PairSteps,Y=v=>h-27-v*(h-46)/top;
+ let lines='';
+ for(let j=0;j<=4;j++){
+  const v=j*top/4;
+  lines+='<path stroke="#dae5e9" d="M49 '+Y(v)+'H'+(w-18)+'"/><text x="41" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(top<1?3:1)+'</text>';
+ }
+ for(let j=0;j<=d.PairSteps;j+=60)lines+='<text x="'+X(j)+'" text-anchor="middle" y="'+(h-6)+'">'+(j/120)+'s</text>';
+ lines+='<path stroke="#4a6676" stroke-dasharray="3 3" d="M'+X(k)+' 8V'+(h-27)+'"/>';
+ curves.forEach((r,i)=>{
+  let c=i?'#b4491b':'#007068',id=i?'b':'a';
+  const points=r.Distance.map((v,j)=>X(j).toFixed(2)+','+Y(v).toFixed(2)).join(' ');
+  lines+='<polyline points="'+points+'" fill="none" stroke="'+c+'" stroke-dasharray="'+(i?'8 4':'none')+'" stroke-width="2.5"/><circle r="5" cx="'+X(k)+'" cy="'+Y(r.Distance[k])+'" fill="'+c+'" stroke="white"/>';
+  let diff=r.Distance[k],yaw=k?r.Yaw[Math.floor((k-1)/d.WindowSteps)]:0;
+  el(id).textContent=(diff>0&&diff<.0001?diff.toExponential(2):diff.toFixed(4))+' m';
+  el('y'+id).textContent='偏航差 '+(yaw?yaw.toPrecision(4):'0');
+  for(const b of el('e'+id).children)b.setAttribute('aria-pressed',b.dataset.tick===String(k));
+ });
+ svg.innerHTML=lines;el('time').textContent='第 '+k+' 步　'+(k/120).toFixed(3)+' s';
+}
+function jump(t){slider.value=t;draw()}
+function select(){
+ const view=el('view').value;curves=d[view];
+ el('intro').textContent=view==='Feedback'?'本机始终看得见同伴标记。对照只改变同伴能否看见本机，观察它的回应如何传回。':'同伴始终看不见本机。对照只改变本机能否看到同伴标记，观察首次转向。';
+ curves.forEach((r,i)=>{
+  const root=el(i?'eb':'ea');root.replaceChildren();
+  const e=r.Effect;
+  for(const [name,t] of [['观测',e.Sense],['脉冲',e.Pulses],['操纵',e.Action],['位置',e.Position]]){
+   const b=document.createElement('button');b.textContent=name+' '+(t==null?'未变':t);
+   b.disabled=t==null;b.onclick=()=>jump(t);b.dataset.tick=t;root.append(b);
+  }
+ });
+ draw();
+}
+el('view').onchange=select;slider.oninput=draw;el('end').onclick=()=>jump(d.PairSteps);
+window.addEventListener('resize',draw);select();
+</script>
+</html>

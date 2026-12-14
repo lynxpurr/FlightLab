@@ -6,7 +6,13 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "encounter", "check"])
+        if (args is ["flybrain", "twin", "check"])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2]);
+        else if (args is ["flybrain", "twin", "neural" or "verify" or "recompute" or "report", var twinDir, var twinSource])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2], twinDir, twinSource);
+        else if (args is ["flybrain", "twin", "verify" or "report", var teacherTwin])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2], teacherTwin);
+        else if (args is ["flybrain", "encounter", "check"])
             EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2]);
         else if (args is ["flybrain", "encounter", "neural" or "recompute" or "verify" or "report", var encounterDir, var af02])
             EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2], encounterDir, af02);
@@ -128,6 +134,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
@@ -327,6 +334,7 @@ passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
+passed += TwinBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
