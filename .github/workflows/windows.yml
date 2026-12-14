@@ -48,6 +48,8 @@ jobs:
         run: .\FlyBrain.cmd check --backend mock
       - name: Exercise mock takeover and replay in Godot
         run: .\FlyBrain.cmd smoke
+      - name: Check Native coast teacher takeover and replay the complete S5 flight
+        run: .\tests\coast-teacher.ps1
       - name: Fly the native trial suite
         run: .\run.cmd trials
       - name: Install optional PyChrono environment

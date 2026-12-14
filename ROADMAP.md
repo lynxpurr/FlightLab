@@ -14,7 +14,7 @@
 | 开发基线 | `develop` · `247bb87` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4) 和 [CT-05](https://github.com/lynxpurr/FlightLab/pull/5)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49253179504)通过 |
 | 功能分支 | [feature/flybrain-coast-godot](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf) · `f78353c` | CT-06 已推送，[Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49259270014)通过。盘点时尚未发起 PR |
 
-[Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例和常规 Godot 回归。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
+[Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例和常规 Godot 回归。功能分支在上述快照后加入了[海岸规则教师回归](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
 ## 从 v0.1.0 到 v0.2.0
 
@@ -61,7 +61,7 @@
 
 | 优先级与任务 | 交付和进入下一步的条件 |
 |---|---|
-| P0 · 集成 CT-06 | 在 Windows 自动检查中加入 `.\FlyBrain.cmd coast smoke --teacher native`，对其中完整回合运行 `.\FlyBrain.cmd coast verify-game`，不依赖私有数据。经 PR 对照 [CT-06 证据](docs/flybrain-coast-godot.md#results)审查变更，合入后核对 `develop` 检查并更新入口说明 |
+| P0 · 集成 CT-06 | Native 规则教师交互和完整回合复算已在本机通过。待核对新提交的 Windows 检查，经 PR 对照 [CT-06 证据](docs/flybrain-coast-godot.md#results)审查变更，合入后核对 `develop` 检查并更新入口说明 |
 | P1 · CT-07 带界面计时 | 先量出[每窗额外回调](docs/flybrain-coast-godot.md#timing)和实际等待各占多少，再试改请求时机。两引擎各 20 个回合须逐例对齐，接管和故障回退检查也须通过，另报实测倍率与帧耗时 |
 | P1 · CT-08 保留直连的构图 | 复用平飞算法，先核对海岸映射、固定边与计划摘要。三图各复建两次，通过[图身份与结构检查](docs/flybrain-coast-topology.md#graphs)后才接入读出 |
 | P2 · CT-09 信号与拟合 | 用已归档的 80 个回合定位计数、指令和实际操纵的首次差异。拟合前预登记并封存新布局。按原训练预算复核原图与连续映射，冻结三图各自的匹配读出 |

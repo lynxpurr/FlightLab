@@ -458,7 +458,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已完成 | [CT-04 首轮候选](flybrain-coast-training.md#results) | 冻结后完成双引擎独立留出和公开回归。80 个神经回合逐窗重算一致 |
 | 已完成 | [CT-05 海岸驾驶对照](flybrain-coast-controls.md#results) | 新增 560 回合。分开核对 166,214 个神经窗和 155,022 个本地对照窗 |
 | 分支已验证 | [CT-06 神经交互](flybrain-coast-godot.md#results) | 公开布局共 164,670 步、27,456 窗。已验证暂停、接管、回放分支、迟到回复和进程回收，复跑双引擎及 F6 |
-| 待集成 | [CT-06](../ROADMAP.md#next) | 增加不依赖私有模型的海岸交互与复算检查，审查功能分支并核对合入结果 |
+| 待集成 | [CT-06](../ROADMAP.md#next) | [Windows 工作流](../.github/workflows/windows.yml)已加入无私有模型的海岸规则教师交互与复算。待核对新提交的远端检查、审查功能分支并核对合入结果 |
 | 拟议 | [CT-07～10](#coast-next) | 带界面计时与保留直连的构图可独立推进。构图通过后再做同输入诊断、匹配拟合和新布局评测 |
 | 拟议 | [自主探索与多机互动](#autonomy) | 先交付 AF-01 单机短测，再验证方向选择和规则 NPC。双脑共飞需独立通过资源与时钟检查 |
 

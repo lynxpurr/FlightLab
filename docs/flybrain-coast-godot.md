@@ -36,6 +36,16 @@ $model = Join-Path $d "candidate"
 
 ## 验证与复算
 
+功能分支在页首快照之后新增了[规则教师回归脚本](../tests/coast-teacher.ps1)。在仓库根目录运行以下命令即可复现 [Windows 工作流](../.github/workflows/windows.yml)中的检查，无需私有模型。
+
+```powershell
+pwsh -NoProfile -File .\tests\coast-teacher.ps1
+```
+
+脚本运行 `coast smoke --teacher native`，只检查本次输出列出的新目录。其中必须恰好有一个 `End` 为 `Complete` 的回合，且由规则教师在 Native 通过 S5。脚本核对 `Coast completed` 标记后，对该目录运行 `coast verify-game`。如果输出指向历史目录、目录重复、只有中断记录或任一命令返回非零退出码，检查就会失败。
+
+使用神经候选时，按引擎分别执行交互检查和整组试飞。
+
 ```powershell
 .\FlyBrain.cmd coast smoke "$model" native
 .\FlyBrain.cmd coast smoke "$model" chrono
