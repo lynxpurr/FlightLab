@@ -6,7 +6,13 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "pair", "check"])
+        if (args is ["flybrain", "encounter", "check"])
+            EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2]);
+        else if (args is ["flybrain", "encounter", "neural" or "recompute" or "verify" or "report", var encounterDir, var af02])
+            EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2], encounterDir, af02);
+        else if (args is ["flybrain", "encounter", "verify" or "report", var localEncounter])
+            EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2], localEncounter);
+        else if (args is ["flybrain", "pair", "check"])
             PairBatch.Record(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "pair", "verify" or "report", var pairDir])
             PairBatch.Verify(pairDir, args[2] == "report" ? Directory.GetCurrentDirectory() : null);
@@ -122,6 +128,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
@@ -319,6 +326,7 @@ passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
+passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());

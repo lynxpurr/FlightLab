@@ -13,16 +13,16 @@ static partial class PairBatch
     static readonly Contract Protocol = new("FLY-004/ma-01-v1", Solver.Native, 120, WindowSteps, Steps,
         Radius, PairClock.Range, HalfAzimuth, HalfElevation, Grid, PulseWindow, PulseYaw, "parallel-v1",
         "AF-02 vertical", "local rule with marked diagnostic yaw", null, null);
-    sealed record Stats(double MinGapM, int ClosestStep, double Fraction, int CellsA, int CellsB, int Union, int Common);
+    internal sealed record Stats(double MinGapM, int ClosestStep, double Fraction, int CellsA, int CellsB, int Union, int Common);
     sealed record Receipt(Trial Case, Identity Id, Stats Stats, string World, string? A, string? B);
     sealed record Effect(Seat Actor, int PulseStep, int? PeerSense, int? PeerAction, int? PeerPosition,
         int? ReturnSense, int? ReturnAction, int? ReturnPosition, float FinalOffsetM);
     sealed record Manifest(Contract Protocol, Receipt[] Runs, Effect[] Effects);
 
-    static Stats Measure(History run)
+    internal static Stats Measure(IReadOnlyList<PairFrame> frames)
     {
-        var closest = run.Frames.Skip(1).MinBy(f => f.Gap.Metres)!;
-        HashSet<(int, int)> Cells(Seat seat) => run.Frames.Select(f =>
+        var closest = frames.Skip(1).MinBy(f => f.Gap.Metres)!;
+        HashSet<(int, int)> Cells(Seat seat) => frames.Select(f =>
         {
             var p = f.At(seat).Position;
             return ((int)Math.Floor(p.X / Grid), (int)Math.Floor(-p.Z / Grid));
@@ -120,7 +120,7 @@ static partial class PairBatch
             }
             return Hash(file);
         }
-        var receipt = new Receipt(run.Case, run.Id, Measure(run),
+        var receipt = new Receipt(run.Case, run.Id, Measure(run.Frames),
             Stream("world.jsonl", run.Frames, expected?.World),
             run.Case.Script == Seat.A ? null : Stream("A.jsonl", run.Log(Seat.A), expected?.A),
             run.Case.Script == Seat.B ? null : Stream("B.jsonl", run.Log(Seat.B), expected?.B));
