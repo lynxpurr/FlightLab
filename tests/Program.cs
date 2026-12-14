@@ -6,7 +6,15 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "coast", "verify-game-set", _, _]
+        if (args is ["flybrain", "explore", "check"])
+            ExplorationBatch.Record(Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "explore", "observe"] or ["flybrain", "explore", "observe", "--fast"])
+            ExplorationBatch.Observe(Directory.GetCurrentDirectory(), args.Length == 4);
+        else if (args is ["flybrain", "explore", "verify-observation", var observation])
+            ExplorationBatch.VerifyObservation(observation);
+        else if (args is ["flybrain", "explore", "verify", var exploration])
+            ExplorationBatch.Verify(exploration);
+        else if (args is ["flybrain", "coast", "verify-game-set", _, _]
             or ["flybrain", "coast", "verify-game-set", _, _, "--against", _])
             CoastProtocolBatch.VerifyGameSet(Directory.GetCurrentDirectory(), args[3], args[4], args.Length == 7 ? args[6] : null);
         else if (args is ["flybrain", "coast", "verify-game", _] or ["flybrain", "coast", "verify-game", _, _]
@@ -102,6 +110,8 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --attribution <inputs.json> [--graphs]");
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
             Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture <candidate>|--teacher [native|chrono]");
@@ -294,6 +304,7 @@ passed += new WindChecks().Run(args.Contains("integration") ? [Solver.Native, So
 passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new CoastChecks().Run(args.Contains("integration"));
+passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());

@@ -2,7 +2,7 @@
 
 2026-12-14 · [FLY-002](flybrain-spec.md#coast-plan) · [CT-04 模型](flybrain-coast-training.md#results) · [CT-05 对照](flybrain-coast-controls.md#results)
 
-本文对应[功能分支的 CT-06 快照](https://github.com/lynxpurr/FlightLab/tree/f78353cefad6bf9e9df7ba46189cff5de6d0e2cf)。准备环境前先核对[分支与发布范围](../ROADMAP.md#integration)。
+[CT-06](https://github.com/lynxpurr/FlightLab/pull/6) 已合入 `develop`。准备环境前先核对[分支与发布范围](../ROADMAP.md#integration)。
 
 ## 试飞
 
@@ -36,7 +36,7 @@ $model = Join-Path $d "candidate"
 
 ## 验证与复算
 
-功能分支在页首快照之后新增了[规则教师回归脚本](../tests/coast-teacher.ps1)。在仓库根目录运行以下命令即可复现 [Windows 工作流](../.github/workflows/windows.yml)中的检查，无需私有模型。
+在仓库根目录运行[规则教师回归脚本](../tests/coast-teacher.ps1)，即可复现 [Windows 工作流](../.github/workflows/windows.yml)中的检查，无需私有模型。
 
 ```powershell
 pwsh -NoProfile -File .\tests\coast-teacher.ps1
