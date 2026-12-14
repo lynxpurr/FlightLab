@@ -1,0 +1,117 @@
+using FlightLab;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+static class CoastProtocolChecks
+{
+    public static void Run(string root, CoastConfig config, Action<string, bool> check)
+    {
+        var level = LevelSuite.Load(root);
+        var plane = Flight.Level();
+        var judge = new CoastJudge(config, "S5", 52002);
+        CoastObservation Read() => CoastObservation.Capture(level, plane, judge);
+        var first = Read();
+        check("coast v2 only A visible at reset", first.Flatten().Length == 38 &&
+            first.Obs.SequenceEqual(level.Observe(plane).Values()) && first.Scene.Gates[0].SequenceEqual([1, 0, 0, 600, 38]) &&
+            first.Flatten().Skip(17).All(x => x == 0));
+        plane.Pos.Z = -600;
+        judge.Observe(plane);
+        var next = Read();
+        check("coast v2 mirrored gates sorted, second body outside range", next.Scene.Gates[0].SequenceEqual([1, -100, 0, 1100, 38]) &&
+            next.Scene.Gates[1].SequenceEqual([1, 100, 0, 1100, 38]) && next.Scene.Near[0].SequenceEqual([1, 0, 0, 1100, 0, 0, -100, 32]) &&
+            next.Scene.Near[1][0] == 0);
+        plane.Pos.Z = -900;
+        judge.Observe(plane);
+        var both = Read();
+        check("coast v2 moving body slope with mirrored sign", both.Scene.Near[1].SequenceEqual([1, 979, 0, 900, -60, 0, -100, 12]));
+        plane.Pos = new(100, 600, -1700);
+        judge.Observe(plane);
+        plane.Pos = new(0, 600, -2800);
+        judge.Observe(plane);
+        check("coast v2 no next stage after C", Read().Flatten().Skip(12).Take(10).All(x => x == 0));
+
+        var edge = new CoastSphere("edge", new(0, 0, 1500), 20);
+        var outside = new CoastSphere("outside", new(0, 0, Math.BitIncrement(1500)), 40);
+        var slots = CoastObservation.Nearby([outside, edge], default, new(2, 3, 4), 9);
+        check("coast v2 inclusive center range and padding", slots[0].SequenceEqual([1, 0, 0, 1500, -2, -3, -4, 20]) &&
+            slots[1].All(x => x == 0));
+        var a = new CoastSphere("a", new(110, 0, 0), 20);
+        var b = new CoastSphere("b", new(-100, 0, 0), 10);
+        slots = CoastObservation.Nearby([b, a], default, default, 9);
+        check("coast v2 surface distance and ordinal tie", slots[0][1] == 110 && slots[1][1] == -100 &&
+            CoastObservation.Nearby([b, a with { Radius = 21 }], default, default, 9)[0][1] == 110);
+        Protocol(first, check);
+        Clock(root, level, config, check);
+    }
+
+    static void Protocol(CoastObservation obs, Action<string, bool> check)
+    {
+        string episode = Guid.NewGuid().ToString("N");
+        static bool Reject(Action test)
+        {
+            try { test(); return false; }
+            catch (Exception e) when (e is InvalidDataException or JsonException or InvalidOperationException or ArgumentException)
+            { return true; }
+        }
+        static string Acknowledge(string request) => request.Replace("\"hello\"", "\"ready\"").Replace("\"reset\"", "\"reset_ok\"");
+        check("coast v2 refuses v1, 12-input weights and unexpected capabilities",
+            Reject(() => new CoastProtocol("b1", episode)) &&
+            Reject(() => new CoastProtocol("R", episode).Start(r => Acknowledge(r).Replace("\"v\":2", "\"v\":1"))) &&
+            Reject(() => new CoastProtocol("R", episode).Start(r => Acknowledge(r).Replace("\"width\":38", "\"width\":12"))) &&
+            Reject(() => new CoastProtocol("R", episode).Start(r => Acknowledge(r).Replace("coast-v1", "level-v1"))));
+        var protocol = new CoastProtocol("R", episode);
+        protocol.Start(Acknowledge);
+        string reply = JsonSerializer.Serialize(new { v = 2, type = "action", episode, seq = 0, tick = 0,
+            seen = obs.Flatten(), u = new[] { 0, 0, 0, 0 } });
+        bool Bad(Action<JsonNode> mutate)
+        {
+            var copy = JsonNode.Parse(reply)!;
+            mutate(copy);
+            return Reject(() => protocol.Decide(obs, 0, _ => copy.ToJsonString()));
+        }
+        check("coast v2 rejects stale, future, malformed or altered replies",
+            Bad(m => m["episode"] = Guid.NewGuid().ToString("N")) && Bad(m => m["seq"] = 1) && Bad(m => m["tick"] = 6) &&
+            Bad(m => m["seen"]![12] = 0) && Bad(m => m["u"]![1] = 1.01) && Bad(m => m["u"] = new JsonArray()) &&
+            Bad(m => m["seed"] = 1) && Reject(() => protocol.Decide(obs, 0, _ => reply.Replace("{", "{\"v\":2,"))));
+        string actual = "";
+        protocol.Decide(obs, 0, request => { actual = request; return reply; });
+        var step = JsonNode.Parse(actual)!.AsObject();
+        check("coast v2 exact observation allowlist and no duplicate decision",
+            step.Select(k => k.Key).ToHashSet().SetEquals(["v", "type", "episode", "tick", "seq", "obs", "scene"]) &&
+            step["scene"]!.AsObject().Select(k => k.Key).ToHashSet().SetEquals(["gates", "near"]) &&
+            Reject(() => protocol.Decide(obs, 0, _ => reply)));
+    }
+
+    static void Clock(string root, LevelSuite level, CoastConfig config, Action<string, bool> check)
+    {
+        using var solver = new Dynamics(root);
+        var judge = new CoastJudge(config, "S5", 52001);
+        var bodies = judge.Geometry.Solids.ToArray();
+        var release = new TaskCompletionSource<Controls>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        var session = new CoastSession(level, judge, solver, (_, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return release.Task.GetAwaiter().GetResult();
+        });
+        var start = session.Plane.Pos;
+        try
+        {
+            check("coast v2 pending freezes aircraft and traffic", !session.TryStep() && !session.TryStep() &&
+                judge.Tick == 0 && session.Plane.Pos == start && bodies.SequenceEqual(judge.Geometry.Solids));
+            session.Paused = true;
+        }
+        finally { release.SetResult(default); }
+        session.Pending!.GetAwaiter().GetResult();
+        check("coast v2 pause holds completed response", !session.TryStep() && judge.Tick == 0 && calls == 1);
+        session.Paused = false;
+        session.Replaying = true;
+        check("coast v2 replay holds completed response", !session.TryStep() && judge.Tick == 0 && session.Plane.Pos == start);
+        session.Replaying = false;
+        check("coast v2 six committed steps per decision", Enumerable.Range(1, 6).All(k => session.TryStep() && judge.Tick == k) &&
+            calls == 1 && judge.Geometry.Solids.SequenceEqual(judge.Geometry.Sample(6)) && !session.TryStep());
+        session.Retire();
+        session.Pending!.GetAwaiter().GetResult();
+        check("coast v2 retired session discards reply", calls == 2 && !session.TryStep() && judge.Tick == 6);
+    }
+}
