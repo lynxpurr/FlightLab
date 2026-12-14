@@ -63,4 +63,4 @@
 | 修正后的 coast.py | `bfd80425d76567f5a0de5820f719d15cb33a68ff2d90ab0eb208c4b3e1dcdfca` |
 | 修正后的 summary.json | `86860132e2f4cf4ac123f996d739ab932140a8f74f2a095ea4ce3f2e7a71e54c` |
 
-会话号和实测延迟会改变新批次的文件摘要。以上结果仅覆盖 Z/R。海岸神经策略仍需登记独立布局、拟合训练尺度、冻结 38 维编码与读出，再做盲测、屏蔽邻近实体和神经复算。
+会话号和实测延迟会改变新批次的文件摘要。本页仅记录 Z/R。后续 [Coast-B0 首轮评测](flybrain-coast-training.md#results)另含封存布局、冻结读出和神经重算。

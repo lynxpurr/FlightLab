@@ -4,6 +4,8 @@
 
 **当前结论**　B1 已用果蝇连接组模型的脉冲计数操纵虚构飞机，在两套求解器中分别恢复平飞。[AT-19 留出评测](flybrain-holdout.md#results)中，B1 与冻结直传在预登记容差内逐例打平。直接映射 D 通过数相同，恢复更快、跟踪误差更低。现有结果未显示原网络拓扑带来额外收益。B2 只作为平滑操纵的补充实验。
 
+**海岸进展**　[Coast-B0](flybrain-coast-training.md#results) 用固定几何编码和九系数偏航读出在两套求解器上通过独立留出与公开回归，各 20/20。相同输入的脉冲直传复核逐窗得到相同动作。交通信息依赖和拓扑贡献还需单独对照。
+
 | 验收项 | 状态 | 实测证据与适用范围 |
 |---|---|---|
 | E1 工程接入 | 通过 | [A1](flybrain-full.md) 在 Native 完成 7 个全脑诊断回合和 3 个零输入对照。能连续接收反馈并改变操纵，A1 未达平飞目标 |
@@ -20,9 +22,9 @@
 | 归因 · [attribution-v1](flybrain-attribution.md#paired-flights) | 4 种计数来源 × 2 种读出，每种各 32 正式和 4 配平 | AT-11～16 完成。各组均通过，B1 对全部对照的净胜数为 0 |
 | 开发 · [反馈任务](flybrain-feedback-dev.md) | Z 与 R 各 17 个跳变组回合、5 个连续组回合和 3 个变风复测回合，均含配平 | 组合跳变、动态航向和 24 秒变风可区分 Z/R。16 秒变风下两者均未达标 |
 | 留出 · [AT-19](flybrain-holdout.md) | 12 组各 8 个双轴、4 个变风、4 个动态航向、2 个配平 | 零输入 0/16，其余各 16/16。按误差和恢复时间对照，D 在每一对上领先 B1 |
-| FLY-002 · [coast-v1](flybrain-coast-v1.json) · 协议 v2 | 每驾驶策略 5 个场景 × 4 个变体 | [协议回归](flybrain-coast.md)每引擎 Z 4/20，R 20/20、零接触。海岸神经策略待验证 |
+| FLY-002 · [coast-v1](flybrain-coast-v1.json) · 协议 v2 | 每驾驶策略 5 个场景 × 4 个变体 | [公开回归](flybrain-coast.md)每引擎 Z 4/20，R 和 Coast-B0 各 20/20。另有[封存留出](flybrain-coast-training.md#results) R 和 Coast-B0 各 20/20 |
 
-本次修订补充 M6 和 CT-03、CT-04 的 Z/R 实测。保留[非零输入窗口的计数复核](flybrain-study.md#count-agreement)、[AT-11～16 实测与复算](flybrain-attribution.md)、[AT-17～18 开发集](flybrain-feedback-dev.md)和[AT-19 留出结果](flybrain-holdout.md)。平飞协议 v1、冻结配置与判据不变，各套件分表报告。
+本次修订记录 [CT-04 选模与复算](flybrain-coast-training.md)。保留 [M6 回滚](flybrain-m6.md)、[平飞计数复核](flybrain-study.md#count-agreement)、[AT-11～16](flybrain-attribution.md)、[AT-17～18 开发集](flybrain-feedback-dev.md)和[AT-19 留出](flybrain-holdout.md)。平飞 v1、海岸 Z/R 配置和判据不变。
 
 ## 1　要证明什么
 
@@ -445,7 +447,8 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已验证 | [AT-17～18 开发集](flybrain-feedback-dev.md) | 两个引擎各 50 回合，检查组合扰动、连续风、动态参考、暂停与复算。保留 16 秒变风下教师超限的结果 |
 | 已完成 | AT-19，见[第 9.5 节](#next-suite) | 预登记、候选冻结、独立双引擎试飞与复算完成。432 回合按引擎、任务与读出分别报告 |
 | 已验证 | M6 交付与回滚，见第 9.3 节 | 无配置启动、隔离接入和退出恢复通过。B2 如拟升为正式候选，需另做新留出验证和完整双引擎 E4 |
-| 进行中 | [CT-04 海岸候选](flybrain-coast-training.md) | 训练、验证、独立留出和公开回归分开。先冻结 Coast-B0，再在双引擎评测。后续 CT-05、06 分别检查交通信息贡献和复算 |
+| 已完成 | [CT-04 首轮候选](flybrain-coast-training.md#results) | 冻结后完成双引擎独立留出和公开回归。80 个神经回合逐窗重算一致 |
+| 下一步 | [CT-05、06](#coast-plan) | 先登记邻近实体屏蔽与脉冲直传，再对照 S、T、W、D，并补齐海岸神经接管和 Godot 回放验收 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
 
@@ -523,7 +526,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 
 ### 10.1　从一条航线派生五个用例
 
-以 [coast-v1](flybrain-coast-v1.json) 为数值来源。该名称表示场景套件的第 1 版。神经控制计划使用协议 v2，现有游戏与场景测试无需该协议。开发分支的[几何检查](../tests/CoastChecks.cs)和[场景试飞](../tests/CoastFlights.cs)读取这份配置。每个用例用新的 `Flight.Level()` 和独立的场景实例，无风，机轮和钩收起，规则驾驶关闭。以米表示 `[x, h, s] = [Pos.X, Pos.Y, −Pos.Z]`。起始状态为 [0, 600, 0]，基准空速 100 m/s，航向与坡度均为 0。
+以 [coast-v1](flybrain-coast-v1.json) 为公开场景的数值来源。场景套件版本为 1，海岸驾驶通信协议版本为 2。[几何检查](../tests/CoastChecks.cs)和[场景试飞](../tests/CoastFlights.cs)沿用原配置。训练与留出另由[计划](flybrain-coast-train-v1.json)派生。每个用例用新的 `Flight.Level()` 和场景实例，无风，机轮和钩收起，教学自动驾驶关闭。场景坐标为 `[x, h, s] = [Pos.X, Pos.Y, −Pos.Z]`，单位为米。起点 [0, 600, 0]，空速 100 m/s，航向与坡度均为 0。
 
 | 编号 | 依次通过的航门 | 新的观察任务 | 对照与反例 |
 |---|---|---|---|
@@ -548,9 +551,11 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 
 镜像用例 52002、52004 的同 ID 曲线应得到对应数值，物理左右互换。上述曲线只用于几何测试，禁止馈入被测模型。它们没有经过飞机动力学求解，不能替代双引擎试飞。
 
-### 10.2　观测与决策（协议 v2，Z/R 已接入）
+### 10.2　观测与决策（协议 v2，Z/R 和 Coast-B0 已接入）
 
-FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[海岸协议](flybrain-coast.md)在 `hello` 协商 `v=2`、`coast-v1` 和宽度 38，不支持则拒绝。`reset` 只传随机会话号，环境变体由 C# 持有。Z 和 R 无随机流，后续神经随机流必须与场景种子解耦。物理为 120 Hz，决策为 20 Hz。单个请求未完成、暂停或回放时，飞机和世界同步冻结。
+FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[协议 v2](flybrain-coast.md)协商 `coast-v1`、后端和宽度 38。Coast-B0 还要求 `hello` 与 `ready` 的 `model` 字段匹配冻结的 model.json 摘要。`reset` 只传随机会话号，环境变体由 C# 持有。Z、R 无随机流，Coast-B0 使用固定量化初相种子，与场景种子无关。物理为 120 Hz，决策为 20 Hz。单个请求未完成、暂停或回看时，飞机和世界同步冻结。
+
+`action` 回显 `seen[38]`。Coast-B0 必须附 `neural`，含每通道的 `counts` 与 `rates`、四轴 `raw`、`spike_count`、`active`、`touched`、`steps`、`brain_tick` 与 `spikes_sha256`。每窗 500 个神经步，C# 从 18 个当窗下游计数独立计算偏航，其余轴为零。错序、计数和读出不符、缺少神经字段均拒绝。Z/R 继续使用原消息结构。
 
 | 消息字段 | 格式与内容 | 约束 |
 |---|---|---|
@@ -589,4 +594,6 @@ FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[海岸协议](fl
 
 **已有覆盖**　P4a/P4b 每引擎 72 回合的[场景试飞](scenarios-v0.2.md)含重复轨迹与接触反例。[海岸协议实测](flybrain-coast.md)另由独立进程接收 38 维观测，完成 CT-03 及 CT-04 的 Z/R 对照。两引擎共 80 回合、49,088 个决策窗可离线重建，覆盖 CT-06 的非神经部分。
 
-**首轮计划**　[Coast-B0 预登记](flybrain-coast-training.md)限定独立的布局、固定感觉编码、下游计数读出、选模规则和通过线。训练和验证阶段不使用 S5 或已公开的 20 个布局。冻结后才可进入独立留出与公开回归。平飞 B1、B2 和 E4 的结论不外推到海岸。
+**CT-04 已验证**　[预登记与首轮结果](flybrain-coast-training.md#results)包含 16 个训练、8 个验证回合和独立的 120 回合评测。留出与公开回归单独计分。两引擎各自的 Coast-B0 在两套布局均为 20/20、无接触，已复算 54,927 窗。固定编码按当前几何和相对速度构造通道，未从画面识别交通。30,598 个非零刺激窗的下游计数也与输入完全一致。
+
+**尚待验证**　CT-05 先检查 `near` 遮蔽能否改变闭环行为，区分冻结脉冲直传和重新拟合的 D。CT-06 的逐步复算、神经重算与 F6 已覆盖，海岸神经进程的 Godot 暂停、接管和回放尚未验收。平飞 E3 和 B1 性能结论保持原范围。
