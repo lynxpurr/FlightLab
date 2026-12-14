@@ -56,6 +56,7 @@ sealed class LevelChecks
                 Enumerable.Range(0, 3600).All(k => c.WindAt(k) == (k is >= 960 and < 1440 ? expected.Wind : 0)));
         }
         PulseChecks();
+        FlightStudy.CheckHoldoutFixtures(root, Check);
         Scoring(suite);
         using var physics = new Dynamics(root);
         FlightChecks(suite, physics);
