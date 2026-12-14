@@ -3,14 +3,14 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-// Public development fixtures only. No model, labels or upcoming events reach the pilot.
+// Shared feedback flight clock. The policy sees the current observation only.
 static partial class FeedbackDev
 {
     const string FileName = "flybrain-feedback-dev-v1.json";
     const string PlanHash = "F66B6645235CB39653C256C770DFE314E7C813EA6ADAC87C7E94117ABAAEC77D";
     const string WindFile = "flybrain-feedback-dev-wind-v2.json";
     const string WindHash = "38D1E615719D3DFE39F91AB5FCEDA253F071CEAA7F5FDB1A587E8DC0CD36BB97";
-    const string Header = LevelLog.Header + ",target_heading_deg";
+    internal const string Header = LevelLog.Header + ",target_heading_deg";
     static string Json<T>(T value) => JsonSerializer.Serialize(value, LevelLog.Json);
     static T Parse<T>(string text) => JsonSerializer.Deserialize<T>(text, LevelLog.Json)
         ?? throw new InvalidDataException("Empty feedback record");
@@ -19,7 +19,7 @@ static partial class FeedbackDev
         if (!ok) throw new InvalidDataException(why);
     }
 
-    sealed record Plan(string Version, int RecoveryTicks, Sample[] Cases);
+    internal sealed record Plan(string Version, int RecoveryTicks, Sample[] Cases);
     static Plan Load(string file)
     {
         byte[] data = File.ReadAllBytes(file);
@@ -33,7 +33,7 @@ static partial class FeedbackDev
         return JsonSerializer.Deserialize<Plan>(data, LevelLog.Json)!;
     }
 
-    sealed record Sample(string Id, int Tick, float HeightM = 0, float SpeedMps = 0, float HeadingDeg = 0,
+    internal sealed record Sample(string Id, int Tick, float HeightM = 0, float SpeedMps = 0, float HeadingDeg = 0,
         float BankDeg = 0, float WindMps = 0, int PeriodTicks = 0)
     {
         public bool Jump => Tick > 0 && PeriodTicks == 0;
@@ -60,16 +60,18 @@ static partial class FeedbackDev
             Target(tick).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    sealed record JumpRecord(int Tick, string Before, string After, int? VisibleTick, double[]? Observation);
+    internal sealed record JumpRecord(int Tick, string Before, string After, int? VisibleTick, double[]? Observation);
+    internal delegate double[] Policy(LevelObservation observation);
+    static Policy Baseline(LevelGroup group) => o => LevelBaseline.Decide(group, o, 0, 0).Raw;
     sealed record Command(int Seq, int Tick, double[] Observation, double[] Raw, Controls Applied)
     {
-        public static Command Decide(LevelGroup pilot, LevelObservation observation, int seq, int tick)
+        public static Command Decide(Policy pilot, LevelObservation observation, int seq, int tick)
         {
-            var w = LevelBaseline.Decide(pilot, observation, seq, tick);
-            return new(w.Seq, w.Tick, w.Observation, w.Raw, w.Applied);
+            var raw = pilot(observation);
+            return new(seq, tick, observation.Values(), raw, CountFilter.Clip(raw));
         }
     }
-    sealed record Trace(string[] States, string[] Windows, JumpRecord[] Events);
+    internal sealed record Trace(string[] States, string[] Windows, JumpRecord[] Events);
 
     static void Check(Flight f, Sample c, int tick, Controls action)
     {
@@ -84,12 +86,13 @@ static partial class FeedbackDev
         LevelBaseline.CheckState(f, 0, action);
     }
 
-    sealed class Session
+    internal sealed class Session
     {
         readonly Dynamics physics;
         readonly LevelSuite suite;
         readonly Sample sample;
-        readonly LevelGroup pilot;
+        readonly Policy pilot;
+        readonly string group;
         readonly Flight f;
         readonly List<string> states = [], windows = [];
         readonly List<JumpRecord> events = [];
@@ -97,15 +100,19 @@ static partial class FeedbackDev
         Controls held;
 
         public Session(Dynamics physics, LevelSuite suite, Sample sample, LevelGroup pilot)
+            : this(physics, suite, sample, pilot.ToString(), Baseline(pilot)) { }
+
+        public Session(Dynamics physics, LevelSuite suite, Sample sample, string group, Policy pilot)
         {
             if (physics.Mode == Solver.Compare) throw new ArgumentException("Independent solver required");
+            this.group = group;
             (this.physics, this.suite, this.sample, this.pilot) = (physics, suite, sample, pilot);
             f = suite.Start(suite.Cases.Single(x => x.Id == "trim"));
             physics.Bind(f);
             Check(f, sample, 0, held);
             states.Add(Frame());
         }
-        string Frame() => sample.Frame(suite, f, pilot.ToString(), tick);
+        string Frame() => sample.Frame(suite, f, group, tick);
 
         void Advance(bool paused)
         {

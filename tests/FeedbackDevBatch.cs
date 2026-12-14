@@ -105,7 +105,7 @@ static partial class FeedbackDev
         Console.WriteLine($"Verified {rows.Count} episodes, {rows.Sum(r => r.Level.Steps)} steps, {files.Count} files.");
     }
 
-    static string Csv(List<Result> rows)
+    internal static string Csv(List<Result> rows)
     {
         var text = new StringBuilder("engine,pilot,case,kind,event_tick,visible_tick,recovery_ticks,meets_diagnostic," +
             "tracking_height_m,tracking_speed_mps,tracking_heading_deg,tracking_bank_deg,variation," +

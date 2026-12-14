@@ -2,15 +2,17 @@ using FlightLab;
 
 static partial class FeedbackDev
 {
-    sealed record Result(Solver Engine, LevelGroup Pilot, string Case, string Kind,
+    internal sealed record Result(Solver Engine, string Pilot, string Case, string Kind,
         int? EventTick, int? VisibleTick, int? RecoveryTicks, LevelAxes? TrackingRmse,
         bool MeetsDiagnostic, LevelResult Level);
 
     // Reconstruct policy decisions and errors from committed frames, without starting either solver.
     static Result Replay(LevelSuite suite, Plan plan, Sample c, Solver engine, LevelGroup pilot,
-        Trace trace, Trace? trim)
+        Trace trace, Trace? trim) => Replay(suite, plan, c, engine, pilot.ToString(), Baseline(pilot), trace, trim);
+
+    internal static Result Replay(LevelSuite suite, Plan plan, Sample c, Solver engine, string group,
+        Policy pilot, Trace trace, Trace? trim)
     {
-        string group = pilot.ToString();
         var f = suite.Start(suite.Cases.Single(x => x.Id == "trim"));
         var score = new LevelEvaluation(suite);
         var held = default(Controls);
@@ -91,7 +93,7 @@ static partial class FeedbackDev
                 (c.Kind == "wind" ? rmse.AirspeedMps <= suite.FinalLimit.AirspeedMps :
                     rmse.HeadingDeg <= suite.FinalLimit.HeadingDeg)
             : result.Passed && (!c.Jump || recovery <= plan.RecoveryTicks);
-        return new(engine, pilot, c.Id, c.Kind, jump?.Tick, visible, recovery, tracking, met, result);
+        return new(engine, group, c.Id, c.Kind, jump?.Tick, visible, recovery, tracking, met, result);
 
         void Restore(string frame)
         {
