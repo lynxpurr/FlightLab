@@ -49,7 +49,7 @@ static partial class ExplorationBatch
         bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing" or "rate";
         var replay = mode == "precision" ? System.Diagnostics.Stopwatch.StartNew() : null;
         bool bearingDiagnostic = mode is "prefix" or "sampling" or "vertical" or "precision" or "rates";
-        if (source == null && (bearingDiagnostic || record && mode != "check" ||
+        if (source == null && (mode == "rate-windows" || bearingDiagnostic || record && mode != "check" ||
             mode is "recompute" or "history" or "crossing" or "optics" or "onset"))
             throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
@@ -85,14 +85,17 @@ static partial class ExplorationBatch
             throw new InvalidDataException("Use the original AF-04 archive for v1 diagnostics");
         if (mode == "onset" && saved.Format != RouteProtocol)
             throw new InvalidDataException("Use the AF-04 v3 archive for onset diagnostics");
+        if (mode == "rate-windows" && saved.Format != RateProtocol)
+            throw new InvalidDataException("Use an AF-04 v6 archive for rate window diagnostics");
         if (bearingDiagnostic && saved.Format is not (BearingProtocol or TimingProtocol))
             throw new InvalidDataException("Use an AF-04 v4 or v5 archive for bearing diagnostics");
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
-        var diagnostic = bearingDiagnostic || mode == "onset" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
+        var diagnostic = bearingDiagnostic || mode is "onset" or "rate-windows" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
-        if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
+        if (mode == "rate-windows") DiagnoseRateWindows(root, Hash(Path.Combine(dir, "summary.json")), diagnostic!);
+        else if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
         else if (mode is "sampling" or "vertical" or "precision" or "rates")
             DiagnoseSampling(root, Hash(Path.Combine(dir, "summary.json")), saved, diagnostic!,
                 mode, replay?.Elapsed ?? TimeSpan.Zero);

@@ -34,7 +34,7 @@ def verified(path, expected):
 
 
 @lru_cache(maxsize=4096)
-def bounds(width, height, gray):
+def bounds(width, height, gray, resolution=256):
     """Intersect allowed edge-radius ranges on boxes, without horizontal pruning."""
     pixels = []
     for y, x in product(range(-1, height + 1), range(-1, width + 1)):
@@ -58,7 +58,7 @@ def bounds(width, height, gray):
             if small > large + 1e-10:
                 break
         else:
-            if max(r - l, b - t) <= 1 / 256:
+            if max(r - l, b - t) <= 1 / resolution:
                 low, high = min(low, l), max(high, r)
             else:
                 u, v = (l + r) / 2, (t + b) / 2
@@ -66,13 +66,14 @@ def bounds(width, height, gray):
     return None if high < low else (low, high)
 
 
-def infer(frames, full):
-    """Read only the first 23 exposures, the last taken at step 132."""
-    unavailable = dict(Window=23, Shift=None, State="Unavailable", Suppressed=False)
+def infer(frames, full, window=23, resolution=256):
+    """Use only the delivered prefix. Defaults reproduce registered Rate."""
+    require(23 <= window <= 32 and resolution in (128, 256, 512), "window or resolution")
+    unavailable = dict(Window=window, Shift=None, State="Unavailable", Suppressed=False)
     if not full:
         return unavailable
     sums = [0.0, 0.0]
-    for i in range(23):
+    for i in range(window):
         require(frames[i]["Tick"] == i * 6, "exposure clock")
         for side in ("Left", "Right"):
             eye = frames[i][side]
@@ -83,18 +84,19 @@ def infer(frames, full):
                 return unavailable
             gray = b64decode(eye["Gray"], validate=True)
             require(len(gray) == w * h, "crop length")
-            edges = bounds(w, h, gray)
+            edges = bounds(w, h, gray, resolution)
             if edges is None:
                 return unavailable
             for j in range(2):
                 if i < 8:
                     sums[j] -= x + edges[1 - j]
-                elif i >= 15:
+                elif i >= window - 8:
                     sums[j] += x + edges[j]
     low, high = (s / 16 for s in sums)
-    above = max(low, -high) > 3 / 16
-    state = "Above" if above else "Uncertain" if max(-low, high) > 3 / 16 else "BelowOrEqual"
-    return dict(Window=23, Shift=dict(Low=low, High=high), State=state, Suppressed=above)
+    limit = (window - 8) / 80
+    above = max(low, -high) > limit
+    state = "Above" if above else "Uncertain" if max(-low, high) > limit else "BelowOrEqual"
+    return dict(Window=window, Shift=dict(Low=low, High=high), State=state, Suppressed=above)
 
 
 def single(x):
@@ -298,7 +300,33 @@ def registered_case(layout, sign, mode, driver, view):
     return case
 
 
-def audit(folder):
+def check_windows(folder, index, path):
+    report = json.loads(path.read_bytes())
+    require(report["Format"] == PROTOCOL and report["LimitPxPerSecond"] == .25 and
+            report["SummaryHash"] == sha256((folder / "summary.json").read_bytes()).hexdigest().upper(),
+            "window source")
+    runs = {r["Name"]: r for r in index["Runs"]}
+    expected = []
+    for layout, sign, driver in product(LAYOUTS, ("R", "L"), DRIVERS):
+        name = f"{layout}-{sign}-{driver}-Full-Wait"
+        records = verified(folder / (name + ".jsonl"), runs[name]["Hash"])
+        frames = []
+        for line in records.splitlines():
+            row = json.loads(line)
+            if "Request" in row:
+                frames.append(row["Captured"])
+                if len(frames) == 32:
+                    break
+        require(len(frames) == 32, name)
+        for resolution in (128, 256, 512):
+            series = [infer(frames, True, n, resolution) for n in range(23, 33)]
+            choice = next((r for r in series if r["State"] != "Uncertain"), series[-1])
+            expected.append(dict(Flight=name, Resolution=resolution, Readings=series, IfWaiting=choice))
+    require(report["Rows"] == expected, "waiting windows")
+    print(f"PASS v6 waiting controls: {len(expected)} histories, {10 * len(expected)} readings")
+
+
+def audit(folder, windows=None):
     index = json.loads((folder / "summary.json").read_bytes())
     plan = json.loads(verified(folder / "plan.json", index["PlanHash"]))
     routes = json.loads(verified(folder / "routes.json", index["RoutesHash"]))
@@ -365,10 +393,14 @@ def audit(folder):
     require(comparisons == pairs, "pulse, action, position or trajectory pairs")
     require(directions == routes["Directions"], "direction details")
     require(score(directions) == routes["Scores"] == index["Rate"], "score")
+    if windows:
+        check_windows(folder, index, windows)
     print(f"PASS v6 audit: {i} flights, {len(pairs)} pairs, {common_count} common costs, 16 directions, 8 contrasts")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    audit(parser.parse_args().folder)
+    parser.add_argument("--windows", type=Path, help="also verify rate-windows.json")
+    args = parser.parse_args()
+    audit(args.folder, args.windows)

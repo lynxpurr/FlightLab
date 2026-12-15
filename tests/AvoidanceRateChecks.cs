@@ -47,6 +47,23 @@ static partial class ExplorationBatch
         check("rate uses only the two eight-window sums but requires every intervening stereo delivery",
             Measure(0) is { Low: > .35m and <= 1m, High: >= 1m } &&
             Enumerable.Range(1, 23).All(i => Measure(i) == null) && Measure(12, true) == null);
+        var moving = Enumerable.Range(0, 32).Select(i =>
+        {
+            var spot = eye with { X = eye.X + (i < 15 ? 0 : 1) };
+            return new Exposure(i * 6, spot, spot);
+        }).ToArray();
+        var series = RateWindows("known", 256, moving);
+        moving[23] = moving[23] with { Left = null };
+        var gap = RateWindows("gap", 256, moving);
+        check("later loss invalidates continuing readings but never the locked wait decision",
+            series.Readings.Length == 10 && series.IfWaiting is { Window: 23, Suppressed: true } &&
+            gap.IfWaiting == series.IfWaiting && gap.Readings[0] == series.Readings[0] &&
+            gap.Readings.Skip(1).All(s => s.State == RateState.Unavailable));
+        bool shortHistory = false;
+        try { RateWindows("short", 256, moving.Take(31)); }
+        catch (InvalidDataException) { shortHistory = true; }
+        check("waiting history requires the full control through 32", shortHistory);
+
         bool Reject(int tick, int exposure)
         {
             try { new RateHistory(128).Add(tick, new(exposure, eye, eye)); }

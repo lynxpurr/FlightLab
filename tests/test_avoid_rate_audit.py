@@ -34,6 +34,19 @@ class RateAuditTests(unittest.TestCase):
         self.assertEqual(d, audit.infer(original + [None], True))
         self.assertEqual(audit.infer([], False)["State"], "Unavailable")
 
+    def test_rolling_last_eight_and_fixed_first_eight(self):
+        sequence = frames()
+        for i in range(23, 32):
+            sequence.append(dict(sequence[0], Tick=6 * i))
+        for resolution in (128, 256, 512):
+            first = audit.infer(sequence, True, 23, resolution)
+            last = audit.infer(sequence, True, 32, resolution)
+            self.assertTrue(first["Suppressed"])
+            self.assertEqual(last["State"], "BelowOrEqual")
+            self.assertEqual(last["Shift"]["Low"], -last["Shift"]["High"])
+        with self.assertRaises(ValueError):
+            audit.infer(sequence, True, 33)
+
     def test_missing_in_middle_wrong_time_and_unsupported_crop(self):
         for missing in (1, 12, 23):
             images = frames()
