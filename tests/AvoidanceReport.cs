@@ -92,7 +92,8 @@ static partial class ExplorationBatch
             {
                 T = image?.Tick, L = image?.Left, R = image?.Right, U = Flow(d.Delivered?.Left), V = Flow(d.Delivered?.Right),
                 EdgeL = d.Delivered?.Left?.EdgeX, EdgeR = d.Delivered?.Right?.EdgeX,
-                X = d.Signal[0], Y = d.Signal[1], Direction = d.Pulses[0] - d.Pulses[1], d.Applied.Roll, d.Applied.Yaw,
+                X = d.Signal[0], Y = d.Signal[1], Direction = d.Pulses[0] - d.Pulses[1],
+                Motion = d.Pulses[2] - d.Pulses[3], d.Applied.Roll, d.Applied.Yaw,
                 AssistYaw = trace.Headings?[n].Correction,
                 Delta = d.Brain == null ? null : Enumerable.Range(0, d.Pulses.Length)
                     .Where(i => d.Brain.Counts[i] != d.Pulses[i])

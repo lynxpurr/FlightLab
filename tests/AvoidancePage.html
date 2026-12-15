@@ -24,6 +24,7 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 #scores button{padding:4px 10px;margin-right:10px}#scores button[data-layout]{font-size:13px;background:#f1f6f7}#scores button.gain{background:#d3f6ea;color:#07584d}#scores .warn{color:#a2371b}
 #route{margin-top:14px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin-top:14px}
 #route svg{margin:4px 0;background:#f5f8fa;cursor:crosshair;font-size:13px;fill:#435965}
+#onsets button{font-size:13px;padding:4px 7px;margin:4px 0}
 #route strong{color:#066d61;font-size:18px}#route .base{color:#a63366}#route button{padding:3px 9px}
 </style>
 <main>
@@ -49,6 +50,7 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div class="row" id="visibleTools" hidden><small id="range"></small><button id="jump">定位可见帧</button><button id="play">播放可见段</button></div>
 <div class="readings" id="readings"></div>
 <p id="command"></p><p id="motion"></p>
+<div id="onsets"><button id="directionPulse"></button> <button id="motionPulse"></button> <button id="turn"></button></div>
 <p id="counts"></p><button id="delta" hidden>定位计数差异</button>
 <p>每眼 96 × 64 灰度，20 Hz，延迟 50 毫秒。图像按原始像素放大。位移单位为像素 / 窗，向右、向下为正。</p>
 </section></div>
@@ -242,6 +244,16 @@ function choose(){
  $("visibleTools").hidden=!v;
  $("range").textContent=v?"可见窗 "+r.Seen+" 个　"+(v.First/120).toFixed(2)+"–"+(v.Last/120).toFixed(2)+" s":"";
  $("play").disabled=!v||v.First===v.Last;
+ $("onsets").hidden=!["Direct","Neural"].includes(active.Driver);
+ function onset(id,label,test,delay=0){
+  const i=active.Inputs.findIndex(test),t=i*6+delay;
+  $(id).disabled=i<0;
+  $(id).textContent=(i<0?"无":"首次")+label+(i<0?"":" "+t+" 步");
+  $(id).onclick=()=>{stop();seek(t)};
+ }
+ onset("directionPulse","方向脉冲",d=>d.Direction);
+ onset("motionPulse","水平运动脉冲",d=>d.Motion);
+ onset("turn","横向操纵",d=>d.Roll||d.Yaw,1);
  routeSetup();
  seek(v?.Preview??r.ClosestStep??0);
 }
@@ -259,7 +271,7 @@ function draw(){
  const n=Math.min(Math.floor(tick/6),active.Inputs.length-1),d=active.Inputs[n];
  routeCursor(p);
  const applied=tick?active.Inputs[Math.floor((tick-1)/6)]:null;
- $("command").textContent="第 "+n*6+" 步决策，方向脉冲 "+d.Direction+"。"+
+ $("command").textContent="第 "+n*6+" 步决策，方向脉冲 "+d.Direction+"，水平运动脉冲 "+d.Motion+"。"+
   (d.AssistYaw==null?"":"本窗辅助偏航增量 "+d.AssistYaw.toFixed(3)+"。")+
   (applied?"本步实际滚转 "+applied.Roll.toFixed(3)+"，偏航 "+applied.Yaw.toFixed(3)+"。":"尚未施加操纵。");
  $("counts").textContent=d.Delta?.length?d.Delta.map(([k,u,v])=>"第 "+k+" 路（从 0 编号）输入 "+u+"，读出 "+v+"。").join(""):"";

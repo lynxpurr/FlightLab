@@ -78,6 +78,13 @@ static partial class ExplorationBatch
             CompareAvoid(live, baseline).FirstAction == lastSeen + 61 && live.World.SequenceEqual(replay.World) &&
             observation.Comparison?.Step == Math.Min(live.Run.Steps, baseline.Run.Steps));
         var report = System.Text.Json.JsonSerializer.SerializeToElement(AvoidPlot(scene, replay, baseline, observation), Json);
+        check("signed direction and motion pulses use separate pairs",
+            report.GetProperty("Inputs").EnumerateArray().Select((d, i) =>
+            {
+                var pulses = replay.Inputs[i].Pulses;
+                return d.GetProperty("Direction").GetInt32() == pulses[0] - pulses[1] &&
+                    d.GetProperty("Motion").GetInt32() == pulses[2] - pulses[3];
+            }).All(ok => ok));
         check("assisted report distinguishes command from applied step and uses the Wide control",
             report.GetProperty("Variant").GetString() == "Return" &&
             report.GetProperty("Inputs").EnumerateArray().TakeWhile(d => d.GetProperty("AssistYaw").GetDouble() == 0)
