@@ -1,5 +1,6 @@
 using FlightLab;
 using System.Numerics;
+using System.Text.Json;
 
 static partial class ExplorationBatch
 {
@@ -112,6 +113,35 @@ static partial class ExplorationBatch
         var temp = Directory.CreateTempSubdirectory("af04-test-");
         try
         {
+            // Exercise the live and report paths without requiring the private AF-02 worker.
+            var baseline = new AvoidCase(AvoidLayout.All.Single(l => l.Name == "Crossing"), 15, Pilot.Rule, ViewMode.Full);
+            var reference = AvoidFlight(root, temp.FullName, baseline, null, null, null);
+            foreach (var variant in new[] { VisualVariant.Rim, VisualVariant.Wide })
+            {
+                var scene = baseline with { Variant = variant };
+                var record = AvoidFlight(root, temp.FullName, scene, null, null, null);
+                var trace = AvoidFlight(root, temp.FullName, scene, record.Run, null, null);
+                using var live = new AvoidLive(root, scene.Layout, scene.Heading, scene.View, variant: variant);
+                live.Paused = false;
+                while (live.End == null)
+                    if (!live.Pump(true)) throw new InvalidDataException("AF-04 encoding stalled");
+                Check($"{variant} live teacher matches replay", live.Frames.SequenceEqual(trace.World) &&
+                    live.Inputs.Count == trace.Inputs.Count && live.Inputs.Zip(trace.Inputs).All(p =>
+                        p.First.Delivered == p.Second.Delivered && p.First.Pulses.SequenceEqual(p.Second.Pulses)));
+
+                var plot = JsonSerializer.SerializeToElement(AvoidPlot(scene, trace, reference), Json);
+                var comparison = plot.GetProperty("Comparison");
+                int common = comparison.GetProperty("LastCommonStep").GetInt32();
+                Check($"{variant} comparison samples the common step", common == Math.Min(trace.Run.Steps, reference.Run.Steps)
+                    && plot.GetProperty("Path").EnumerateArray().Any(p => p.GetProperty("T").GetInt32() == common));
+                if (variant == VisualVariant.Rim)
+                    Check("report retains horizontal-only recovery", plot.GetProperty("Inputs").EnumerateArray().Any(d =>
+                        d.GetProperty("EdgeL").ValueKind == JsonValueKind.Number && d.GetProperty("U").ValueKind == JsonValueKind.Null));
+                else
+                    Check("wide report aligns with a partial baseline window", common % 6 != 0 && common < trace.Run.Steps &&
+                        comparison.GetProperty("CurrentM").GetSingle() > comparison.GetProperty("OriginalM").GetSingle() &&
+                        comparison.GetProperty("FirstAction").GetInt32() == 7);
+            }
             var trial = new AvoidCase(new("fixture", 5, 152, 0, 0, 11), 15, Pilot.Zero, ViewMode.Full);
             var first = AvoidFlight(root, temp.FullName, trial, null, null, null);
             var replay = AvoidFlight(root, temp.FullName, trial, first.Run, null, null);
