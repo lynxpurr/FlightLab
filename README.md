@@ -152,6 +152,22 @@ python setup.py
 
 从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
 
+## 虚拟视觉与避让（AF-03～04）
+
+**[FlyBrain 规格 0.35](docs/flybrain-spec.md#bearing)**　单机双眼、双脑共飞和同伴记忆实验都在 [`feature/flybrain-companion`](https://github.com/lynxpurr/FlightLab/tree/feature/flybrain-companion) 分支，尚未合入 `develop`。请从该分支根目录运行这三项实验。
+
+执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
+
+[查看双眼画面](docs/guide.md#vision)时，选 **单障碍** 和 **完整视觉**，点击 **播放可见段**。最近步可能已经看不到目标，点击 **定位可见帧** 即可返回。实时观察可运行 `.\FlyBrain.cmd avoid demo --teacher` 并按空格开始。[神经驾驶](docs/flybrain-avoidance.md#viewer)需配置冻结的 AF-02 模型。
+
+[含模型的 180 场开发对照](docs/flybrain-avoidance.md#results)中，神经驾驶员使用完整视觉时避开了固定障碍与迎面交通，横穿交通仍发生接触。视觉编码器显式提供远离亮斑的偏好。运行方法和读出诊断见[视觉实验说明](docs/flybrain-avoidance.md#run)。
+
+[横穿避让 v2](docs/flybrain-avoidance-v2.md)另测 8 组新布局及镜像。宽方向完成 8 组，原版和双边缘各 4 组。宽方向横偏更大，单帧和直传也复现完成数。在 Godot 单机窗口按 **B** 换编码并重置，默认仍为原版。
+
+[离线报告](docs/flybrain-route-recovery.md#replay)支持逐步查看有符号横偏和横向速度。[v3 航路评测](docs/flybrain-route-v3.md#results)另测 8 组新布局。给宽方向加入外部航向辅助后，4 组冲突场景均恢复航线，4 组无冲突场景仍全部过度转向。同编码直传复现所有神经航迹。
+
+[v4 视线漂移](docs/flybrain-bearing-v4.md#results)用前 32 个送达窗判断是否需要转向。在另 8 组布局中，Drift 保持 4/4 组冲突恢复，4/4 组无冲突双向完成且未过度转向。等待使冲突组最小净距减少 11.61～14.43 米。[回放 G02](docs/guide.md#vision)可在同一步切换两个对照。该判断使用外部视觉记忆，默认仍为原版。
+
 ## 双机共享时钟（MA-01）
 
 [MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 已合入开发分支。运行 `.\FlyBrain.cmd pair check`，可让两架规则飞机同帧决策，复算 15 场 Native 短测。把输出的 `MA-01 records` 目录传给 `.\FlyBrain.cmd pair report "<本次目录>"`，即可在离线报告里切换发起机，查看同伴响应和反馈传回的时刻。
@@ -160,9 +176,29 @@ python setup.py
 
 ## 神经驾驶员与规则同伴（MA-02）
 
-在 `feature/flybrain-neural-pair` 分支运行 `.\FlyBrain.cmd encounter check`，可先用两种规则策略检查 14 场无模型对照。运行 `.\FlyBrain.cmd encounter report "<本次目录>"` 查看方位角何时跨过脉冲编码边界。[神经试飞与复核方法](docs/flybrain-encounter.md)另需原 AF-02 候选和研究环境。
+[MA-02](https://github.com/lynxpurr/FlightLab/pull/10) 已合入开发分支。运行 `.\FlyBrain.cmd encounter check`，可先用两种规则策略检查 14 场无模型对照。运行 `.\FlyBrain.cmd encounter report "<本次目录>"` 查看方位角何时跨过脉冲编码边界。[神经试飞与复核方法](docs/flybrain-encounter.md)另需原 AF-02 候选和研究环境。
 
 NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也出现微小变化。交换发起方后，神经驾驶员收到的反馈未改变输入脉冲。直传对照复现了全部 14 组双机航迹。
+
+## 双脑共飞（MA-03）
+
+[MA-03](docs/flybrain-twin.md) 在 `feature/flybrain-companion` 中可运行。两架飞机在固定场景中交错后持续分离，60 秒内均未再次看见同伴。
+
+两个独立神经实例通过单机复现、重置和故障回收检查。互相可见时，两架飞机都根据同伴的回应改变了操纵。同编码直传复现了该场双机状态与操纵。
+
+用 `.\FlyBrain.cmd twin free "<原 AF-02 批次>"` 打开 [60 秒自由共飞](docs/flybrain-twin.md#free)。空格开始，C 定位最近点，拖动时间轴回看。已配置 `.local\brain-af02.txt` 时可省略目录。没有模型时可使用 `.\FlyBrain.cmd twin free --teacher`。
+
+用 `.\FlyBrain.cmd twin demo "<原 AF-02 批次>"` 运行 3.5 秒 [Godot 实时短测](docs/flybrain-twin.md#viewer)。无神经模型时可用 `.\FlyBrain.cmd twin demo --teacher` 观看规则教师试飞。空格开始或暂停，1～4 切换双机、跟随 A、跟随 B 和自由视角，T 变速，R 重飞，Esc 退出。
+
+在当前功能分支运行 `.\FlyBrain.cmd twin check`，可用规则教师检查 6 种双机条件。再运行 `.\FlyBrain.cmd twin report "<本次目录>"`，逐步比较看见同伴和收到同伴反馈的影响。[双神经实例试飞与资源复核](docs/flybrain-twin.md)另需原 AF-02 候选和研究环境。
+
+## 同伴短期方位记忆（MA-04）
+
+在 `feature/flybrain-companion` 分支执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。
+
+有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。主实验中 76 对双机状态逐帧一致，未观察到重聚。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
+
+[首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。
 
 ## 参与开发
 

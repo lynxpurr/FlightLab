@@ -109,7 +109,7 @@ static partial class ExplorationBatch
             Rewrite("missing step", [.. lines[..2], .. lines[3..]], "invalid state");
             Rewrite("duplicate window", [.. lines[..8], lines[1], .. lines[8..]], "invalid window");
             Rewrite("changed control source", [lines[0], lines[1].Replace("zero", "recorded"), .. lines[2..]], "invalid window");
-            var state = System.Text.Json.JsonSerializer.Deserialize<State>(lines[2], Json)!;
+            var state = System.Text.Json.JsonSerializer.Deserialize<OpenState>(lines[2], Json)!;
             string moved = Encode(state with { Position = state.Position + Vector3.UnitX });
             Rewrite("altered position", [.. lines[..2], moved, .. lines[3..]], "invalid state");
             Rewrite("extra trailing step", [.. lines, lines[^1]], "Extra");

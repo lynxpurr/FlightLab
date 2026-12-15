@@ -52,9 +52,9 @@ internal class Models
         Add(parent, m.Commit(), V.Zero, color);
     }
 
-    public (Node3D gear, Node3D hook) Plane(Node3D jet)
+    public (Node3D gear, Node3D hook) Plane(Node3D jet, string trim = "f56126", string blue = "16476a")
     {
-        const string white = "e5edf1", trim = "f56126", blue = "16476a", dark = "1d3143";
+        const string white = "e5edf1", dark = "1d3143";
         Node3D Body(float z, float start, float end, float len, string c)
         {
             var part = Round(jet, new(0, 0, z), start, end, len, c, 16);
@@ -117,13 +117,14 @@ internal class Models
         return root;
     }
 
-    public Node3D Shore()
+    public Node3D Shore(bool panoramic = false)
     {
         var root = new Node3D();
         var surface = Add(root, new PlaneMesh { Size = new(40000, 40000) }, V.Zero, "135c7f");
         surface.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type spatial;
             render_mode unshaded, fog_disabled;
+            uniform float haze_distance = 8500.0;
             varying vec2 ground;
             void vertex() { ground = VERTEX.xz; }
             void fragment() {
@@ -137,9 +138,10 @@ internal class Models
                 land = mix(land,vec3(.94,.84,.63),smoothstep(-45.0,-40.0,water));
                 vec3 color = mix(land,sea,smoothstep(-2.0,3.0,water));
                 color = mix(color,vec3(.93,1.0,1.0),1.0-smoothstep(2.0,9.0,abs(water-wave*3.0)));
-                ALBEDO = mix(color,vec3(.77,.87,.93),smoothstep(300.0,8500.0,length(VERTEX)));
+                ALBEDO = mix(color,vec3(.77,.87,.93),smoothstep(300.0,haze_distance,length(VERTEX)));
             }
             """ } };
+        if (panoramic) ((ShaderMaterial)surface.MaterialOverride).SetShaderParameter("haze_distance", 26000f);
         var trees = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -281,7 +283,7 @@ internal class Models
         return root;
     }
 
-    public Node3D World(Node3D scene, Node3D ship)
+    public void SkyLight(Node3D scene, bool coast = false, bool panoramic = false)
     {
         var sky = new Sky
         {
@@ -289,9 +291,9 @@ internal class Models
             {
                 SkyTopColor = new("164e9a"),
                 SkyCurve = .25f,
-                SkyHorizonColor = new("f9ede1"),
-                GroundHorizonColor = new("cfe5ec"),
-                GroundBottomColor = new("56778c")
+                SkyHorizonColor = new(coast ? "c4deed" : "f9ede1"),
+                GroundHorizonColor = new(coast ? "c4deed" : "cfe5ec"),
+                GroundBottomColor = new(coast ? "c4deed" : "56778c")
             }
         };
         scene.AddChild(new WorldEnvironment
@@ -306,7 +308,7 @@ internal class Models
                 FogEnabled = true,
                 FogLightColor = new("c5dfed"),
                 FogSkyAffect = .05f,
-                FogDensity = .00016f
+                FogDensity = panoramic ? .000038f : .00016f
             }
         });
         scene.AddChild(new DirectionalLight3D
@@ -317,6 +319,11 @@ internal class Models
             ShadowEnabled = true,
             DirectionalShadowMaxDistance = 180
         });
+    }
+
+    public Node3D World(Node3D scene, Node3D ship)
+    {
+        SkyLight(scene);
         var world = new Node3D();
         scene.AddChild(world);
         // Shorter triangles keep runway paint and turf separated at shallow camera angles.

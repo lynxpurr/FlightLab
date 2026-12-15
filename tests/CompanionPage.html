@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MA-04 · 同伴方位记忆对照</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#eff3f4;color:#163244;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1164px;margin:auto;padding:26px 24px}header,.row,nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+h1,h2,p{margin:4px 0}h1{font-size:28px;letter-spacing:.02em}h2{font-size:17px}header b{letter-spacing:.11em;color:#087369;font-size:13px}
+p,small,summary,label,footer{color:#526776;font-size:13px}footer{overflow-wrap:anywhere;padding-bottom:18px}
+nav{justify-content:start;border-bottom:1px solid #c9d6db;margin:16px 0 12px;gap:6px}
+button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:transparent;padding:9px 16px;border-bottom:3px solid transparent}
+button[aria-pressed=true]{font-weight:700;color:#07685e;border-color:#09897b}button:hover{background:#deeceb}
+select{display:block;font-size:15px;color:#163244;border:1px solid #bdd0d6;background:white;border-radius:6px;padding:7px 12px;width:100%;margin-top:3px}
+label{display:block;min-width:0}#filters{justify-content:start;align-items:end}#filters label:first-child{min-width:175px}#pairBox{flex:1;min-width:240px;max-width:100%}
+section{background:white;border:1px solid #d3dfe3;border-radius:12px;padding:17px 20px;margin:14px 0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}
+.cards div{background:#fff;border-radius:9px;border:1px solid #d3dfe3;padding:10px 17px}
+.cards strong{display:block;font-size:24px}.alert{color:#b54420}.a{color:#00786b}.b{color:#b44e1b}
+.cols{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:14px}.cols section{margin:14px 0 0}
+.table{overflow:auto}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}th,td{border-bottom:1px solid #e1e8eb;padding:6px 9px;font-size:14px}
+th{color:#536a79;font-size:13px}th:first-child,td:first-child{text-align:left}tr.active{background:#e2f4f0}tr.reference{background:#f1f5f7}
+svg{display:block;width:100%;margin:10px 0;border-radius:8px;background:#102d40}svg text{font-size:13px;fill:#cbdee7}
+input{accent-color:#03786e;min-width:90px;flex:1}output{font-weight:650;min-width:68px}#zoom{font-size:13px;border:1px solid #b6ced6;border-radius:5px;padding:4px 10px}
+.details{padding-top:8px}details{margin-top:12px}summary{cursor:pointer}.bar{background:linear-gradient(90deg,#d2efe9 var(--v),transparent var(--v))}
+[hidden]{display:none!important}@media(max-width:840px){.cols{grid-template-columns:1fr}main{padding:14px}.cards{grid-template-columns:repeat(2,1fr);gap:7px}section{padding:13px}button{padding:7px 10px}h1{font-size:23px}#filters label{width:100%}}
+</style>
+<main>
+<header><div><b>FLIGHTLAB　 /　 FLYBRAIN　 ·　 MA-04</b><h1>失去同伴后，方位记忆如何改变转向？</h1></div><small>Native　·　120 Hz　·　独立离线复算</small></header>
+<nav id="tabs" aria-label="实验阶段"></nav>
+<div class="cards" id="cards"></div>
+<p id="score" hidden></p>
+<div class="row" id="filters">
+<label>初始布局<select id="layout"></select></label>
+<label id="pairBox">实验与对照<select id="pair"></select></label>
+<p id="geometry"></p></div>
+<div id="flight">
+<div class="cols">
+<section><div class="row"><h2>水平航迹</h2><small><b class="a">● A 机</b>　<b class="b">● B 机</b>　实线为实验，虚线为对照</small></div>
+<svg viewBox="0 0 620 304" id="plot" aria-label="俯视双机航迹，向上为初始世界前方"></svg>
+<div class="row"><output id="time"></output><input id="scrub" type="range" min="0" aria-label="采样时刻"><button id="zoom">交会局部</button></div>
+<p id="trackNote"></p></section>
+<section><h2>首次差异</h2><p>按物理步号对齐，空白符号表示未观察到差异。</p>
+<div class="table"><table id="events"></table></div><p id="detail" class="details"></p></section>
+</div>
+<section><div class="row"><h2>各场结果</h2><small>浅绿为实验，浅灰为对照。净距按两机扫掠距离扣除 12 米。</small></div>
+<div class="table"><table id="flights"></table></div><p id="legend" class="details"></p></section>
+</div>
+<section id="signals" hidden><h2>固定观测下的差异窗数</h2><p>两席各 1,200 窗。每行按本列的对照逐窗比较，色条以 20 窗为满格。</p>
+<div class="table"><table id="signalRows"></table></div>
+<p class="details">清空条件从不可见第 11 窗起清除缓存。置换条件用倒数第二次可见方位替代最后方位。静默和固定种子随机操纵须分别保持一致。</p></section>
+<footer>同一布局的镜像、席位和重复复算不增加独立样本量。报告读取已存神经回复，实际网络重算需单独执行。
+<details><summary>批次指纹与口径</summary><div id="hash"></div></details></footer>
+</main>
+<script>
+"use strict";
+const data=__MA04__;
+const $=id=>document.getElementById(id);
+const stages={holdout:"独立留出",dual:"双脑共飞",layouts:"扩展布局",visibility:"单侧视野",roles:"同伴角色",signals:"固定观测"};
+const layouts={Original:"原场",Mirror:"原场镜像",Near:"近距",Far:"远距",Staggered:"错位",Shallow:"浅角"};
+const terms={Neural:"神经",Direct:"直传",Live:"实时规则",Replay:"预录",Dual:"双侧视野",ASees:"仅 A 有视野",BSees:"仅 B 有视野",Blind:"遮蔽",Off:"全关",Both:"全开",AOnly:"仅 A",BOnly:"仅 B",Keep:"保留",Clear:"清空",Permute:"置换"};
+const ends={Complete:"完成",Contact:"接触",Boundary:"越界",Fault:"故障"};
+const title=name=>name.split("-").slice(1).filter(s=>s!=="Pair").map(s=>terms[s]||s).join(" · ");
+const option=(v,s)=>`<option value="${v}">${s}</option>`;
+const table=(headers,rows)=>"<thead><tr>"+headers.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+rows.join("")+"</tbody>";
+const row=(cells,cls="")=>`<tr class="${cls}">${cells.map(c=>"<td>"+c+"</td>").join("")}</tr>`;
+const fmt=n=>n==null?"—":n.toLocaleString("zh-CN");
+const metres=n=>n>0&&n<.01?(n*1000).toFixed(3)+" mm":n.toFixed(2)+" m";
+let active,stage,pairs,local=false;
+function choose(key){
+ active=key;stage=data[key];local=false;
+ for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.key===key);
+ const cases=stage.Results.filter(r=>r.Case), flights=cases.filter(r=>r.End),signals=key==="signals";
+ const contacts=flights.filter(r=>r.End==="Contact").length;
+ const matches=new Set(stage.Results.filter(r=>r.Test?.includes("-Neural-")&&r.Control.includes("-Direct-")&&r.SameWorld).map(r=>r.Test));
+ const cards=signals?[["双席输入组",stage.Cases],["真实神经窗",stage.Windows],["计数与脉冲不同窗",cases.reduce((s,r)=>s+r.CountsVsPulses,0)],["神经与直传操纵不同窗",cases.reduce((s,r)=>s+r.NeuralVsDirect,0)]]:
+ [["场次（含镜像）",stage.Cases],["真实神经窗",stage.Windows],["接触终止",contacts],["直传复现双机状态",matches.size+" / "+flights.filter(r=>r.Case.includes("-Neural-")).length]];
+ $("cards").innerHTML=cards.map(([s,v])=>`<div><small>${s}</small><strong class="${s==="接触终止"&&v?"alert":""}">${fmt(v)}</strong></div>`).join("");
+ $("layout").innerHTML=stage.Layouts.map(l=>option(l.Name,layouts[l.Name]||(/^(H\d+)/.test(l.Name)?l.Name.replace("Mirror","镜像"):layouts[l.Name.replace("Mirror","")]+"镜像"))).join("");
+ $("flight").hidden=signals;$("signals").hidden=!signals;$("pairBox").hidden=signals;
+ $("hash").textContent=`计划 SHA-256　${stage.PlanHash}　清单 SHA-256　${stage.Summary}`;
+ const score=stage.Results.find(x=>x.Holdout)?.Holdout;
+ $("score").hidden=!score;
+ if(score)$("score").textContent=`双神经重聚，须两个方向均成功　全开独有 ${score.Gained}　全关独有 ${score.Lost}　均成功 ${score.Shared}　均未成功 ${score.Neither}　新增失败 ${score.AddedFailures} 个方向　·　${score.MeetsTarget?"达标":"未达标"}`;
+ changeLayout();
+}
+function changeLayout(){
+ const name=$("layout").value,l=stage.Layouts.find(x=>x.Name===name);
+ $("geometry").textContent=`横向 ${l.Offset*2} m　错位 ${l.Stagger} m　偏角 ±${l.Heading}°`;
+ if(active==="signals"){
+  const rows=stage.Results.filter(r=>r.Case.startsWith(name+"-")&&!r.Case.endsWith("-Off")).map(r=>{
+   const bars=["Encoding","Pulses","Spikes","Counts","Readout","Applied","Direct","Teacher"].map(k=>{
+    const val=r[k];return `<td class="bar" style="--v:${Math.min(100,val.Windows*5)}%" title="首次差异步 ${fmt(val.FirstTick)}">${val.Windows}</td>`;
+   });
+   return `<tr><td>${title(r.Case)} / ${terms[r.Control]}</td><td>${r.Seat}</td>${bars.join("")}</tr>`;
+  });
+  $("signalRows").innerHTML=table(["实验 / 对照","席位","编码","脉冲","放电序列","计数","读出","实际操纵","直传","教师"],rows);
+  return;
+ }
+ const groups=new Map();
+ for(const r of stage.Results.filter(r=>r.Test?.startsWith(name+"-"))){
+  const key=r.Test+"/"+r.Control;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
+ }
+ pairs=Array.from(groups.values());
+ $("pair").innerHTML=pairs.map(([r],i)=>option(i,title(r.Test)+"　/　"+title(r.Control))).join("");
+ $("pair").selectedIndex=Math.max(0,pairs.findIndex(([r])=>r.Test.includes("-Neural-")&&r.Control.includes("-Neural-")&&r.Control.endsWith("-Off")&&(active==="visibility"?r.Test.includes("-Dual-")&&r.Control.includes("-Blind-"):r.Test.endsWith("-Both")||r.Test.endsWith("-AOnly"))));
+ changePair();
+}
+function changePair(){
+ const list=pairs[+$("pair").value],{Test,Control,SameWorld}=list[0];
+ const cases=stage.Results.filter(r=>r.Case?.startsWith($("layout").value+"-"));
+ const focus=cases.find(r=>r.Case===Test);
+ const events=[["同伴观测","Perception"],["连续编码","Encoding"],["输入脉冲","Pulses"],["放电序列","Spikes"],["读出计数","Counts"],["横向读出","Steering"],["实际操纵","FirstAction"],["三维位置","FirstPosition"]];
+ $("events").innerHTML=table(["比较项",...list.map(r=>r.Seat+" 机")],events.map(([name,k])=>row([name,...list.map(r=>r[k]===null&&k==="Spikes"?"不适用":fmt(r[k]?.FirstTick??(typeof r[k]==="number"?r[k]:null)))]))
+ .concat(row(["最大位置差",...list.map(r=>metres(r.PeakOffsetM))])));
+ $("detail").textContent=(SameWorld?"两机逐帧状态一致。":"至少一架飞机的状态发生变化。")+(active==="roles"?"差异表只比较观察机。":"")+(active==="visibility"?`比较至第 ${list[0].LastCommonStep} 步。`:"")+"神经与直传配对时，读出计数与直传脉冲比较。";
+ const sight=(r,s)=>!r[s]?"预录":r[s].Sight.LostTick==null?"—":(r[s].Sight.LostTick/120).toFixed(2);
+ $("flights").innerHTML=table(["条件","步数","结果","最近净距 m","末步净距 m","失去 A / B（秒）","重见 A / B","双方重聚"],cases.map(r=>{
+  const m=stage.Results.find(x=>x.Flight===r.Case)?.Meeting;
+  const status=!m?"不评":m.CompletedReunion?"是":r.End!=="Complete"?"提前结束":m.FirstMutual==null?"未互见":m.Separated==null?"未分离":"否";
+  return row([title(r.Case),fmt(r.Steps),ends[r.End]||r.End,r.MinimumM.toFixed(4),r.FinalM.toFixed(2),sight(r,"A")+" / "+sight(r,"B"),(r.A?.Sight.Returns??"—")+" / "+(r.B?.Sight.Returns??"—"),status],(r.Case===Test?"active":r.Case===Control?"reference":"")+(r.End==="Contact"?" alert":""));
+ }));
+ $("legend").textContent=
+  active==="visibility"?"Shallow 追加诊断，全程关闭记忆。两机按各自视野接收同伴标记，重聚不计分。两场只比较到共同末步，净距和终止原因按各自全程统计。":
+  active==="roles"?"A 或 B 为观察机。预录同伴沿相同驾驶方式、关闭记忆时的基线轨迹飞行。":"双方曾同时可见，连续 20 个完整窗均不可见，随后再连续 20 个完整窗同时可见且完成全场，才计重聚。";
+ local=false;$("scrub").max=Math.min(stage.Tracks[Test].length,stage.Tracks[Control].length)-1;$("scrub").value=$("scrub").max;
+ draw();
+}
+function draw(){
+ const {Test,Control,LastCommonStep}=pairs[+$("pair").value][0];
+ const t=stage.Tracks[Test],c=stage.Tracks[Control],i=+$("scrub").value;
+ const nearest=Math.min(LastCommonStep,stage.Results.find(x=>x.Case===Test).ClosestStep);
+ const sample=t[i],tick=sample[0];
+ const series=[t,c].map(a=>a.filter(q=>q[0]<=LastCommonStep&&(!local||Math.abs(q[0]-nearest)<=120)));
+ const pts=series.flat(),xs=pts.flatMap(q=>[q[1],q[3]]),ys=pts.flatMap(q=>[q[2],q[4]]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const scale=Math.min(560/Math.max(1,x1-x0),246/Math.max(1,y1-y0));
+ const x=u=>310+(u-(x0+x1)/2)*scale,y=v=>152-(v-(y0+y1)/2)*scale;
+ const grid=10**Math.floor(Math.log10(95/scale));
+ const step=[1,2,5,10].map(k=>grid*k).find(k=>k*scale>=62);
+ let svg="";
+ for(let u=Math.ceil(x0/step)*step;u<=x1;u+=step)svg+=`<path d="M${x(u)} 0V304" stroke="#254759"/>`;
+ for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)svg+=`<path d="M0 ${y(v)}H620" stroke="#254759"/>`;
+ for(const j of [1,0])for(const s of [1,3]){
+  const color=s===1?"#4ce0c2":"#ffae6f",q=series[j];
+  const coords=v=>x(v[s])+","+y(v[s+1]);
+  svg+=`<polyline points="${q.map(coords).join(" ")}" fill="none" stroke="${color}" opacity="${j?.67:1}" stroke-width="${j?2.5:2}" stroke-dasharray="${j?"6 5":"none"}"/>`;
+  const point=q.find(v=>v[0]===tick);
+  if(point)svg+=`<circle cx="${x(point[s])}" cy="${y(point[s+1])}" r="${j?7:4}" stroke="${color}" stroke-width="2" fill="${j?"none":color}"/>`;
+ }
+ $("plot").innerHTML=svg+`<text x="14" y="20">↑ −Z</text><path d="M16 285h${step*scale}" stroke="#b9d0d9" stroke-width="2"/><text x="16" y="277">${step} m</text>`;
+ $("time").textContent=(tick/120).toFixed(2)+" s";
+ $("zoom").textContent=local?"全程":"交会局部";
+ $("trackNote").textContent="点为实验，圈为对照。每 0.25 秒采样，另保留最近步与终帧。差异表使用共同区间全部物理步。"+(local?"显示最近点前后各 1 秒内的共同航迹。":"");
+}
+$("layout").onchange=changeLayout;$("pair").onchange=changePair;
+$("scrub").oninput=()=>{local=false;draw()};
+$("zoom").onclick=()=>{
+ local=!local;
+ const r=pairs[+$("pair").value][0],t=stage.Tracks[r.Test],k=Math.min(r.LastCommonStep,stage.Results.find(x=>x.Case===r.Test).ClosestStep);
+ $("scrub").value=local?t.findIndex(q=>q[0]===k):$("scrub").max;
+ draw();
+};
+for(const key of Object.keys(stages).filter(k=>data[k])){
+ const b=document.createElement("button");b.textContent=stages[key];b.dataset.key=key;b.onclick=()=>choose(key);$("tabs").append(b);
+}
+choose($("tabs").firstChild.dataset.key);
+</script>
+</html>

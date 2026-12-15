@@ -6,7 +6,31 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "encounter", "check"])
+        if (args is ["flybrain", "vision", "check"])
+            Console.WriteLine($"PASS AF-03 {VisionChecks.Run()} camera checks");
+        else if (args is ["flybrain", "avoid", "check"])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "check");
+        else if (args is ["flybrain", "avoid", "verify" or "report", var avoidFolder])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidFolder);
+        else if (args is ["flybrain", "avoid", "neural" or "regression" or "holdout" or "route" or "bearing" or "verify" or "recompute" or "report" or "history" or "crossing" or "optics" or "onset", var avoidDir, var avoidSource])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidDir, avoidSource);
+        else if (args is ["flybrain", "companion", "check"])
+            CompanionBatch.Run(Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "companion", "verify", var companionDir])
+            CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
+        else if (args is ["flybrain", "companion", "sight", var sightDir, var sightSource])
+            CompanionBatch.SightReport(Directory.GetCurrentDirectory(), sightDir, sightSource);
+        else if (args is ["flybrain", "companion", "report", var reportModel, .. var studies] && studies.Length is >= 1 and <= 6)
+            CompanionBatch.Report(Directory.GetCurrentDirectory(), reportModel, studies);
+        else if (args is ["flybrain", "companion", "signals" or "roles" or "dual" or "layouts" or "visibility" or "holdout" or "verify" or "recompute", var memoryDir, var memorySource])
+            CompanionBatch.Study(Directory.GetCurrentDirectory(), args[2], memoryDir, memorySource);
+        else if (args is ["flybrain", "twin", "check"])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2]);
+        else if (args is ["flybrain", "twin", "neural" or "verify" or "recompute" or "report", var twinDir, var twinSource])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2], twinDir, twinSource);
+        else if (args is ["flybrain", "twin", "verify" or "report", var teacherTwin])
+            TwinBatch.Run(Directory.GetCurrentDirectory(), args[2], teacherTwin);
+        else if (args is ["flybrain", "encounter", "check"])
             EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2]);
         else if (args is ["flybrain", "encounter", "neural" or "recompute" or "verify" or "report", var encounterDir, var af02])
             EncounterBatch.Run(Directory.GetCurrentDirectory(), args[2], encounterDir, af02);
@@ -127,7 +151,13 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd vision check");
+            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset <batch> <AF-02> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
+            Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");
+            Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
@@ -325,8 +355,12 @@ passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Nativ
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
+passed += VisionChecks.Run();
+passed += ExplorationBatch.AvoidanceChecks(Directory.GetCurrentDirectory());
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
+passed += TwinBatch.Checks(Directory.GetCurrentDirectory());
+passed += CompanionBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
