@@ -86,7 +86,7 @@ static partial class ExplorationBatch
         var diagnostic = mode is "onset" or "prefix" or "sampling" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
         if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
-        else if (mode == "sampling") DiagnoseSampling(root, saved, diagnostic!);
+        else if (mode == "sampling") DiagnoseSampling(root, Hash(Path.Combine(dir, "summary.json")), saved, diagnostic!);
         else if (diagnostic != null) DiagnoseOnset(root, saved, model!, diagnostic);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);

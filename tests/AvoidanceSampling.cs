@@ -12,7 +12,7 @@ static partial class ExplorationBatch
         public bool Above => MarginPx > 0;
     }
 
-    sealed record SamplingWindow(string Flight, Pilot Driver, bool Conflict, int Window,
+    sealed record SamplingWindow(string Flight, string Layout, int Heading, Pilot Driver, bool Conflict, int Window,
         int ExposureStep, int DeliveryStep, decimal DeliverySeconds, decimal IntervalSeconds,
         DriftReading Delivered, DriftReading Projected, bool? DriftSuppressed, bool? EarlySuppressed)
     {
@@ -27,7 +27,7 @@ static partial class ExplorationBatch
             int n = i + 16, tick = n * Exploration.WindowSteps;
             decimal interval = (n - 8) * Exploration.WindowSteps / 120m;
             DriftReading Read(decimal px) => new(px, px / interval);
-            return new SamplingWindow(c.Name(), c.Driver, Conflict(c.Layout), n, tick - VisualSensor.Delay,
+            return new SamplingWindow(c.Name(), c.Layout.Name, c.Heading, c.Driver, Conflict(c.Layout), n, tick - VisualSensor.Delay,
                 tick, tick / 120m, interval, Read(shift), Read((decimal)ProjectedShift(trace, n)),
                 n == 32 ? trace.Bearings![n].Suppressed : null,
                 n == 23 ? early?.Bearings![n].Suppressed : null);
@@ -53,19 +53,29 @@ static partial class ExplorationBatch
             };
         }).ToArray();
 
-    static void DiagnoseSampling(string root, AvoidIndex batch, Dictionary<AvoidCase, AvoidTrace> traces)
+    static void DiagnoseSampling(string root, string summaryHash, AvoidIndex batch, Dictionary<AvoidCase, AvoidTrace> traces)
     {
         bool timing = batch.Format == TimingProtocol;
-        var windows = new List<SamplingWindow>();
-        foreach (var c in BearingPlan(timing).Where(c => c.View == ViewMode.Full && c.Bearing == BearingMode.Drift))
+        var flights = BearingPlan(timing).Where(c => c.View == ViewMode.Full && c.Bearing == BearingMode.Drift)
+            .ToDictionary(c => c, c => ObservationTimes(c, traces[c],
+                timing ? traces[c with { Bearing = BearingMode.Early }] : null));
+        var windows = flights.Values.SelectMany(rows => rows).ToArray();
+        int zeroEyeChecks = 0;
+        var phases = new List<PhaseWindow>();
+        // Complete the byte check on every flight before perturbing any image.
+        foreach (decimal offset in PhaseOffsets)
+        foreach (var (c, rows) in flights)
         {
-            var early = timing ? traces[c with { Bearing = BearingMode.Early }] : null;
-            windows.AddRange(ObservationTimes(c, traces[c], early));
+            var history = SamplePhase(c, traces[c], offset);
+            if (offset == 0) zeroEyeChecks += 2 * history.Frames.Length;
+            phases.AddRange(PhaseWindows(rows, history));
         }
         var report = new
         {
             batch.Format, batch.PlanHash, batch.PairsHash, batch.RoutesHash, DriftLimit,
-            Windows = windows, Groups = SummarizeTimes(windows)
+            SummaryHash = summaryHash, Windows = windows, Groups = SummarizeTimes(windows),
+            ZeroEyeChecks = zeroEyeChecks, PhaseOffsets, Phases = phases, PhaseGroups = SummarizePhases(phases),
+            GridGroups = SummarizePhases(phases, pool: true)
         };
         var dir = Directory.CreateDirectory(Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-sampling-{Guid.NewGuid():N}"));
@@ -73,6 +83,7 @@ static partial class ExplorationBatch
         using (var stream = File.Open(path, FileMode.CreateNew))
             JsonSerializer.Serialize(stream, report, Json);
         Console.WriteLine($"AF-04 sampling: {path}");
-        Console.WriteLine($"PASS AF-04 {batch.Format} {windows.Count} Drift windows, {report.Groups.Length} groups");
+        Console.WriteLine($"PASS AF-04 {batch.Format} {windows.Length} Drift windows, " +
+            $"{zeroEyeChecks} zero-offset eyes, {phases.Count} phase windows");
     }
 }

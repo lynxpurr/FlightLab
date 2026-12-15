@@ -12,7 +12,8 @@ static partial class ExplorationBatch
         var early = Fly(c with { Bearing = BearingMode.Early });
         var times = ObservationTimes(c, trace, early);
         var mirror = c with { Heading = -15 };
-        var opposite = ObservationTimes(mirror, Fly(mirror), null);
+        var reflected = Fly(mirror);
+        var opposite = ObservationTimes(mirror, reflected, null);
         check("sampling keeps exposure, delivery, interval and actual gates separate",
             times.Length == 17 && times[0] is { Window: 16, IntervalSeconds: .4m } &&
             times[7] is { ExposureStep: 132, DeliveryStep: 138, DeliverySeconds: 1.15m, IntervalSeconds: .75m } &&
@@ -48,5 +49,73 @@ static partial class ExplorationBatch
         check("sampling rejects swapped ticks and single-frame input",
             Reject(trace with { Inputs = inputs }, c) && Reject(trace with { World = world }, c) &&
             Reject(trace, c with { View = ViewMode.Image }));
+
+        var zero = SamplePhase(c, trace, 0);
+        check("zero phase reproduces every eye and both window means",
+            zero.Frames.Length == 32 && PhaseWindows(times, zero).Zip(times).All(p =>
+                p.First.Synthetic == p.Second.Delivered && p.First.Flipped == false &&
+                Math.Abs((p.First.RecentBiasPx - p.First.FirstBiasPx - p.Second.BiasPx)!.Value) < 1e-10m));
+
+        // An extra black row preserves the centre but changes the recorded crop.
+        var altered = trace.Inputs.ToList();
+        var original = altered[22].Captured;
+        var eye = original.Right!;
+        var padded = eye with { Height = eye.Height + 1, Gray = [..eye.Gray, ..new byte[eye.Width]] };
+        altered[22] = altered[22] with { Captured = original with { Right = padded } };
+        bool rejected = false;
+        try { SamplePhase(c, trace with { Inputs = altered }, 0); }
+        catch (InvalidDataException) { rejected = true; }
+        check("zero phase rejects a changed crop with unchanged centre",
+            rejected && PixelCentre(eye) == PixelCentre(padded));
+
+        static bool Reflected(EyeImage a, EyeImage b) =>
+            a.X + b.X + a.Width == VisualSensor.Width && a.Width == b.Width && a.Height == b.Height && a.Y == b.Y &&
+            a.Gray.Select((level, i) => level == b.Pixel(b.X + b.Width - 1 - i % a.Width, b.Y + i / a.Width)).All(v => v);
+        var shifted = SamplePhase(c, trace, .375m);
+        var reversed = SamplePhase(mirror, reflected, .375m);
+        check("opposite subpixel offsets exchange the reflected left and right crops",
+            shifted.Frames.Zip(reversed.Frames).All(p => Reflected(p.First.Image.Left!, p.Second.Image.Right!) &&
+                Reflected(p.First.Image.Right!, p.Second.Image.Left!)) &&
+            shifted.Frames.Zip(zero.Frames).All(p => p.First.CentreX - p.Second.CentreX == .375m) &&
+            shifted.Frames.Zip(zero.Frames).Any(p => !SameExposure(p.First.Image, p.Second.Image)));
+        var series = PhaseWindows(times, shifted).ToArray();
+        var reverseSeries = PhaseWindows(opposite, reversed).ToArray();
+        check("phase reflection preserves magnitude and threshold flips",
+            series.Zip(reverseSeries).All(p => p.First.Flipped == p.Second.Flipped &&
+                p.First.CameraOffsetPx == -p.Second.CameraOffsetPx &&
+                Math.Abs(p.First.Synthetic!.SignedPx + p.Second.Synthetic!.SignedPx) < 1e-10m));
+
+        PhaseWindow[] Gap(int i, bool left)
+        {
+            var changed = shifted.Frames.ToArray();
+            var image = shifted.Frames[i].Image;
+            changed[i] = changed[i] with { Image = left ? image with { Left = null } : image with { Right = null } };
+            return PhaseWindows(times, shifted with { Frames = changed }).ToArray();
+        }
+        var gap = Gap(23, true);
+        check("future loss leaves earlier readings intact and no gap can be filled with zero",
+            gap.Take(8).SequenceEqual(series.Take(8)) &&
+            gap.Skip(8).All(r => r is { MissingEyes: 1, Synthetic: null, BiasPx: null, Flipped: null }) &&
+            Gap(11, false).All(r => r.Synthetic == null));
+
+        var all = PhaseOffsets.SelectMany(offset => PhaseWindows(times, SamplePhase(c, trace, offset))).ToArray();
+        var pooled = System.Text.Json.JsonSerializer.SerializeToElement(SummarizePhases(all, pool: true), Json);
+        var missing = System.Text.Json.JsonSerializer.SerializeToElement(SummarizePhases(gap), Json);
+        check("phase groups count the periodic endpoint once and exclude unavailable readings",
+            all.Length == 9 * 17 && pooled.GetArrayLength() == 17 &&
+            pooled[7].GetProperty("Samples").GetInt32() == 8 && pooled[7].GetProperty("Directions").GetInt32() == 1 &&
+            pooled[7].GetProperty("Flips").GetInt32() == 2 &&
+            missing[8].GetProperty("Unavailable").GetInt32() == 1 &&
+            missing[8].GetProperty("ClearOpened").GetInt32() == 0 &&
+            missing[8].GetProperty("MinPx").ValueKind == System.Text.Json.JsonValueKind.Null);
+
+        var pose = trace.World[0].Aircraft with
+            { Position = System.Numerics.Vector3.Zero, Attitude = System.Numerics.Quaternion.Identity };
+        PhaseFrame Edge(decimal offset) => RasterizePhase(new(pose, new(-47.5f, -.5f, -48), null), .75f, offset);
+        check("distinguish edge contact, clipped light and a missing eye",
+            VisualSensor.Render(.9, 4.5, .75)!.X == 0 && !DiscClipped(.9, 4.5, .75) &&
+            DiscClipped(3.5, 63.9, .75) && DiscClipped(95.9, 3.5, .75) &&
+            Edge(0) is { ClippedEyes: 1, Image.Right: not null, Image.Left: not null } &&
+            Edge(-.5m) is { ClippedEyes: 0, Image.Right: null, Image.Left: not null });
     }
 }

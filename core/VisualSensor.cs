@@ -42,7 +42,14 @@ internal static class VisualSensor
         return new(tick, Eye(-BaselineM * .5), Eye(BaselineM * .5));
     }
 
-    static EyeImage? Render(double cx, double cy, double radius)
+    // The offline sampling audit reuses the exact soft edge and crop.
+    internal static byte DiscPixel(double u, double v, double radius)
+    {
+        double intensity = Math.Clamp(radius + .5 - Math.Sqrt(u * u + v * v), 0, 1);
+        return (byte)Math.Round(intensity * 255);
+    }
+
+    internal static EyeImage? Render(double cx, double cy, double radius)
     {
         int x0 = Math.Max(0, (int)Math.Floor(cx - radius - 1));
         int y0 = Math.Max(0, (int)Math.Floor(cy - radius - 1));
@@ -55,8 +62,7 @@ internal static class VisualSensor
         for (int x = x0; x < x1; x++)
         {
             double u = x + .5 - cx, v = y + .5 - cy;
-            double intensity = Math.Clamp(radius + .5 - Math.Sqrt(u * u + v * v), 0, 1);
-            byte value = (byte)Math.Round(intensity * 255);
+            byte value = DiscPixel(u, v, radius);
             raster[y * Width + x] = value;
             if (value == 0) continue;
             left = Math.Min(x, left);

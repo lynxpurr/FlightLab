@@ -66,12 +66,18 @@ static partial class ExplorationBatch
     // Offline observer only. Before rasterization, the left and right
     // projection offsets cancel when averaged. Match the camera pose at
     // exposure, not the later pose at delivery. Never feed this to a pilot.
-    static double ProjectedCentre(AvoidFrame frame)
+    static Vector3 CameraTarget(AvoidFrame frame)
     {
         var a = frame.Aircraft;
         var target = frame.Centre ?? throw new InvalidDataException("AF-04 missing projection target");
         var p = Vector3.Transform(target - a.Position, Quaternion.Conjugate(a.Attitude));
         if (-p.Z < 1) throw new InvalidDataException("AF-04 projection behind camera");
+        return p;
+    }
+
+    static double ProjectedCentre(AvoidFrame frame)
+    {
+        var p = CameraTarget(frame);
         return VisualSensor.Width * .5 + p.X * (VisualSensor.Focal / (double)-p.Z);
     }
 
