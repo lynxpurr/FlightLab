@@ -19,19 +19,23 @@ th,td{border-bottom:1px solid #e0e8ec;padding:7px 11px}th{font-weight:550;color:
 tbody tr{cursor:pointer}tbody tr:hover{background:#f4f7f9}tr.active{background:#e0f3ef;color:#085d59}.warn{color:#aa4327;font-weight:bold}
 td button{border:none;background:transparent;color:inherit;text-align:left;padding:0}.legend{font-size:13px;color:#304f5b}i{display:inline-block;width:18px;border-top:3px solid;margin:0 5px 3px 8px}footer{overflow-wrap:anywhere}
 @media(max-width:820px){main{padding:14px}.main{grid-template-columns:1fr}h1{font-size:23px}section{padding:12px}label{min-width:42%}canvas{max-width:270px}}
+#comparison{margin-top:10px;padding:10px 12px;background:#eaf4f4;border-left:3px solid #12816f}
+#scores{padding:14px 20px;margin:18px 0}#scores p{font-size:14px;margin-top:7px}#scores b{color:#065e53}
+#scores button{padding:4px 10px;margin-right:10px}#scores button[data-layout]{font-size:13px;background:#f1f6f7}#scores button.gain{background:#d3f6ea;color:#07584d}#scores .warn{color:#a2371b}
 </style>
 <main>
 <header><div><b>FLIGHTLAB　 /　 FLYBRAIN　 ·　 AF-04</b><h1>视觉避让与接触回看</h1></div><small id="meta"></small></header>
+<section id="scores" hidden></section>
 <div class="tools">
 <label>场景<select id="layout"></select></label><label>方向<select id="heading"><option value="15">原方向　+15°</option><option value="-15">镜像　−15°</option></select></label>
-<label>驾驶方式<select id="driver"></select></label><label>对照输入<select id="view"></select></label>
+<label id="variantBox">视觉编码<select id="variant"></select></label><label>驾驶方式<select id="driver"></select></label><label>对照输入<select id="view"></select></label>
 </div>
 <div class="main">
 <section><div class="row"><h2>水平航迹</h2><strong id="end"></strong></div>
 <div class="legend"><i style="color:#47c9af"></i>完整视觉<i style="color:#849ee4"></i>单帧<i style="color:#91a2b1"></i>遮蔽<i style="color:#e29452"></i>障碍或交通</div>
 <svg id="plot" viewBox="0 0 664 316" aria-label="三组输入的水平航迹，向右为初始前方"></svg>
 <div class="row"><output id="time"></output><input id="scrub" aria-label="物理步号" type="range" min="0"><button id="closest">最近步</button><button id="finish">终帧</button></div>
-<p id="note"></p></section>
+<p id="note"></p><p id="comparison" hidden></p></section>
 <section><div class="row"><h2>已送达的双眼图像</h2><small id="latency"></small></div>
 <div class="eyes">
 <div><div class="eye"><canvas id="left" width="96" height="64" aria-label="左眼灰度图"></canvas><span id="leftStatus"></span></div><small id="lf"></small></div>
@@ -45,23 +49,42 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <p>每眼 96 × 64 灰度，20 Hz，延迟 50 毫秒。图像按原始像素放大。位移单位为像素 / 窗，向右、向下为正。</p>
 </section></div>
 <section id="summary"><div class="row"><h2>同一初态的全部结果</h2><small>点击行切换航迹。净距按完整物理步扫掠，空场无净距。</small></div>
-<div class="scroll"><table><thead><tr><th>驾驶方式</th><th>视觉输入</th><th>终止秒</th><th>最近步</th><th>最小净距 m</th><th>可见窗</th><th>光流有效窗</th><th>计数差异窗</th><th>结局</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>编码</th><th>驾驶方式</th><th>视觉输入</th><th>终止秒</th><th>最近步</th><th>最小净距 m</th><th>可见窗</th><th>光流有效窗</th><th>计数差异窗</th><th>结局</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>本地 Native 开发实验。视觉编码器预设远离亮斑的偏好，俯仰与油门由纵向辅助控制。离线复算与神经重算分别执行。<br><span id="hash"></span></footer>
 </main>
 <script>
 "use strict";
 const data=__AF04__, flights=data.Flights;
 const $=id=>document.getElementById(id);
-const names={Empty:"空场",Post:"单障碍",Offset:"错位障碍",Crossing:"横穿交通",Opposite:"迎面交通",Neural:"神经计数",Direct:"脉冲直传",Continuous:"连续读出",Rule:"规则教师",Random:"固定随机",Zero:"零横向操纵",Blind:"遮蔽",Image:"单帧",Full:"完整视觉",Complete:"完成",Contact:"接触",Boundary:"越界"};
+const names={Original:"原版",Rim:"双边缘",Wide:"宽方向",Empty:"空场",Post:"单障碍",Offset:"错位障碍",Crossing:"横穿交通",Opposite:"迎面交通",Neural:"神经计数",Direct:"脉冲直传",Continuous:"连续读出",Rule:"规则教师",Random:"固定随机",Zero:"零横向操纵",Blind:"遮蔽",Image:"单帧",Full:"完整视觉",Complete:"完成",Contact:"接触",Boundary:"越界"};
 const colors={Full:"#52f0c8",Image:"#a2baff",Blind:"#a5b4c5"};
 function init(id,key,value){
- $(id).innerHTML=[...new Set(flights.map(f=>f[key]))].map(k=>'<option value="'+k+'">'+names[k]+'</option>').join("");
+ $(id).innerHTML=[...new Set(flights.map(f=>f[key]))].map(k=>'<option value="'+k+'">'+(names[k]??k)+'</option>').join("");
  $(id).value=value;
 }
-init("layout","Layout","Post");init("driver","Driver",data.Neural?"Neural":"Rule");init("view","View","Full");
-$("meta").textContent="Native　·　120 Hz　·　"+flights.length+" 场独立复算";
+const held=!!data.Scores;
+const variants=new Set(flights.map(f=>f.Variant)).size>1;
+$("variantBox").hidden=!variants;
+init("variant","Variant","Original");
+init("layout","Layout",held?flights[0].Layout:"Post");init("driver","Driver",data.Neural?"Neural":"Rule");init("view","View","Full");
+$("meta").textContent=(held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
+if(held){
+ $("scores").hidden=false;
+ $("scores").innerHTML='<h2>神经计数 · 完整视觉 · 双方向均完成才记一组</h2>'+data.Scores.map(s=>
+  '<p><button data-variant="'+s.Variant+'">'+names[s.Variant]+'</button><b>'+ (s.Shared+s.Gained)+' / '+s.Blocks.length+
+  ' 组完成</b>　原版 '+(s.Shared+s.Lost)+' 组　新增 '+s.Gained+'　失去 '+s.Lost+'　新增接触或越界 '+s.AddedFailures+
+  ' 个方向　<b class="'+(s.MeetsTarget?'':'warn')+'">'+(s.MeetsTarget?'达到矩阵目标':'未达到目标')+'</b></p>'+
+  '<p>'+s.Blocks.map(b=>'<button data-layout="'+b.Layout+'" data-variant="'+s.Variant+'" class="'+
+   (b.Candidate&&!b.Original?'gain':b.Original&&!b.Candidate?'warn':'')+'">'+b.Layout+' '+
+   (b.Candidate?(b.Original?'均完成':'新增'):(b.Original?'失去':'均失败'))+'</button>').join("")+'</p>').join("")+
+  '<p>门槛为净增至少 2 组，且无新增接触或越界。点击编码或场景切到神经完整视觉。网络重算需另行核对。</p>';
+ for(const button of $("scores").querySelectorAll("button"))button.onclick=()=>{
+  if(button.dataset.layout)$("layout").value=button.dataset.layout;
+  $("variant").value=button.dataset.variant;$("driver").value="Neural";$("view").value="Full";choose()
+ };
+}
 $("hash").textContent="计划 SHA-256　"+data.PlanHash;
-let active,group,timer=null,paused=false;
+let active,group,reference,timer=null,paused=false;
 function stop(){
  clearTimeout(timer);timer=null;paused=false;
  $("play").textContent="播放可见段";
@@ -73,14 +96,21 @@ function seek(tick){
 function choose(){
  stop();
  const list=flights.filter(f=>f.Layout===$("layout").value&&f.Heading===+$("heading").value);
- group=list.filter(f=>f.Driver===$("driver").value);
+ group=list.filter(f=>f.Driver===$("driver").value&&f.Variant===$("variant").value);
  active=group.find(f=>f.View===$("view").value);
  const r=active.Run;
+ reference=active.Variant==="Original"?null:list.find(f=>f.Variant==="Original"&&f.Driver===active.Driver&&f.View===active.View);
+ $("comparison").hidden=!reference;
+ if(reference){
+  const base=reference.Run;
+  $("comparison").textContent="粉色虚线为同驾驶方式和视觉模式的原版航迹。原版"+names[base.End]+
+    (base.MinimumM==null?"。":"，净距 "+base.MinimumM.toFixed(4)+" m。当前编码最小净距变化 "+(r.MinimumM-base.MinimumM).toFixed(4)+" m。");
+ }
  $("rows").innerHTML=list.map((f,i)=>{
   const m=f.Run;
-  return '<tr data-i="'+i+'" class="'+(f===active?"active":"")+'"><td><button>'+names[f.Driver]+'</button></td><td>'+names[f.View]+'</td><td>'+(m.Steps/120).toFixed(3)+'</td><td>'+(m.ClosestStep??"—")+'</td><td>'+(m.MinimumM?.toFixed(4)??"—")+'</td><td>'+m.Seen+'</td><td>'+m.Flow+'</td><td>'+(f.Driver==="Neural"?m.CountDifferences:"—")+'</td><td class="'+(m.End==="Complete"?"":"warn")+'">'+names[m.End]+'</td></tr>';
+  return '<tr data-i="'+i+'" class="'+(f===active?"active":"")+'"><td>'+names[f.Variant]+'</td><td><button>'+names[f.Driver]+'</button></td><td>'+names[f.View]+'</td><td>'+(m.Steps/120).toFixed(3)+'</td><td>'+(m.ClosestStep??"—")+'</td><td>'+(m.MinimumM?.toFixed(4)??"—")+'</td><td>'+m.Seen+'</td><td>'+m.Flow+'</td><td>'+(f.Driver==="Neural"?m.CountDifferences:"—")+'</td><td class="'+(m.End==="Complete"?"":"warn")+'">'+names[m.End]+'</td></tr>';
  }).join("");
- for(const tr of $("rows").children)tr.onclick=()=>{const f=list[+tr.dataset.i];$("driver").value=f.Driver;$("view").value=f.View;choose()};
+ for(const tr of $("rows").children)tr.onclick=()=>{const f=list[+tr.dataset.i];$("variant").value=f.Variant;$("driver").value=f.Driver;$("view").value=f.View;choose()};
  $("end").textContent=names[r.End]+(r.MinimumM==null?"":"　最近 "+r.MinimumM.toFixed(2)+" m");
  $("end").className=r.End==="Complete"?"":"warn";
  $("closest").disabled=r.ClosestStep==null;
@@ -115,14 +145,15 @@ function draw(){
    tick>visible.Last?"目标已离开视野":tick<visible.First?"目标尚未出现":"目标暂不可见";
  $("leftStatus").textContent=d.L?"":empty;
  $("rightStatus").textContent=d.R?"":empty;
- const flow=(v)=>active.View==="Full"&&v?v.join("，"):"—";
- $("lf").textContent="左眼　位移 "+flow(d.U);$("rf").textContent="右眼　位移 "+flow(d.V);
+ const flow=(v,edge)=>active.View!=="Full"?"—":v?v.join("，"):edge==null?"—":"边缘水平 "+edge+"，垂直缺测";
+ $("lf").textContent="左眼　位移 "+flow(d.U,d.EdgeL);$("rf").textContent="右眼　位移 "+flow(d.V,d.EdgeR);
  $("readings").innerHTML=[["排斥编码",d.X],["水平运动编码",d.Y],["滚转指令",d.Roll],["偏航指令",d.Yaw]].map(([s,v])=>"<div><small>"+s+"</small><b>"+v.toFixed(3)+"</b></div>").join("");
  $("motion").textContent=active.View==="Blind"?"切换到“完整视觉”可查看未遮蔽的对照场次。":
    active.Layout==="Empty"?"空场没有障碍物。选择“单障碍”或交通场景可查看图像。":
    !d.L&&!d.R?(visible?"点“定位可见帧”返回目标清晰的时刻。":"本场未记录到可见目标。"):
    active.View==="Image"?"单帧条件关闭运动通道。":"白色亮斑为相机观测到的物体。位移缺测显示为横线。";
- const all=group.flatMap(f=>f.Path.flatMap(q=>q.O?[q.P,q.O]:[q.P]));
+ const tracks=reference?[reference,...group]:group;
+ const all=tracks.flatMap(f=>f.Path.flatMap(q=>q.O?[q.P,q.O]:[q.P]));
  const xs=all.map(q=>q[0]),ys=all.map(q=>q[1]);
  const lo=Math.min(...xs),hi=Math.max(...xs),a=Math.min(...ys),b=Math.max(...ys);
  const s=Math.min(602/Math.max(1,hi-lo),254/Math.max(1,b-a));
@@ -136,9 +167,10 @@ function draw(){
  }
  function point(q,c,r){svg+='<circle cx="'+x(q[0])+'" cy="'+y(q[1])+'" r="'+r+'" stroke="'+c+'" stroke-width="2" fill="'+c+'" fill-opacity=".32"/>'}
  if(p.O){
-  line(group.reduce((long,f)=>f.Path.length>long.length?f.Path:long,[]),"O","#f1a358",1.4,"5 4");
+  line(tracks.reduce((long,f)=>f.Path.length>long.length?f.Path:long,[]),"O","#f1a358",1.4,"5 4");
   point(p.O,"#ffad63",Math.max(4,active.Radius*s));
  }
+ if(reference)line(reference.Path,"P","#ff83bc",2.4,"4 5");
  for(const f of [...group.filter(f=>f!==active),active]){
   line(f.Path,"P",colors[f.View],f===active?3:1.6,f===active?"none":"7 4");
   if(tick>f.Run.Steps)continue;
@@ -148,7 +180,7 @@ function draw(){
  }
  $("plot").innerHTML=svg+'<g fill="#d5e7ed" font-size="13"><text x="16" y="22">初始前方 →</text><text x="16" y="290">100 m</text><path stroke="#d5e7ed" stroke-width="2" d="M16 298h'+s*100+'"/></g>';
 }
-for(const key of ["layout","heading","driver","view"])$(key).onchange=choose;
+for(const key of ["layout","heading","variant","driver","view"])$(key).onchange=choose;
 $("scrub").oninput=()=>{stop();draw()};
 $("jump").onclick=()=>{stop();seek(active.Visible.Preview)};
 $("closest").onclick=()=>{stop();if(active.Run.ClosestStep!=null)seek(active.Run.ClosestStep)};

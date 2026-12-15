@@ -46,20 +46,21 @@ static partial class ExplorationBatch
             return new
             {
                 T = image?.Tick, L = image?.Left, R = image?.Right, U = Flow(d.Delivered?.Left), V = Flow(d.Delivered?.Right),
+                EdgeL = d.Delivered?.Left?.EdgeX, EdgeR = d.Delivered?.Right?.EdgeX,
                 X = d.Signal[0], Y = d.Signal[1], d.Applied.Roll, d.Applied.Yaw,
                 Delta = d.Brain == null ? null : Enumerable.Range(0, d.Pulses.Length)
                     .Where(i => d.Brain.Counts[i] != d.Pulses[i])
                     .Select(i => new[] { i, d.Pulses[i], d.Brain.Counts[i] }).ToArray()
             };
         });
-        return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading, c.Driver, c.View, trace.Run,
+        return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading, c.Variant, c.Driver, c.View, trace.Run,
             Visible = VisibleRange(frames), Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
 
     static void AvoidReport(string root, AvoidIndex batch, List<object> flights)
     {
         var template = File.ReadAllText(Path.Combine(root, "tests", "AvoidancePage.html"));
-        var data = Encode(new { batch.PlanHash, batch.Neural, Flights = flights });
+        var data = Encode(new { batch.Format, batch.PlanHash, batch.Neural, batch.Scores, Flights = flights });
         var dir = Directory.CreateDirectory(Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-report-{Guid.NewGuid():N}"));
         string file = Path.Combine(dir.FullName, "index.html");
