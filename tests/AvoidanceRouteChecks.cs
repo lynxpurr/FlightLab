@@ -77,6 +77,12 @@ static partial class ExplorationBatch
         check("on known offset geometry assist waits for ten missing windows, independent replay matches",
             CompareAvoid(live, baseline).FirstAction == lastSeen + 61 && live.World.SequenceEqual(replay.World) &&
             observation.Comparison?.Step == Math.Min(live.Run.Steps, baseline.Run.Steps));
+        var report = System.Text.Json.JsonSerializer.SerializeToElement(AvoidPlot(scene, replay, baseline, observation), Json);
+        check("assisted report distinguishes command from applied step and uses the Wide control",
+            report.GetProperty("Variant").GetString() == "Return" &&
+            report.GetProperty("Inputs").EnumerateArray().TakeWhile(d => d.GetProperty("AssistYaw").GetDouble() == 0)
+                .Count() * 6 == lastSeen + 60 && replay.Headings!.SequenceEqual(live.Headings!) &&
+            report.GetProperty("Metrics").GetProperty("Comparison").GetProperty("Control").GetString() == baseline.Run.Name);
         check("blinded assist reproduces zero reference throughout",
             MeasureRoute(blind, hidden, reference, null) is { ExcessTurn: false, Actual.Effort: 0, MinimumChangeM: 0 });
         var log = Path.Combine(dir, scene.Name() + ".jsonl");

@@ -18,7 +18,8 @@ static partial class ExplorationBatch
 
     sealed record AvoidRun(string Name, Guid Session, string Hash, int Steps, int Windows, OpenEnd End,
         int? ClosestStep, double? MinimumM, int Seen, int Flow, int CountDifferences);
-    sealed record AvoidTrace(AvoidRun Run, List<AvoidFrame> World, List<AvoidDecision> Inputs);
+    sealed record AvoidTrace(AvoidRun Run, List<AvoidFrame> World, List<AvoidDecision> Inputs,
+        List<HeadingSample>? Headings = null);
 
     static AvoidTrace AvoidFlight(string root, string dir, AvoidCase trial, AvoidRun? saved,
         LandmarkCandidate? model, LandmarkBrain? worker, int horizon = AvoidLayout.Steps)
@@ -31,6 +32,7 @@ static partial class ExplorationBatch
         using var writer = saved == null ? new StreamWriter(File.Open(file, FileMode.CreateNew)) { NewLine = "\n" } : null;
         using var live = saved == null ? new Exploration(root, trial.Heading, horizon) : null;
         var assist = trial.Assisted ? new HeadingMemory() : null;
+        var headings = trial.Assisted ? new List<HeadingSample>() : null;
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;
         var id = session.ToString("N");
@@ -95,7 +97,11 @@ static partial class ExplorationBatch
             var decision = input.Decide(lateral, brain);
             var applied = decision.Applied;
             Match(decision, line);
-            if (heading != null) Match(heading, reader?.ReadLine());
+            if (heading != null)
+            {
+                Match(heading, reader?.ReadLine());
+                headings!.Add(heading);
+            }
             decisions.Add(decision);
             if (live != null && !live.Reply(request, applied)) throw new InvalidDataException("AF-04 reply");
             for (int i = 0; i < WindowSteps && end == null; i++)
@@ -121,6 +127,6 @@ static partial class ExplorationBatch
             decisions.Count(d => d.Signal[6] > 0),
             decisions.Count(d => d.Brain != null && !d.Brain.Counts.SequenceEqual(d.Pulses)));
         if (saved != null && run != saved) throw new InvalidDataException("AF-04 result mismatch");
-        return new(run, world, decisions);
+        return new(run, world, decisions, headings);
     }
 }

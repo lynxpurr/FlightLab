@@ -73,14 +73,14 @@ static partial class ExplorationBatch
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
-        AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing);
+        var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);
-        if (plots != null) AvoidReport(root, saved, plots);
+        if (plots != null) AvoidReport(root, saved, plots, routeScores);
         if (probes != null) ProbeHistory(root, saved, model!, probes);
     }
 
-    static void AvoidPass(string root, string dir, LandmarkCandidate? model, AvoidIndex? saved, bool compute, string format,
+    static RouteScore[]? AvoidPass(string root, string dir, LandmarkCandidate? model, AvoidIndex? saved, bool compute, string format,
         List<object>? plots = null, List<AvoidTrace>? probes = null,
         Dictionary<AvoidCase, AvoidTrace>? crossing = null)
     {
@@ -188,5 +188,6 @@ static partial class ExplorationBatch
         int windows = runs.Where(r => r.Name.Contains("-Neural-")).Sum(r => r.Windows);
         Console.WriteLine($"PASS AF-04 {method}: {runs.Count} flights, {runs.Sum(r => r.Steps)} steps, " +
             $"{windows} neural windows, {runs.Count(r => r.End == OpenEnd.Contact)} contacts");
+        return routeScores;
     }
 }
