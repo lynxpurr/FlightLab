@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.41](docs/flybrain-spec.md#vertical)加入 [AF-04 纵向偏移复核](docs/flybrain-vertical.md)。`avoid vertical` 分列两行估计、单列中心、灰度重心回退和缺眼，用灰度取整范围检查原阈值下的未定项。未接入驾驶。
 - [FlyBrain 规格 0.40](docs/flybrain-spec.md#symmetry)增加[两行亮斑位置估计](docs/flybrain-sampling.md#symmetry)的离线对照，保留单列、不可估计和误差增大的情况。`avoid sampling` 另写 `symmetry.json`，原逐窗表不变。
 - [FlyBrain 规格 0.39](docs/flybrain-spec.md#sampling)加入 [AF-04 观测时长与亚像素诊断](docs/flybrain-sampling.md)。`avoid sampling` 从 v4、v5 归档核对送达时间和原像素，输出有符号漂移、投影误差和偏移后的阈值翻转。未改变默认驾驶和原评分。
 - [FlyBrain 规格 0.38](docs/flybrain-spec.md#sampling)明确观测时长与像素采样的离线复核计划，未变更驾驶或评分。
