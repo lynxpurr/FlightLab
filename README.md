@@ -178,7 +178,7 @@ python setup.py
 
 0.44 新增[观测时长诊断](docs/flybrain-duration.md#run)，只读原纵移和精度报告。合并两批全网格时，三档区间按漂移速率比较，从第 20、19、18 窗到第 32 窗分别可以共用一个分界。这些起点由完整历史事后算出。
 
-0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。[后续任务](ROADMAP.md#flybrain-tasks)继续区分图像判断与实际操纵收益。
+0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。另用[80 场直传复核](docs/flybrain-wait-cost.md#results)比较不同等待时长的净距。[后续任务](ROADMAP.md#flybrain-tasks)继续区分图像判断与实际操纵收益。
 
 ## 双机共享时钟（MA-01）
 

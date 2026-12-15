@@ -2,7 +2,7 @@
 
 ## 开发中 · 尚未发布
 
-- [FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)新增[同窗判据筛选](docs/flybrain-rates.md)与[独立登记的 v6 闭环](docs/flybrain-rate-v6.md#results)。768 场复算与网络重算通过。冲突净距和恢复达标，无冲突直行未达标。回放可切换四个主对照，默认驾驶与旧评分保留。
+- [FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)新增[同窗判据筛选](docs/flybrain-rates.md)与[独立登记的 v6 闭环](docs/flybrain-rate-v6.md#results)。768 场复算与网络重算通过。冲突净距和恢复达标，无冲突直行未达标。回放可切换四个主对照，另有[等待网格](docs/flybrain-rate-v6.md#grid)和[固定等待代价复核](docs/flybrain-wait-cost.md#run)。默认驾驶与旧评分保留。
 
 - [FlyBrain 规格 0.44](docs/flybrain-spec.md#duration)加入[离线时长诊断](docs/flybrain-duration.md#run)，比较逐窗状态、跨窗速率分界和完整布局移除的影响。明确 [v6 准备要求](docs/flybrain-spec.md#v6)，[后续开发清单](ROADMAP.md#flybrain-tasks)分列研究与游戏交付。
 - [FlyBrain 规格 0.43](docs/flybrain-spec.md#precision)加入 [`avoid precision` 和独立核验](docs/flybrain-precision.md#run)。在已见双眼图像上核对区间细化和同图跨阈值反例。保留 `avoid vertical` 默认结果及原评分。
