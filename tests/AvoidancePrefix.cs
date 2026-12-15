@@ -19,35 +19,39 @@ static partial class ExplorationBatch
         return eye.X + .5m + (decimal)moment / light;
     }
 
-    static decimal[] CheckPrefix(AvoidCase c, AvoidTrace trace, int last)
+    static decimal[] SignedPrefix(AvoidCase c, AvoidTrace trace, int last)
     {
         var preview = PreviewBearing(c, trace);
         if (preview == null || preview.Length != last - 15)
             throw new InvalidDataException($"AF-04 incomplete stereo history {c.Name()}");
         var centres = new List<decimal>();
-        var changes = new List<decimal>();
+        var shifts = new List<decimal>();
         for (int n = 1; n <= last; n++)
         {
             var image = trace.Inputs[n - 1].Captured;
             var input = trace.Inputs[n];
             int tick = n * Exploration.WindowSteps;
             if (image.Tick != tick - VisualSensor.Delay || input.Request.Tick != tick ||
-                input.Delivered?.Tick != image.Tick || image.Left == null || image.Right == null)
+                input.Delivered?.Tick != image.Tick || image.Left == null || image.Right == null ||
+                trace.World[image.Tick].Aircraft.Tick != image.Tick || trace.Bearings![n].Tick != tick)
                 throw new InvalidDataException($"AF-04 stereo or delivery mismatch {c.Name()} {n}");
             centres.Add((PixelCentre(image.Left) + PixelCentre(image.Right)) / 2);
             if (n < 16) continue;
-            decimal change = Math.Abs(centres.Take(8).Sum() - centres.Skip(n - 8).Sum()) / 8;
-            if (preview[n - 16].Tick != tick || Math.Abs(preview[n - 16].ChangePx - change) > 1e-10m)
+            decimal shift = WindowShift(centres);
+            if (preview[n - 16].Tick != tick || Math.Abs(preview[n - 16].ChangePx - Math.Abs(shift)) > 1e-10m)
                 throw new InvalidDataException($"AF-04 preview mismatch {c.Name()} {n}");
-            changes.Add(change);
+            shifts.Add(shift);
         }
         var gate = trace.Bearings!;
         if (gate.Take(last).Any(b => !b.Waiting || !b.Suppressed || b.ChangePx != null) ||
             gate[last].Waiting || gate[last].ChangePx != preview[^1].ChangePx ||
-            gate[last].Suppressed != (changes[^1] > DriftLimit))
+            gate[last].Suppressed != (Math.Abs(shifts[^1]) > DriftLimit))
             throw new InvalidDataException($"AF-04 decision mismatch {c.Name()}");
-        return changes.ToArray();
+        return shifts.ToArray();
     }
+
+    static decimal WindowShift(List<decimal> centres) =>
+        (centres.TakeLast(8).Sum() - centres.Take(8).Sum()) / 8;
 
     // A matching centre alone could conceal different images. Compare only
     // exposures already delivered by the earlier decision (0 through 132).
@@ -62,20 +66,40 @@ static partial class ExplorationBatch
     // Offline observer only. Before rasterization, the left and right
     // projection offsets cancel when averaged. Match the camera pose at
     // exposure, not the later pose at delivery. Never feed this to a pilot.
-    static double ProjectedCentre(AvoidFrame frame)
+    static Vector3 CameraTarget(AvoidFrame frame)
     {
         var a = frame.Aircraft;
         var target = frame.Centre ?? throw new InvalidDataException("AF-04 missing projection target");
         var p = Vector3.Transform(target - a.Position, Quaternion.Conjugate(a.Attitude));
         if (-p.Z < 1) throw new InvalidDataException("AF-04 projection behind camera");
+        return p;
+    }
+
+    static double ProjectedCentre(AvoidFrame frame)
+    {
+        var p = CameraTarget(frame);
         return VisualSensor.Width * .5 + p.X * (VisualSensor.Focal / (double)-p.Z);
     }
 
-    static double ProjectedChange(AvoidTrace trace, int delivered)
+    static double ProjectedShift(AvoidTrace trace, int delivered)
     {
         double Mean(int end) => Enumerable.Range(end - 8, 8)
             .Average(i => ProjectedCentre(trace.World[i * VisualSensor.Period]));
-        return Math.Abs(Mean(delivered) - Mean(8));
+        return Mean(delivered) - Mean(8);
+    }
+
+    static double ProjectedChange(AvoidTrace trace, int delivered) => Math.Abs(ProjectedShift(trace, delivered));
+
+    static decimal[] CheckedDrift(AvoidCase c, AvoidTrace trace, AvoidTrace? early)
+    {
+        var shifts = SignedPrefix(c, trace, 32);
+        if (early == null) return shifts;
+        var shorter = SignedPrefix(c with { Bearing = BearingMode.Early }, early, 23);
+        if (!shorter.SequenceEqual(shifts.Take(8)) ||
+            !early.Inputs.Take(23).Zip(trace.Inputs).All(p => SameExposure(p.First.Captured, p.Second.Captured)) ||
+            !early.World.Take(139).SequenceEqual(trace.World.Take(139)))
+            throw new InvalidDataException($"AF-04 divergent pre-decision history {c.Name()}");
+        return shifts;
     }
 
     static void DiagnosePrefixes(Dictionary<AvoidCase, AvoidTrace> traces, bool timing)
@@ -84,25 +108,16 @@ static partial class ExplorationBatch
         int checks = 0;
         foreach (var (c, trace) in traces.Where(p => p.Key.Bearing == BearingMode.Drift))
         {
-            var changes = CheckPrefix(c, trace, 32);
-            checks += changes.Length;
-            if (timing)
+            var key = c with { Bearing = BearingMode.Early };
+            var early = timing ? traces[key] : null;
+            var changes = CheckedDrift(c, trace, early).Select(Math.Abs).ToArray();
+            checks += changes.Length + (early == null ? 0 : 8);
+            if (early != null && c.Driver == Pilot.Neural)
             {
-                var key = c with { Bearing = BearingMode.Early };
-                var early = traces[key];
-                var shorter = CheckPrefix(key, early, 23);
-                checks += shorter.Length;
-                if (!shorter.SequenceEqual(changes.Take(8)) ||
-                    !early.Inputs.Take(23).Zip(trace.Inputs).All(p => SameExposure(p.First.Captured, p.Second.Captured)) ||
-                    !early.World.Take(139).SequenceEqual(trace.World.Take(139)))
-                    throw new InvalidDataException($"AF-04 divergent pre-decision history {c.Name()}");
-                if (c.Driver == Pilot.Neural)
-                {
-                    var pair = CompareAvoid(early, trace);
-                    Console.WriteLine($"{key.Name()} decision 23={shorter[^1]:F6} " +
-                        $"suppressed={early.Bearings![23].Suppressed} vs Drift " +
-                        $"first applied difference={pair.FirstAction?.ToString() ?? "none"}");
-                }
+                var pair = CompareAvoid(early, trace);
+                Console.WriteLine($"{key.Name()} decision 23={changes[7]:F6} " +
+                    $"suppressed={early.Bearings![23].Suppressed} vs Drift " +
+                    $"first applied difference={pair.FirstAction?.ToString() ?? "none"}");
             }
             if (c.Driver != Pilot.Neural) continue;
             rows.Add((Conflict(c.Layout), changes));

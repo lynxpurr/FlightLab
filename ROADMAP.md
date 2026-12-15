@@ -11,19 +11,25 @@
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
-| 前一开发基线 | `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
-| 开发基线 | `develop` · [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
-| 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) | 分别使用新几何。航向辅助改善恢复，视线漂移减少多余转向，但等待损失净距。原版仍为默认。MA-04 留出未改善重聚 |
+| PR #1～10 | `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
+| PR #11 | [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
+| 开发基线 | `develop` · [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
+| 本地诊断 | [观测时长与像素采样](docs/flybrain-sampling.md#run) | `aa57c77`、`7a4c38d` 复核 G、T 两批归档，`f28c9a2` 加入只读灰度的两行估计。原评分保留，无新增留出 |
+| 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) | 各批独立计分。v5 冲突净距改善，无冲突直行未达标。原版仍为默认。MA-04 留出未改善重聚 |
 
-**审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
+**PR #11 审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
 
-**合并验证**　[功能分支推送](https://github.com/lynxpurr/FlightLab/actions/runs/49513899763)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49513991287) 与 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804) 的常规 Windows 检查均通过。三次均未运行可选 PyChrono 步骤。真实模型重算和图形观察的范围见各项实验记录。
+**PR #11 合并验证**　[功能分支推送](https://github.com/lynxpurr/FlightLab/actions/runs/49513899763)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49513991287) 与 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804) 的常规 Windows 检查均通过。三次均未运行可选 PyChrono 步骤。真实模型重算和图形观察的范围见各项实验记录。
+
+**PR #12 合并验证**　[`68b086e` 预登记](docs/flybrain-timing-v5-plan.md)先于 `81589a1` 采集。`dbc3cbc` 加入[连续投影对照](docs/flybrain-timing-v5.md#projection)，`b0900e0` 汇总结果，文件树与合并提交一致。[推送](https://github.com/lynxpurr/FlightLab/actions/runs/49526651482)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49526694685) 和 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839) 的常规 Windows 检查均通过，三次均跳过可选 PyChrono。真实网络重算在本机独立完成。
 
 **本机回归**　Windows 上复查 `12af25c`。Native 638 项、常规 Godot 92 项、Python 标准库 10 项与合成测试 34 项通过。相机 17 项单测、MA-03 六场和 MA-04 四场规则教师复算通过。AF-04 v2 两批共 468 场再次通过离线复算。[原批次神经重算](docs/flybrain-avoidance-v2.md#run)与本轮复算分开记录。测试可能互有覆盖，不能相加为独立样本数。
 
 **航路回归**　`8498b50` 的 Native 660 项和常规 Godot 92 项通过。五份报告涵盖 v1 两批、v2 两批和 v3 一批，均从各自原始记录复算，存在重叠。另核对 v2 留出 48 场神经完整视觉的逐步投影。[v3](docs/flybrain-route-v3.md#run)在 `c572463` 采集并完成真实网络重算。
 
 **视线漂移回归**　`06185fe` 的 Native 676 项、常规 Godot 92 项、相机 17 项、Python 标准库 10 项与合成测试 34 项通过。v1～v4 六份原始记录重新复算。用模拟页面元素检查报告脚本的曲线、步号和对照切换，另核对 v2 留出 48 场的逐步投影以及 v4 的 96 对 Drift 与 Return。尚未目视核对浏览器排版。[v4](docs/flybrain-bearing-v4.md#run)在 `2446ccd` 采集并完成真实网络重算。
+
+**提前判断回归**　Native 702 项、相机 17 项、Python 两组 10 和 34 项通过。六批含模型的 AF-04 记录覆盖 v1、v2 回归与留出、v3、v4、v5。各批离线复算与报告脚本检查通过，未目视核对浏览器排版。v4、v5 分别复核 544、800 个灰度读数。v5 的 336 对同编码直传和神经操纵与航迹一致，不能据此主张神经结构优势。
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -85,7 +91,7 @@
 
 **[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在开发分支提供 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
 
-**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。先依据[连续投影复核](docs/flybrain-timing-v5.md#projection)分开检查观测时长和亚像素位置的影响，再按[规格 §11.10](docs/flybrain-spec.md#timing)另行登记新候选与未见布局。
+**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。[亚像素复核](docs/flybrain-sampling.md#phase)显示，T 组每个受测窗都存在跨相位重叠。[两行灰度估计](docs/flybrain-sampling.md#symmetry)减小了最大误差，但只覆盖两行对称的亮斑。下一步检查上下行不对称时的可用率与误差。新的驾驶候选和布局尚未登记。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -109,8 +115,12 @@
 | 已集成 · AF-04 v3 | [新几何的分层验证](docs/flybrain-route-v3.md#results) | 288 场。外部辅助使冲突组恢复从 0/4 提至 4/4。无冲突完成且未过度转向仍为 0/4 |
 | 已集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
 | 已集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |
-| 已验证 · AF-04 v5 | [提前判断与净距](docs/flybrain-timing-v5.md#cost) | 672 场，132,604 个神经窗。冲突恢复 4/4，相对 Drift 收回 2.97～6.16 米净距。无冲突直行 3/4 降到 1/4，未达标 |
-| P1 · 交会分界 | [对照 T03、T07、T08 的图像与操纵](docs/flybrain-timing-v5.md#clock) | 检查采样误差和方向读数的关系。已见 G、T 组仅用于开发和回归 |
+| 已集成 · AF-04 v5 | [提前判断与净距](docs/flybrain-timing-v5.md#cost) | 672 场，132,604 个神经窗。冲突恢复 4/4，相对 Drift 收回 2.97～6.16 米净距。无冲突直行 3/4 降到 1/4，未达标 |
+| 本地完成 · 观测时长 | [同一 Drift 历史逐窗核对](docs/flybrain-sampling.md#time) | 两批各 544 个读数。T 组第 23 窗无冲突方向的连续投影都未超过阈值，灰度读数有 2 个方向超过 |
+| 本地完成 · 像素采样 | [零偏移核对与固定偏移重绘](docs/flybrain-sampling.md#phase) | 两批共 4,096 份单眼图像与原记录一致。G 组在 8 个相位上要等到第 25 窗才全部分对。T 组第 32 窗仍有误分 |
+| 本地完成 · 两行估计 | [同一时刻比较亮斑位置误差](docs/flybrain-spec.md#symmetry) | T 组八相位最大漂移误差从 0.124575 降至 0.004113 像素。仍有 14 条变差，原阈值下第 23 窗无冲突全部开放 |
+| P1 · 适用范围 | [固定横向运动，检验纵向偏移](docs/flybrain-sampling.md#next) | 只读已送达图像。按窗报告两行不等、单列与饱和时的估计、回退和不可用数。将最坏误差与原重心对照 |
+| P1 · 独立闭环 | 从图像诊断中提出可检验的候选，另行登记 | 新几何和镜像先经独立参考分层。保留净距、恢复、直行、失败方向及直传对照，逐步复算和网络重算后分别判定 |
 | P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#stages) 分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
