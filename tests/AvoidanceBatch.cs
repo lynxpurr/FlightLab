@@ -152,7 +152,7 @@ static partial class ExplorationBatch
             var control = c.Variant == VisualVariant.Original ? null : block[c.Baseline()];
             if (references != null)
                 measurements.Add(c, (trace.Run.End, MeasureRoute(c, trace, references[(c.Layout, c.Heading)], control)));
-            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null));
+            ReturnContrast? alternate = null;
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
             if (c.Driver == Pilot.Neural && c.View == ViewMode.Full) onset?.Add(c, trace);
@@ -180,11 +180,13 @@ static partial class ExplorationBatch
                     int common = versusReturn.LastCommonStep;
                     returnCosts.Add(new(originalReturn.Run.Name, common, Cost(trace, RouteSeries(trace), common),
                         Cost(originalReturn, RouteSeries(originalReturn), common)));
+                    if (plots != null) alternate = new(versusReturn, returnCosts[^1]);
                     if (baseline.FirstAction <= BearingDecision || baseline.FirstPulse < BearingDecision)
                         throw new InvalidDataException("AF-04 changed response before bearing decision");
                 }
             }
             if (c.Driver == Pilot.Neural) pairs.Add(CompareAvoid(trace, block[c with { Driver = Pilot.Direct }]));
+            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null, alternate));
         }
         worker?.Close();
         string results = Encode(pairs);

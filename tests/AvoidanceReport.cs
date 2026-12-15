@@ -1,5 +1,7 @@
 using FlightLab;
 using System.Numerics;
+using System.Text;
+using System.Text.Json;
 using static FlightLab.Exploration;
 
 static partial class ExplorationBatch
@@ -58,9 +60,12 @@ static partial class ExplorationBatch
         };
     }
 
+    sealed record ReturnContrast(AvoidPair Pair, CommonCost Cost);
+
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
-    static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? control, RouteResult? metrics = null)
+    static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? control, RouteResult? metrics = null,
+        ReturnContrast? alternate = null)
     {
         var origin = Start(c.Heading);
         float[] Point(Vector3 p) => [Vector3.Dot(p - origin.Pos, origin.Nose), Vector3.Dot(p - origin.Pos, origin.Right)];
@@ -101,7 +106,8 @@ static partial class ExplorationBatch
             };
         });
         return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading,
-            Variant = c.Assisted ? "Return" : c.Variant.ToString(), c.Driver, c.View, trace.Run,
+            Variant = c.Label(), Control = control == null ? null : c.Baseline().Label(),
+            c.Driver, c.View, trace.Run, trace.Bearings, ReturnContrast = alternate,
             Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route), Metrics = metrics,
             Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
@@ -109,11 +115,23 @@ static partial class ExplorationBatch
     static void AvoidReport(string root, AvoidIndex batch, List<object> flights, RouteScore[]? routeScores)
     {
         var template = File.ReadAllText(Path.Combine(root, "tests", "AvoidancePage.html"));
-        var data = Encode(new { batch.Format, batch.PlanHash, batch.Neural, batch.Scores, RouteScores = routeScores, Flights = flights });
+        var parts = template.Split("__AF04__");
+        if (parts.Length != 2) throw new InvalidDataException("AF-04 report data placeholder");
         var dir = Directory.CreateDirectory(Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-report-{Guid.NewGuid():N}"));
         string file = Path.Combine(dir.FullName, "index.html");
-        File.WriteAllText(file, template.Replace("__AF04__", data));
+        // Stream the complete 120 Hz archive once rather than materializing
+        // multiple copies of a large inline JavaScript object.
+        using (var output = File.Open(file, FileMode.CreateNew))
+        {
+            output.Write(Encoding.UTF8.GetBytes(parts[0]));
+            JsonSerializer.Serialize(output, new
+            {
+                batch.Format, batch.PlanHash, batch.Neural, batch.Scores, batch.Bearing,
+                RouteScores = routeScores, Flights = flights
+            }, Json);
+            output.Write(Encoding.UTF8.GetBytes(parts[1]));
+        }
         Console.WriteLine($"AF-04 report: {file}");
     }
 }

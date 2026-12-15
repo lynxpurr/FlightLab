@@ -47,6 +47,22 @@ static partial class ExplorationBatch
         check("constant bearing on known crossing opens at tick 192 and matches equal wait",
             replay.Bearings![32] is { ChangePx: < .35m, Suppressed: false } &&
             replay.Bearings.SequenceEqual(original.Bearings!) && replay.World.SequenceEqual(wait.World));
+        var unfiltered = AvoidFlight(root, dir, fixture with { Bearing = BearingMode.Off }, null, null, null, RouteSteps);
+        var pair = CompareAvoid(replay, unfiltered);
+        int common = pair.LastCommonStep;
+        var cost = new CommonCost(unfiltered.Run.Name, common, Cost(replay, RouteSeries(replay), common),
+            Cost(unfiltered, RouteSeries(unfiltered), common));
+        var plot = System.Text.Json.JsonSerializer.SerializeToElement(
+            AvoidPlot(fixture, replay, wait, alternate: new(pair, cost)), Json);
+        var alternate = plot.GetProperty("ReturnContrast");
+        check("bearing report compares the same flight with Return over the shared horizon",
+            alternate.GetProperty("Pair").GetProperty("Control").GetString() == unfiltered.Run.Name &&
+            alternate.GetProperty("Cost").GetProperty("Step").GetInt32() == common &&
+            alternate.GetProperty("Pair").GetProperty("MinimumChangeM").GetDouble() == pair.MinimumChangeM);
+        check("bearing report identifies the equal wait control and frozen decision",
+            plot.GetProperty("Variant").GetString() == "Drift" && plot.GetProperty("Control").GetString() == "Wait" &&
+            plot.GetProperty("Bearings")[32].GetProperty("Tick").GetInt32() == 192 &&
+            plot.GetProperty("Bearings")[32].GetProperty("ChangePx").GetDecimal() == replay.Bearings[32].ChangePx);
         var sample = fixture with { View = ViewMode.Image };
         var image = AvoidFlight(root, dir, sample, null, null, null, RouteSteps);
         var imageWait = AvoidFlight(root, dir, sample.Baseline(), null, null, null, RouteSteps);

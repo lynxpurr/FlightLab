@@ -25,6 +25,10 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 #route{margin-top:14px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin-top:14px}
 #route svg{margin:4px 0;background:#f5f8fa;cursor:crosshair;font-size:13px;fill:#435965}
 #onsets button{font-size:13px;padding:4px 7px;margin:4px 0}
+#bearing{background:#f1f6f7;margin:10px 0;padding:10px 12px;border-radius:6px}
+#bearing button{font-size:13px;padding:4px 8px}#bearing b{color:#07584d}
+#scores .strata{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin:12px 0}
+.strata>div{border-top:1px solid #dae4e7;padding-top:10px}
 #route strong{color:#066d61;font-size:18px}#route .base{color:#a63366}#route button{padding:3px 9px}
 </style>
 <main>
@@ -39,7 +43,7 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div class="legend"><i style="color:#47c9af"></i>完整视觉<i style="color:#849ee4"></i>单帧<i style="color:#91a2b1"></i>遮蔽<i style="color:#e29452"></i>障碍或交通</div>
 <svg id="plot" viewBox="0 0 664 316" aria-label="三组输入的水平航迹，向右为初始前方"></svg>
 <div class="row"><output id="time"></output><input id="scrub" aria-label="物理步号" type="range" min="0"><button id="closest">最近步</button><button id="finish">终帧</button></div>
-<p id="note"></p><div id="comparison" hidden><p id="clearance"></p><p id="offset"></p><p id="change"></p>
+<p id="note"></p><div id="comparison" hidden><button id="swap" hidden></button><p id="clearance"></p><p id="offset"></p><p id="change"></p>
 <button id="firstPulse">首次脉冲差异</button> <button id="firstAction">首次操纵差异窗</button> <button id="common">共同末步</button></div></section>
 <section><div class="row"><h2>已送达的双眼图像</h2><small id="latency"></small></div>
 <div class="eyes">
@@ -49,6 +53,10 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <noscript>请使用启用 JavaScript 的浏览器打开报告。</noscript>
 <div class="row" id="visibleTools" hidden><small id="range"></small><button id="jump">定位可见帧</button><button id="play">播放可见段</button></div>
 <div class="readings" id="readings"></div>
+<div id="bearing" hidden>
+<div class="row"><b id="bearingState"></b><button id="decision">定位第 192 步</button></div>
+<p id="drift"></p><p id="raw"></p>
+</div>
 <p id="command"></p><p id="motion"></p>
 <div id="onsets"><button id="directionPulse"></button> <button id="motionPulse"></button> <button id="turn"></button></div>
 <p id="counts"></p><button id="delta" hidden>定位计数差异</button>
@@ -72,9 +80,11 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div class="scroll"><table><thead><tr><th>编码</th><th>驾驶方式</th><th>视觉输入</th><th>终止秒</th><th>最近步</th><th>最小净距 m</th><th>可见窗</th><th>光流有效窗</th><th>计数差异窗</th><th>结局</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>本地 Native 开发实验。视觉编码器预设远离亮斑的偏好，俯仰与油门由纵向辅助控制。离线复算与神经重算分别执行。<br><span id="hash"></span></footer>
 </main>
+<script type="application/json" id="records">__AF04__</script>
 <script>
 "use strict";
-const data=__AF04__, flights=data.Flights;
+const data=JSON.parse(document.getElementById("records").textContent), flights=data.Flights;
+document.getElementById("records").remove();
 const $=id=>document.getElementById(id);
 const names={Original:"原版",Rim:"双边缘",Wide:"宽方向",Empty:"空场",Post:"单障碍",Offset:"错位障碍",Crossing:"横穿交通",Opposite:"迎面交通",Neural:"神经计数",Direct:"脉冲直传",Continuous:"连续读出",Rule:"规则教师",Random:"固定随机",Zero:"零横向操纵",Blind:"遮蔽",Image:"单帧",Full:"完整视觉",Complete:"完成",Contact:"接触",Boundary:"越界"};
 const colors={Full:"#52f0c8",Image:"#a2baff",Blind:"#a5b4c5"};
@@ -85,12 +95,32 @@ function init(id,key,value){
 const held=!!data.Scores;
 const routeSuite=!!flights[0].Metrics;
 names.Return="宽方向＋航向辅助";
+names.Wait="等时等待";
+names.Drift="视线漂移";
+const bearingSuite=!!data.Bearing;
 const variants=new Set(flights.map(f=>f.Variant)).size>1;
 $("variantBox").hidden=!variants;
 init("variant","Variant","Original");
 init("layout","Layout",held||routeSuite?flights[0].Layout:"Post");init("driver","Driver",data.Neural?"Neural":"Rule");init("view","View","Full");
-$("meta").textContent=(routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
-if(routeSuite){
+$("meta").textContent=(bearingSuite?"视线漂移 v4":routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
+if(bearingSuite){
+ $("scores").hidden=false;
+ const score=data.Bearing;
+ $("scores").innerHTML='<div class="row"><h2>视线漂移 · 神经计数 · 完整视觉</h2><b class="'+(score.MeetsTarget?'':'warn')+'">'+
+  (score.MeetsTarget?'达到登记目标':'未达到登记目标')+'</b></div><div class="strata">'+[true,false].map(conflict=>{
+    const cases=flights.filter(f=>f.Metrics.Conflict===conflict&&f.Variant==="Drift"&&f.Driver==="Neural"&&f.View==="Full");
+    const gaps=cases.map(f=>f.ReturnContrast.Pair.MinimumChangeM);
+    const pairs=score.Pairs.filter(p=>p.Conflict===conflict);
+    return '<div><strong>'+(conflict?'冲突 · 双向恢复':'无冲突 · 双向完成且未过度转向')+'　'+pairs[0].DriftPass+'/4</strong><p>'+
+     cases.filter(f=>f.Heading>0).map(f=>'<button data-layout="'+f.Layout+'">'+f.Layout+'</button>').join("")+'</p>'+
+     '<p>相对不等待的航向辅助，双向各场最小净距变化 '+signed(Math.min(...gaps))+' ～ '+signed(Math.max(...gaps))+' m。</p>'+
+     pairs.map(p=>'<p>对照 '+names[p.Control]+' '+p.ControlPass+'/4　新增 '+p.Gained+' 组　失去 '+p.Lost+
+      ' 组　新增失败 '+p.AddedFailures+' 个方向</p>').join("")+'</div>';
+  }).join("")+'</div><p>点布局查看视线漂移与等时等待的对照。两者均保留外部航向辅助。单帧不使用跨帧判断。正式判定另需网络重算。</p>';
+ for(const button of $("scores").querySelectorAll("button"))button.onclick=()=>{
+  $("layout").value=button.dataset.layout;$("variant").value="Drift";$("driver").value="Neural";$("view").value="Full";choose()
+ };
+}else if(routeSuite){
  $("scores").hidden=false;
  $("scores").innerHTML='<h2>航路恢复与多余转向 · 24 秒</h2><p>航向辅助读取罗盘与目标可见性，仅修正偏航。选择布局查看开启辅助的神经完整视觉与关闭对照。两层分别配对，正式判定另需网络重算。</p>';
  for(const s of data.RouteScores){
@@ -120,7 +150,7 @@ if(held){
  };
 }
 $("hash").textContent="计划 SHA-256　"+data.PlanHash;
-let active,group,reference,baseName,timer=null,paused=false;
+let active,group,reference,baseName,comparison,commonCost,timer=null,paused=false;
 function stop(){
  clearTimeout(timer);timer=null;paused=false;
  $("play").textContent="播放可见段";
@@ -132,7 +162,7 @@ function seek(tick){
 function signed(v){return Math.abs(v)<.005?"0.00":(v>0?"+":"−")+Math.abs(v).toFixed(2)}
 // Both plots use the same clock. Each line stops at its own last sample.
 function routeChart(id,value){
- const r=active.Run,common=active.Comparison?.LastCommonStep;
+ const r=active.Run,common=comparison?.LastCommonStep;
  const last=Math.max(r.Steps,reference?.Run.Steps??0),x=t=>60+440*t/last;
  const tracks=reference?[reference,active]:[active];
  const peak=Math.max(1,...tracks.flatMap(f=>f.Path.map(p=>Math.abs(value(p)))));
@@ -173,7 +203,7 @@ function routeSetup(){
  moveSpeed=routeChart("speed",p=>p.VelocityMps);
  $("events").textContent=(r.ClosestStep==null?"空场，无交会":("最近步 "+r.ClosestStep+
   (r.ClosestStep===r.Steps?"，无交会后记录":"")))+"　当前"+names[r.End]+" "+r.Steps+" 步"+
-  (b?"　"+baseName+names[b.End]+" "+b.Steps+" 步　共同末步 "+active.Comparison.LastCommonStep:"");
+  (b?"　"+baseName+names[b.End]+" "+b.Steps+" 步　共同末步 "+comparison.LastCommonStep:"");
  $("routeKey").textContent="点击曲线定位。绿线为当前航迹，圆点为各自终点。"+
   (r.ClosestStep==null?"":"橙线为当前最近步，浅绿区为其后记录。")+
   (b?"粉色虚线为"+baseName+"，粉色竖虚线为共同末步。":"");
@@ -181,7 +211,7 @@ function routeSetup(){
   (s.LastSecondM==null?"提前结束，无固定终点读数。":"最后 1 秒横偏绝对值变化 "+signed(s.LastSecondM)+" m。"+
   (s.Outward?"末步仍向外运动。":""))+(routeSuite?"":"仅供旁观复核，不参与评分。");
  if(routeSuite){
-  const m=active.Metrics,c=m.Comparison;
+  const m=active.Metrics,c=commonCost;
   const exceed=active.Path.findIndex(p=>Math.abs(p.P[1])>14),correct=active.Inputs.findIndex(d=>d.AssistYaw);
   $("exceed").hidden=m.Conflict||exceed<0;
   $("exceed").onclick=()=>{stop();seek(exceed)};
@@ -206,13 +236,23 @@ function routeCursor(p){
  $("speedBase").textContent=b?baseName+" "+signed(b.VelocityMps):reference?baseName+"已结束":"";
  moveOffset(p);moveSpeed(p);
 }
-function choose(){
+function choose(useReturn=false){
  stop();
  const list=flights.filter(f=>f.Layout===$("layout").value&&f.Heading===+$("heading").value);
  group=list.filter(f=>f.Driver===$("driver").value&&f.Variant===$("variant").value);
  active=group.find(f=>f.View===$("view").value);
  const r=active.Run;
- const baseVariant=active.Variant==="Return"?"Wide":"Original";
+ const alternate=useReturn&&active.ReturnContrast;
+ const baseVariant=alternate?"Return":active.Control??"Original";
+ comparison=alternate?alternate.Pair:active.Comparison;
+ commonCost=alternate?alternate.Cost:active.Metrics?.Comparison;
+ $("swap").hidden=!active.ReturnContrast;
+ $("swap").textContent=alternate?"切换对照为等时等待":"切换对照为不等待的航向辅助";
+ $("swap").onclick=()=>{
+  const t=+$("scrub").value;
+  choose(!alternate);
+  seek(t);
+ };
  baseName=names[baseVariant];
  reference=active.Variant==="Original"?null:list.find(f=>f.Variant===baseVariant&&f.Driver===active.Driver&&f.View===active.View);
  $("comparison").hidden=!reference;
@@ -220,8 +260,9 @@ function choose(){
   const base=reference.Run;
   $("clearance").textContent="粉色虚线为同驾驶方式和视觉模式的"+baseName+"航迹。"+baseName+names[base.End]+
     (base.MinimumM==null?"。":"，净距 "+base.MinimumM.toFixed(4)+" m。当前编码最小净距变化 "+(r.MinimumM-base.MinimumM).toFixed(4)+" m。");
-  const c=active.Comparison;
-  $("offset").textContent="共同末步 "+c.LastCommonStep+"，相对初始直线的横偏绝对值　"+baseName+" "+(c.ControlM??c.OriginalM).toFixed(2)+" m，当前 "+c.CurrentM.toFixed(2)+" m。";
+  const c=comparison;
+  const offset=f=>Math.abs(f.Path[c.LastCommonStep].P[1]).toFixed(2);
+  $("offset").textContent="共同末步 "+c.LastCommonStep+"，相对初始直线的横偏绝对值　"+baseName+" "+offset(reference)+" m，当前 "+offset(active)+" m。";
   $("change").textContent=(c.FirstPulse==null?"共同段内脉冲一致":"脉冲从第 "+c.FirstPulse+" 步的控制窗开始不同")+
     (c.FirstAction==null?"，操纵一致。":"，实际操纵从第 "+c.FirstAction+" 步开始不同。");
   $("firstPulse").disabled=c.FirstPulse==null;
@@ -238,6 +279,9 @@ function choose(){
  $("end").textContent=names[r.End]+(r.MinimumM==null?"":"　最近 "+r.MinimumM.toFixed(2)+" m");
  $("end").className=r.End==="Complete"?"":"warn";
  $("closest").disabled=r.ClosestStep==null;
+ $("bearing").hidden=!active.Bearings;
+ $("decision").disabled=r.Steps<=192;
+ $("decision").onclick=()=>{stop();seek(192)};
  $("delta").hidden=!r.CountDifferences;
  $("scrub").max=active.Path.length-1;
  const v=active.Visible;
@@ -269,6 +313,15 @@ function paint(id,p){
 function draw(){
  const path=active.Path,p=path[+$("scrub").value],tick=p.T;
  const n=Math.min(Math.floor(tick/6),active.Inputs.length-1),d=active.Inputs[n];
+ if(active.Bearings){
+  const m=active.Bearings[n],drift=active.Variant==="Drift"&&active.View==="Full";
+  $("bearingState").textContent=m.Waiting?"等待第 32 个送达窗":m.Suppressed?"保持屏蔽":"开放两项视觉编码";
+  $("drift").textContent=!drift?"按等时等待执行，不使用跨帧判断。":
+   !m.StereoHistory?"双眼记录不完整，按等时等待执行。":
+   m.Waiting?"已送达 "+n+" / 32 窗。比较第 1～8 窗和第 25～32 窗的水平重心。":
+   "两段重心差 "+m.ChangePx.toFixed(4)+" 像素"+(m.Suppressed?"，大于":"，未超过")+" 0.35 像素。";
+  $("raw").textContent="屏蔽前　方向 "+m.RawDirection.toFixed(3)+"　水平运动 "+m.RawMotion.toFixed(3);
+ }
  routeCursor(p);
  const applied=tick?active.Inputs[Math.floor((tick-1)/6)]:null;
  $("command").textContent="第 "+n*6+" 步决策，方向脉冲 "+d.Direction+"，水平运动脉冲 "+d.Motion+"。"+
@@ -318,7 +371,7 @@ function draw(){
  }
  $("plot").innerHTML=svg+'<g fill="#d5e7ed" font-size="13"><text x="16" y="22">初始前方 →</text><text x="16" y="290">100 m</text><path stroke="#d5e7ed" stroke-width="2" d="M16 298h'+s*100+'"/></g>';
 }
-for(const key of ["layout","heading","variant","driver","view"])$(key).onchange=choose;
+for(const key of ["layout","heading","variant","driver","view"])$(key).onchange=()=>choose();
 $("scrub").oninput=()=>{stop();draw()};
 $("prev").onclick=()=>{stop();seek(+$("scrub").value-1)};
 $("next").onclick=()=>{stop();seek(+$("scrub").value+1)};
