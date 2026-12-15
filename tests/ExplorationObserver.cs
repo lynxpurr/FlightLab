@@ -16,10 +16,10 @@ static partial class ExplorationBatch
         Console.WriteLine($"AF-01 observation: {dir}");
         Console.WriteLine("Native | zero input | no gates, model or time limit");
         var clock = new Stopwatch();
-        var history = new State[1200];
+        var history = new OpenState[1200];
         bool keyboard = !fast && !Console.IsInputRedirected;
         if (keyboard) Console.WriteLine("Space: pause/resume | Left/Right: review | Enter: live | Esc: end");
-        void Display(State s, int committed)
+        void Display(OpenState s, int committed)
         {
             var p = s.Position;
             if (committed >= 120 && clock.ElapsedTicks > 0)

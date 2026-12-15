@@ -38,6 +38,29 @@ static partial class ExplorationBatch
         Check("preview handles empty, occluded and single-eye recordings",
             VisibleRange([(0, null), (6, new(0, null, null))]) == null &&
             VisibleRange([(0, null), (6, new(0, null, edge))]) == new VisibleFrames(6, 6, 6));
+        foreach (int heading in new[] { 15, -15 })
+        {
+            var post = new AvoidCase(AvoidLayout.All.Single(l => l.Name == "Post"), heading, Pilot.Rule, ViewMode.Full);
+            using var viewer = new AvoidLive(root, post.Layout, heading, post.View);
+            Check("paused viewer never primes the delay line", !viewer.Pump(true) && viewer.Inputs.Count == 0);
+            viewer.Paused = false;
+            while (viewer.End == null)
+            {
+                if (!viewer.Pump(true)) throw new InvalidDataException("AF-04 teacher stalled");
+                if (viewer.Tick != 6) continue;
+                viewer.Paused = true;
+                Check("hold first delivery without resampling", !viewer.Pump(true) && viewer.Tick == 6 &&
+                    viewer.Inputs.Count == 2 && viewer.Inputs[0].Pixels == null &&
+                    viewer.Inputs[1].Pixels is { Tick: 0, Left: not null, Right: not null } &&
+                    viewer.Inputs[1].Delivered?.Left?.Flow == null);
+                viewer.Paused = false;
+            }
+            Check($"full delayed observation sequence {heading}", viewer.End == OpenEnd.Complete &&
+                viewer.Inputs.Count == 240 && viewer.WindowAt(1440) == 239 &&
+                viewer.Inputs.Skip(1).Select((d, i) => ReferenceEquals(d.Pixels, viewer.Inputs[i].Captured) &&
+                    d.Delivered == VisualSensor.Read(d.Pixels!, i == 0 ? null : viewer.Inputs[i - 1].Captured))
+                    .All(ok => ok));
+        }
         var temp = Directory.CreateTempSubdirectory("af04-test-");
         try
         {

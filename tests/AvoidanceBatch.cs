@@ -12,7 +12,7 @@ static partial class ExplorationBatch
     static AvoidCase[] AvoidPlan(bool neural)
     {
         Pilot[] pilots = [Pilot.Zero, Pilot.Random, Pilot.Rule, Pilot.Continuous, Pilot.Direct, Pilot.Neural];
-        return (from layout in VisualLayouts from h in new[] { 15, -15 }
+        return (from layout in AvoidLayout.All from h in new[] { 15, -15 }
                 from driver in pilots.Take(neural ? 6 : 3) from view in Enum.GetValues<ViewMode>()
                 select new AvoidCase(layout, h, driver, view)).ToArray();
     }
@@ -72,7 +72,7 @@ static partial class ExplorationBatch
         string planFile = Path.Combine(dir, "plan.json");
         var plan = Encode(new
         {
-            Format = AvoidProtocol, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = AvoidSteps,
+            Format = AvoidProtocol, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = AvoidLayout.Steps,
             AircraftRadius = PairClock.Radius, Assist = "height-speed-v1", Encoding = "disc-repulsion-v1",
             Camera = new { VisualSensor.Width, VisualSensor.Height, VisualSensor.Focal, VisualSensor.BaselineM,
                 VisualSensor.Period, VisualSensor.Delay, VisualSensor.Search, VisualSensor.HalfPatch },

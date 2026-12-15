@@ -28,11 +28,8 @@ static partial class ExplorationBatch
         string? Model, string? Assist, Run[] Runs);
     static Batch Manifest(Run[] runs) => new(Format, Solver.Native, 63001, 120, WindowSteps, HalfWidth, null, null, runs);
 
-    sealed record State(int Tick, Vector3 Position, Vector3 Velocity, Quaternion Attitude,
-        Vector3 BodyRate, float Throttle, float Power, Controls Applied, OpenEnd? End);
-    static State Snapshot(int tick, Flight f, OpenEnd? end) =>
-        new(tick, f.Pos, f.Vel, f.Att, f.Omega, f.Throttle, f.Power, f.Input, end);
-    sealed record Header(Guid Session, string? PreviousHash, State Start);
+    static OpenState Snapshot(int tick, Flight f, OpenEnd? end) => OpenState.Snapshot(tick, f, end);
+    sealed record Header(Guid Session, string? PreviousHash, OpenState Start);
     sealed record Decision(OpenRequest Request, string Source, Controls Raw);
 
     // Freeze the expanded CSV (UTF-8, LF) before the first run. No feedback enters this table.

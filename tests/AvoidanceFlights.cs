@@ -1,39 +1,15 @@
 using FlightLab;
-using System.Numerics;
 using System.Text.Json;
 using static FlightLab.Exploration;
 using static FlightLab.LandmarkControl;
 
 static partial class ExplorationBatch
 {
-    const int AvoidSteps = 12 * 120;
-    enum ViewMode { Blind, Image, Full }
-    sealed record AvoidLayout(string Name, float Right, float Forward, float Drift, float Speed, float Radius)
-    {
-        public VisualObstacle? Place(int heading)
-        {
-            if (Radius == 0) return null;
-            var start = Start(heading);
-            Vector3 Offset(float x, float z) => start.Right * (Math.Sign(heading) * x) + start.Nose * z;
-            return new(Name, start.Pos + Offset(Right, Forward), Offset(Drift, Speed), Radius);
-        }
-    }
-    static readonly AvoidLayout[] VisualLayouts =
-    [
-        new("Empty", 0, 0, 0, 0, 0),
-        new("Post", 9, 650, 0, 0, 14),
-        new("Offset", 46, 760, 0, 0, 16),
-        new("Opposite", 8, 930, 0, -55, 8),
-        new("Crossing", -210, 600, 35, 0, 8)
-    ];
     sealed record AvoidCase(AvoidLayout Layout, int Heading, Pilot Driver, ViewMode View)
     {
         public string Name() => $"{Layout.Name}-{(Heading > 0 ? "R" : "L")}-{Driver}-{View}";
     }
 
-    sealed record AvoidDecision(OpenRequest Request, Exposure Captured, VisualReading? Delivered,
-        double[] Signal, int[] Pulses, LandmarkBrain.Response? Brain, Steering Lateral, Controls Raw, Controls Applied);
-    sealed record AvoidFrame(State Aircraft, Vector3? Centre, CoastGap? Gap);
     sealed record AvoidRun(string Name, Guid Session, string Hash, int Steps, int Windows, OpenEnd End,
         int? ClosestStep, double? MinimumM, int Seen, int Flow, int CountDifferences);
     sealed record AvoidTrace(AvoidRun Run, List<AvoidFrame> World, List<AvoidDecision> Inputs);
@@ -47,7 +23,7 @@ static partial class ExplorationBatch
             throw new InvalidDataException("AF-04 changed log");
         using var reader = saved != null ? File.OpenText(file) : null;
         using var writer = saved == null ? new StreamWriter(File.Open(file, FileMode.CreateNew)) { NewLine = "\n" } : null;
-        using var live = saved == null ? new Exploration(root, trial.Heading, AvoidSteps) : null;
+        using var live = saved == null ? new Exploration(root, trial.Heading, AvoidLayout.Steps) : null;
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;
         var id = session.ToString("N");
@@ -75,15 +51,22 @@ static partial class ExplorationBatch
             int n = decisions.Count;
             var request = live == null ? new OpenRequest(session, n, tick, OpenSense.Capture(plane)) :
                 live.Request() ?? throw new InvalidDataException("Missing AF-04 request");
-            var image = VisualSensor.Capture(tick, plane.Pos, plane.Att, obstacle?.At(tick), trial.Layout.Radius,
-                trial.View == ViewMode.Blind);
-            // Replay indexes rebuilt exposures directly, independent of the live delay line.
-            var delivered = live != null ? camera.Push(image) : n == 0 ? null :
-                VisualSensor.Read(decisions[n - 1].Captured, n < 2 ? null : decisions[n - 2].Captured);
+            // Replay independently indexes the preceding exposures.
+            AvoidInput input;
+            if (live != null) input = AvoidInput.Capture(request, plane, obstacle, trial.View, camera);
+            else
+            {
+                var image = VisualSensor.Capture(tick, plane.Pos, plane.Att, obstacle?.At(tick), trial.Layout.Radius,
+                    trial.View == ViewMode.Blind);
+                var prior = n == 0 ? null : decisions[n - 1].Captured;
+                var reading = prior == null ? null : VisualSensor.Read(prior, n < 2 ? null : decisions[n - 2].Captured);
+                var encoded = VisualAvoidance.Encode(request.Sense, reading, trial.View == ViewMode.Full);
+                input = new(request, image, prior, reading, encoded, Stimulus(encoded));
+            }
+            var delivered = input.Delivered;
             if (delivered?.Tick != (tick == 0 ? (int?)null : tick - VisualSensor.Delay))
                 throw new InvalidDataException("AF-04 camera latency");
-            var signal = VisualAvoidance.Encode(request.Sense, delivered, trial.View == ViewMode.Full);
-            var pulses = Stimulus(signal);
+            var pulses = input.Pulses;
             string? line = reader?.ReadLine();
             LandmarkBrain.Response? brain = null;
             if (trial.Driver == Pilot.Neural)
@@ -93,9 +76,9 @@ static partial class ExplorationBatch
                     ?? throw new InvalidDataException("Missing AF-04 neural response");
                 brain.Check(id, n);
             }
-            var lateral = Steer(trial.Driver, signal, pulses, brain, model, n);
-            var (raw, applied) = Combine(request.Sense, lateral);
-            var decision = new AvoidDecision(request, image, delivered, signal, pulses, brain, lateral, raw, applied);
+            var lateral = Steer(trial.Driver, input.Signal, pulses, brain, model, n);
+            var decision = input.Decide(lateral, brain);
+            var applied = decision.Applied;
             Match(decision, line);
             decisions.Add(decision);
             if (live != null && !live.Reply(request, applied)) throw new InvalidDataException("AF-04 reply");
@@ -106,7 +89,7 @@ static partial class ExplorationBatch
                 else if (!live.TryStep()) throw new InvalidDataException("AF-04 clock stalled");
                 tick++;
                 LevelBaseline.CheckState(plane, 0, applied);
-                end = Termination(plane, tick, AvoidSteps);
+                end = Termination(plane, tick, AvoidLayout.Steps);
                 if (end == OpenEnd.Fault || live != null && (live.Tick != tick || live.End != end || live.Windows != n + 1))
                     throw new InvalidDataException("AF-04 physics or clock failure");
                 var gap = obstacle?.Gap(before, plane.Pos, tick);

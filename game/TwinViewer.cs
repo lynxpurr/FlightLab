@@ -10,7 +10,7 @@ public partial class TwinViewer : Node3D
     readonly List<PairFrame> frames = new(TwinScene.Steps + 1);
     readonly List<TwinLive.Decision[]> decisions = new();
     readonly List<TwinObservation> observations = new();
-    readonly TwinPanel panel = new();
+    readonly ViewerPanel panel = new();
     int review = -1;
     PairFrame Displayed => review < 0 ? flight.Frame : frames[review];
     bool free;

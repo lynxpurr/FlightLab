@@ -31,6 +31,9 @@ if /i "%~1"=="free" goto game
 if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
 if /i "%~1"=="smoke" goto game
+if /i "%~1"=="avoid" if /i "%~2"=="demo" goto avoidgame
+if /i "%~1"=="avoid" if /i "%~2"=="smoke" goto avoidgame
+if /i "%~1"=="avoid" if /i "%~2"=="capture" goto avoidgame
 if /i "%~1"=="twin" if /i "%~2"=="demo" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="free" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="smoke" goto twingame
@@ -41,6 +44,10 @@ if /i "%~1"=="coast" if /i "%~2"=="game-check" goto coastgame
 if /i "%~1"=="coast" if /i "%~2"=="capture" goto coastgame
 dotnet run --project tests/Checks.csproj -- flybrain %*
 exit /b %errorlevel%
+:avoidgame
+if /i not "%~3"=="--teacher" exit /b 2
+if not "%~4"=="" exit /b 2
+goto buildgame
 :twingame
 set "TWIN_LENGTH="
 if /i "%~2"=="free" set "TWIN_LENGTH=--twin-free"
@@ -120,6 +127,16 @@ if /i "%~1"=="capture" if "%BACKEND%"=="mock" exit /b 2
 set "MONO=Godot_v4.8-stable_mono_win64"
 set "ENGINE=%TOOLS%\engine-4.8\%MONO%"
 dotnet build FlightLab.csproj --verbosity quiet || exit /b 3
+if /i "%~1"=="avoid" (
+    if /i "%~2"=="capture" (
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . res://game/AvoidViewer.tscn -- --avoid-capture
+    ) else if /i "%~2"=="smoke" (
+        "%ENGINE%\%MONO%_console.exe" --headless --path . res://game/AvoidViewer.tscn -- --avoid-smoke
+    ) else (
+        "%ENGINE%\%MONO%.exe" --path . res://game/AvoidViewer.tscn
+    )
+    goto done
+)
 if /i "%~1"=="twin" (
     if /i "%~2"=="capture" (
         "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . res://game/TwinViewer.tscn -- --twin-capture %TWIN_LENGTH%

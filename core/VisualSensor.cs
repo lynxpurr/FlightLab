@@ -137,11 +137,13 @@ internal sealed class DelayedVision
 {
     Exposure? last;
     VisualReading? ready;
+    public Exposure? DeliveredImage { get; private set; }
 
     public VisualReading? Push(Exposure next)
     {
         if (next.Tick != (last?.Tick + VisualSensor.Period ?? 0))
             throw new InvalidDataException("Invalid AF-03 camera clock");
+        DeliveredImage = last;
         var delivered = ready;
         ready = VisualSensor.Read(next, last);
         last = next;
