@@ -74,11 +74,13 @@ static partial class CompanionBatch
             throw new InvalidDataException("MA-04 failed to reproduce MA-03 free neural reference");
     }
 
-    static void Dual(string root, StudyRun study)
+    static void Dual(string root, StudyRun study, bool holdout = false)
     {
+        var rows = new List<Orientation>();
         foreach (var layout in study.Layouts)
         {
             var runs = new Dictionary<Condition, Episode>();
+            var primary = new Dictionary<Trial, (bool Reunited, OpenEnd End)>();
             foreach (var c in DualCases(layout))
             {
                 var episode = ClosedLoop(root, study, c);
@@ -91,6 +93,14 @@ static partial class CompanionBatch
                 var meeting = ObserveMeeting(views.Take(last.Tick / WindowSteps), last.End!.Value);
                 study.Results.Add(Outcome(episode));
                 study.Results.Add(new { Flight = c.Name(), Meeting = meeting });
+                if (holdout)
+                {
+                    if (last.End is not (OpenEnd.Complete or OpenEnd.Contact or OpenEnd.Boundary))
+                        throw new InvalidDataException("MA-04 technical termination");
+                    study.Results.Add(new { Flight = c.Name(), Together = Together(run.Frames, last.End.Value) });
+                    if (c is { Mode: Mode.Dual, Driver: Driver.Neural, Memory: Trial.Off or Trial.Both })
+                        primary.Add(c.Memory, (meeting.CompletedReunion, last.End.Value));
+                }
                 if (c.Mode == Mode.Blind && (run.A.Concat(run.B).Any(d => d.Request.Sense.Other != default || d.History != null) ||
                     !run.Frames.SequenceEqual(runs[c with { Memory = Trial.Off }].Run.Frames)))
                     throw new InvalidDataException("MA-04 masked control changed with memory");
@@ -110,6 +120,13 @@ static partial class CompanionBatch
                 }
             }
             PlotGroup(study, runs);
+            if (holdout)
+            {
+                var off = primary[Trial.Off];
+                var both = primary[Trial.Both];
+                rows.Add(new(layout.Name, off.Reunited, both.Reunited, both.End != OpenEnd.Complete && both.End != off.End));
+            }
         }
+        if (holdout) study.Results.Add(new { Holdout = PairedScore(rows) });
     }
 }

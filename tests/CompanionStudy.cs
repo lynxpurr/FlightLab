@@ -127,6 +127,7 @@ static partial class CompanionBatch
         "dual" => DualPlan(Layout.Development, stage),
         "layouts" => DualPlan(ExtraLayouts(), stage),
         "visibility" => VisibilityPlan(),
+        "holdout" => HoldoutPlan(),
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
@@ -164,6 +165,7 @@ static partial class CompanionBatch
             case "roles": Roles(root, study); break;
             case "dual" or "layouts": Dual(root, study); break;
             case "visibility": Visibility(root, study); break;
+            case "holdout": Dual(root, study, holdout: true); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");

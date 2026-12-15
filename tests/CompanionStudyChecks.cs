@@ -23,6 +23,23 @@ static partial class CompanionBatch
             ObserveMeeting(gap.Concat(Enumerable.Repeat((true, false), 24)), OpenEnd.Complete).Reunited == null &&
             ObserveMeeting(Views(false, 30).Concat(Views(true, 25)), OpenEnd.Complete).Separated == null);
         var plan = DualPlan(Layout.Development, "dual");
+        var holdout = HoldoutPlan();
+        var scores = holdout.Layouts.Select((l, i) => new Orientation(l.Name, false, i < 4, false)).ToList();
+        check("holdout pairs require two complete mirrored gains", holdout.Cases.Distinct().Count() == 192 &&
+            PairedScore(scores) is { Gained: 2, Neither: 6, MeetsTarget: true });
+        scores[3] = scores[3] with { Both = false };
+        check("one mirror cannot qualify", !PairedScore(scores).MeetsTarget);
+        scores[3] = scores[3] with { Both = true };
+        scores[7] = scores[7] with { NewFailure = true };
+        check("a new failure vetoes the gain", !PairedScore(scores).MeetsTarget);
+        reject("missing held-out orientation", "incomplete holdout", () => PairedScore(scores.Skip(1).ToList()));
+        var own = PairPose.Capture(Flight.Level());
+        var peer = own with { Position = own.Position + System.Numerics.Vector3.UnitX * NearM };
+        var frames = Enumerable.Range(0, 601).Select(i => new PairFrame(i, own, peer, default, null)).ToArray();
+        check("together counts complete intervals and uninterrupted positions",
+            Together(frames, OpenEnd.Complete) == new Duration(600, true) &&
+            !Together(frames.Skip(1), OpenEnd.Complete).Sustained && !Together(frames, OpenEnd.Contact).Sustained &&
+            !Together(frames.Where(f => f.Tick != 300), OpenEnd.Complete).Sustained);
         check("all driver, mask, role and mirror pairs are distinct", plan.Cases.Distinct().Count() == 24);
         var extra = StudyProtocol("layouts");
         check("four disjoint development starts with mirrors and full controls",

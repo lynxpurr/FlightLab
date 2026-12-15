@@ -29,6 +29,7 @@ input{accent-color:#03786e;min-width:90px;flex:1}output{font-weight:650;min-widt
 <header><div><b>FLIGHTLAB　 /　 FLYBRAIN　 ·　 MA-04</b><h1>失去同伴后，方位记忆如何改变转向？</h1></div><small>Native　·　120 Hz　·　独立离线复算</small></header>
 <nav id="tabs" aria-label="实验阶段"></nav>
 <div class="cards" id="cards"></div>
+<p id="score" hidden></p>
 <div class="row" id="filters">
 <label>初始布局<select id="layout"></select></label>
 <label id="pairBox">实验与对照<select id="pair"></select></label>
@@ -55,7 +56,7 @@ input{accent-color:#03786e;min-width:90px;flex:1}output{font-weight:650;min-widt
 "use strict";
 const data=__MA04__;
 const $=id=>document.getElementById(id);
-const stages={dual:"双脑共飞",layouts:"扩展布局",visibility:"单侧视野",roles:"同伴角色",signals:"固定观测"};
+const stages={holdout:"独立留出",dual:"双脑共飞",layouts:"扩展布局",visibility:"单侧视野",roles:"同伴角色",signals:"固定观测"};
 const layouts={Original:"原场",Mirror:"原场镜像",Near:"近距",Far:"远距",Staggered:"错位",Shallow:"浅角"};
 const terms={Neural:"神经",Direct:"直传",Live:"实时规则",Replay:"预录",Dual:"双侧视野",ASees:"仅 A 有视野",BSees:"仅 B 有视野",Blind:"遮蔽",Off:"全关",Both:"全开",AOnly:"仅 A",BOnly:"仅 B",Keep:"保留",Clear:"清空",Permute:"置换"};
 const ends={Complete:"完成",Contact:"接触",Boundary:"越界",Fault:"故障"};
@@ -75,9 +76,12 @@ function choose(key){
  const cards=signals?[["双席输入组",stage.Cases],["真实神经窗",stage.Windows],["计数与脉冲不同窗",cases.reduce((s,r)=>s+r.CountsVsPulses,0)],["神经与直传操纵不同窗",cases.reduce((s,r)=>s+r.NeuralVsDirect,0)]]:
  [["场次（含镜像）",stage.Cases],["真实神经窗",stage.Windows],["接触终止",contacts],["直传复现双机状态",matches.size+" / "+flights.filter(r=>r.Case.includes("-Neural-")).length]];
  $("cards").innerHTML=cards.map(([s,v])=>`<div><small>${s}</small><strong class="${s==="接触终止"&&v?"alert":""}">${fmt(v)}</strong></div>`).join("");
- $("layout").innerHTML=stage.Layouts.map(l=>option(l.Name,layouts[l.Name]||layouts[l.Name.replace("Mirror","")]+"镜像")).join("");
+ $("layout").innerHTML=stage.Layouts.map(l=>option(l.Name,layouts[l.Name]||(/^(H\d+)/.test(l.Name)?l.Name.replace("Mirror","镜像"):layouts[l.Name.replace("Mirror","")]+"镜像"))).join("");
  $("flight").hidden=signals;$("signals").hidden=!signals;$("pairBox").hidden=signals;
  $("hash").textContent=`计划 SHA-256　${stage.PlanHash}　清单 SHA-256　${stage.Summary}`;
+ const score=stage.Results.find(x=>x.Holdout)?.Holdout;
+ $("score").hidden=!score;
+ if(score)$("score").textContent=`双神经重聚，须两个方向均成功　全开独有 ${score.Gained}　全关独有 ${score.Lost}　均成功 ${score.Shared}　均未成功 ${score.Neither}　新增失败 ${score.AddedFailures} 个方向　·　${score.MeetsTarget?"达标":"未达标"}`;
  changeLayout();
 }
 function changeLayout(){
