@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。 [双脑共飞](#twin)与[双眼回放](#vision)目前只在对应的功能分支提供。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -30,12 +30,30 @@
 <a id="twin"></a>
 ## 在 Godot 里观察双脑共飞
 
-[MA-03](flybrain-twin.md#viewer) 目前需要 `feature/flybrain-twin` 分支。这个独立窗口使用 Native，A 和 B 各有一个驾驶实例。平飞演示的蓝色零输入参考机、F4 同输入对比和进近中的脚本交通都不属于本场。
+[MA-03](flybrain-twin.md#viewer) 可在 `feature/flybrain-twin` 及其后续分支 `feature/flybrain-companion` 运行。这个独立窗口使用 Native，A 和 B 各有一个驾驶实例。平飞演示的蓝色零输入参考机、F4 同输入对比和进近中的脚本交通都不属于本场。
 
 1. **选模式。** 在项目根目录运行 `.\FlyBrain.cmd twin free --teacher` 可先看规则教师。已准备[冻结候选](flybrain-twin.md#viewer)时，用 `.\FlyBrain.cmd twin free "<原 AF-02 批次>"` 看双脑，已配置默认目录时省略路径。检查顶部驾驶来源。
 2. **看交错。** 等待加载后按空格开始。T 切换速度，1 看双机，2 或 3 跟随单机，4 进入自由视角。右键拖动转向，WASD 移动，Q、E 升降。双机视角会自动调整机模大小，M 恢复原尺寸。看净距读数判断接近程度。
 3. **查最近点。** 飞过约 5 秒后按 C，比较两侧的航向和同伴可见状态。拖动时间轴或用方向键逐帧查看，空格返回现场。R 重飞，Esc 退出。回看不会从选中帧分支续飞，窗口不支持人工接管。
 4. **区分两种长度。** `twin free` 连续观察 60 秒。`twin demo` 保留 3.5 秒短测，默认四分之一速度，会在最近交错前结束。C 和时间轴回看仅在长场启用。
+
+<a id="vision"></a>
+## 看左右眼实际收到了什么
+
+在 `feature/flybrain-companion` 分支打开项目根目录。下面的命令无需神经模型。第三条命令的路径取自第二条打印的 `AF-04 records`。
+
+```powershell
+.\FlyBrain.cmd vision check
+.\FlyBrain.cmd avoid check
+.\FlyBrain.cmd avoid report "<本次目录>"
+```
+
+1. 打开最后一条命令生成的 `index.html`，选择 **单障碍、原方向、规则教师、完整视觉**。左右眼各显示一幅 96 × 64 的黑底灰度图，亮斑代表障碍物。已有[含模型记录](flybrain-avoidance.md#run)时也可选择神经计数。
+2. 点击 **播放可见段**，观察两眼亮斑的位置和大小。可暂停、继续或拖动时间轴。画面上的采样时间比送达时间早一个控制窗，即 0.05 仿真秒。
+3. 如果点 **最近步** 后变黑，查看每只眼的提示。飞机最靠近目标时，目标可能已离开视野。点 **定位可见帧** 返回清晰画面。首窗仍在等待图像，空场和遮蔽条件没有亮斑。
+4. 旧版报告若没有上述按钮，用当前分支的 `avoid report` 和原记录[重新生成报告](flybrain-avoidance.md#run)，无需重新试飞。
+
+这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。单机 Godot 实时双眼面板见[后续提案](flybrain-spec.md#vision-next)。
 
 ## 在 Godot 里切换物理引擎
 

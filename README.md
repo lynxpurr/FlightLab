@@ -156,6 +156,8 @@ python setup.py
 
 在 `feature/flybrain-companion` 分支执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
+[查看双眼画面](docs/guide.md#vision)时，选 **单障碍** 和 **完整视觉**，点击 **播放可见段**。最近步可能已经看不到目标，点击 **定位可见帧** 即可返回。当前为离线回放，Godot 实时显示见[后续提案](docs/flybrain-spec.md#vision-next)。
+
 [含模型的 180 场开发对照](docs/flybrain-avoidance.md#results)中，神经驾驶员使用完整视觉时避开了固定障碍与迎面交通，横穿交通仍发生接触。视觉编码器显式提供远离亮斑的偏好。运行方法和读出诊断见[视觉实验说明](docs/flybrain-avoidance.md#run)。
 
 ## 双机共享时钟（MA-01）
@@ -172,7 +174,7 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 ## 双脑共飞（MA-03）
 
-当前实现在 `feature/flybrain-twin`，尚未合入 `develop`。两架飞机在固定场景中交错后持续分离，60 秒内均未再次看见同伴。
+`feature/flybrain-twin` 和基于它的 `feature/flybrain-companion` 都包含 MA-03，尚未合入 `develop`。两架飞机在固定场景中交错后持续分离，60 秒内均未再次看见同伴。
 
 两个独立神经实例通过单机复现、重置和故障回收检查。互相可见时，两架飞机都根据同伴的回应改变了操纵。同编码直传复现了该场双机状态与操纵。
 
