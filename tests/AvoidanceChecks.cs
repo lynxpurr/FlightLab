@@ -221,6 +221,7 @@ static partial class ExplorationBatch
             RouteChecks(root, temp.FullName, Check);
             BearingChecks(root, temp.FullName, Check);
             TimingChecks(root, temp.FullName, Check);
+            RateChecks(Check);
             SamplingChecks(root, temp.FullName, Check);
         }
         finally { temp.Delete(recursive: true); }

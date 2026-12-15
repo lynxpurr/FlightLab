@@ -46,7 +46,7 @@ static partial class ExplorationBatch
     {
         bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing";
         var replay = mode == "precision" ? System.Diagnostics.Stopwatch.StartNew() : null;
-        bool bearingDiagnostic = mode is "prefix" or "sampling" or "vertical" or "precision";
+        bool bearingDiagnostic = mode is "prefix" or "sampling" or "vertical" or "precision" or "rates";
         if (source == null && (bearingDiagnostic || record && mode != "check" ||
             mode is "recompute" or "history" or "crossing" or "optics" or "onset"))
             throw new InvalidDataException("Missing AF-02 source");
@@ -90,7 +90,7 @@ static partial class ExplorationBatch
         var diagnostic = bearingDiagnostic || mode == "onset" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
         if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
-        else if (mode is "sampling" or "vertical" or "precision")
+        else if (mode is "sampling" or "vertical" or "precision" or "rates")
             DiagnoseSampling(root, Hash(Path.Combine(dir, "summary.json")), saved, diagnostic!,
                 mode, replay?.Elapsed ?? TimeSpan.Zero);
         else if (diagnostic != null) DiagnoseOnset(root, saved, model!, diagnostic);
