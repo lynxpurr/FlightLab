@@ -124,6 +124,7 @@ static partial class CompanionBatch
         "signals" => SignalPlan(),
         "roles" => RolePlan(),
         "dual" => DualPlan(Layout.Development, stage),
+        "layouts" => DualPlan(ExtraLayouts(), stage),
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
@@ -158,7 +159,7 @@ static partial class CompanionBatch
         {
             case "signals": Signals(study); break;
             case "roles": Roles(root, study); break;
-            case "dual": Dual(root, study); break;
+            case "dual" or "layouts": Dual(root, study); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");

@@ -24,6 +24,12 @@ static partial class CompanionBatch
             ObserveMeeting(Views(false, 30).Concat(Views(true, 25)), OpenEnd.Complete).Separated == null);
         var plan = DualPlan(Layout.Development, "dual");
         check("all driver, mask, role and mirror pairs are distinct", plan.Cases.Distinct().Count() == 24);
+        var extra = StudyProtocol("layouts");
+        check("four disjoint development starts with mirrors and full controls",
+            extra.Cases.Distinct().Count() == 96 && !extra.Cases.Intersect(plan.Cases).Any() &&
+            extra.Layouts.GroupBy(l => (l.Offset, l.Stagger, l.Heading)).Count() == 4 &&
+            extra.Layouts.Chunk(2).All(pair => pair.Length == 2 && pair[0] with
+                { Mirror = true, Name = pair[0].Name + "Mirror" } == pair[1]));
         var dir = Directory.CreateTempSubdirectory("flightlab-dual-");
         try
         {

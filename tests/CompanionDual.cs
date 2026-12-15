@@ -6,6 +6,20 @@ using static FlightLab.Exploration;
 
 static partial class CompanionBatch
 {
+    // Development extension fixed before collection. Keep original and mirror
+    // together for reporting, never count them as independent samples.
+    static Layout[] ExtraLayouts()
+    {
+        Layout[] starts =
+        [
+            new("Near", 240, 40, 50, false),
+            new("Far", 395, -60, 42, false),
+            new("Staggered", 310, 120, 58, false),
+            new("Shallow", 350, -20, 35, false)
+        ];
+        return starts.SelectMany(s => new[] { s, s with { Name = s.Name + "Mirror", Mirror = true } }).ToArray();
+    }
+
     static IEnumerable<Condition> DualCases(Layout layout)
     {
         foreach (var driver in Enum.GetValues<Driver>())
