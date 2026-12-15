@@ -132,16 +132,55 @@ static partial class ExplorationBatch
                 var plot = JsonSerializer.SerializeToElement(AvoidPlot(scene, trace, reference), Json);
                 var comparison = plot.GetProperty("Comparison");
                 int common = comparison.GetProperty("LastCommonStep").GetInt32();
+                var path = plot.GetProperty("Path");
+                var stats = plot.GetProperty("Route");
+                var last = trace.World[^1].Aircraft;
+                var start = Exploration.Start(scene.Heading);
+                Check($"{variant} route includes each physics tick and projects velocity directly",
+                    path.GetArrayLength() == last.Tick + 1 &&
+                    path.EnumerateArray().Select((p, i) => p.GetProperty("T").GetInt32() == i).All(ok => ok) &&
+                    path[0].GetProperty("P")[1].GetDouble() == 0 && path[0].GetProperty("VelocityMps").GetDouble() == 0 &&
+                    Math.Abs(path[last.Tick].GetProperty("VelocityMps").GetDouble() - Vector3.Dot(last.Velocity, start.Right)) < .0001);
+                Check($"{variant} no fixed endpoint on contact", (stats.GetProperty("LastSecondM").ValueKind == JsonValueKind.Null)
+                    == (trace.Run.End == OpenEnd.Contact));
                 Check($"{variant} comparison samples the common step", common == Math.Min(trace.Run.Steps, reference.Run.Steps)
                     && plot.GetProperty("Path").EnumerateArray().Any(p => p.GetProperty("T").GetInt32() == common));
                 if (variant == VisualVariant.Rim)
                     Check("report retains horizontal-only recovery", plot.GetProperty("Inputs").EnumerateArray().Any(d =>
                         d.GetProperty("EdgeL").ValueKind == JsonValueKind.Number && d.GetProperty("U").ValueKind == JsonValueKind.Null));
                 else
+                {
                     Check("wide report aligns with a partial baseline window", common % 6 != 0 && common < trace.Run.Steps &&
                         comparison.GetProperty("CurrentM").GetSingle() > comparison.GetProperty("OriginalM").GetSingle() &&
                         comparison.GetProperty("FirstAction").GetInt32() == 7);
+                    var mirror = AvoidFlight(root, temp.FullName, scene with { Heading = -15 }, null, null, null);
+                    var course = RouteSeries(trace);
+                    var reflected = RouteSeries(mirror);
+                    Check("mirrored routes reverse both signs at the common tick and after closest approach",
+                        trace.Run.ClosestStep < last.Tick && mirror.Run.Steps == last.Tick &&
+                        new[] { common, trace.Run.ClosestStep!.Value, last.Tick }.All(i =>
+                            course[i].OffsetM > 0 && course[i].VelocityMps > 0 &&
+                            Math.Abs(course[i].OffsetM + reflected[i].OffsetM) < .01 &&
+                            Math.Abs(course[i].VelocityMps + reflected[i].VelocityMps) < .01));
+                    Check("peak and final second use every step through the fixed endpoint",
+                        stats.GetProperty("PeakM").GetDouble() == course.Max(p => Math.Abs(p.OffsetM)) &&
+                        stats.GetProperty("LastSecondM").GetDouble() == Math.Abs(course[^1].OffsetM) - Math.Abs(course[^121].OffsetM));
+                }
             }
+            var sky = new AvoidCase(AvoidLayout.All.Single(l => l.Name == "Empty"), 15, Pilot.Zero, ViewMode.Full);
+            var empty = AvoidFlight(root, temp.FullName, sky, null, null, null);
+            var emptyPlot = JsonSerializer.SerializeToElement(AvoidPlot(sky, empty, null), Json);
+            Check("empty flight has a route but no encounter, image or reference", empty.Run.ClosestStep == null &&
+                emptyPlot.GetProperty("Path").GetArrayLength() == 1441 &&
+                emptyPlot.GetProperty("Visible").ValueKind == JsonValueKind.Null &&
+                emptyPlot.GetProperty("Comparison").ValueKind == JsonValueKind.Null);
+            var early = sky with { Layout = new("early", 0, 15, 0, 0, 8), View = ViewMode.Blind };
+            var contact = AvoidFlight(root, temp.FullName, early, null, null, null);
+            var shortPlot = JsonSerializer.SerializeToElement(AvoidPlot(early, contact, null), Json);
+            Check("blind contact before first delivery ends both curves", contact.Run is { End: OpenEnd.Contact, Steps: < 6 } &&
+                shortPlot.GetProperty("Path").GetArrayLength() == contact.Run.Steps + 1 &&
+                shortPlot.GetProperty("Route").GetProperty("Outward").ValueKind == JsonValueKind.Null &&
+                shortPlot.GetProperty("Visible").ValueKind == JsonValueKind.Null);
             var trial = new AvoidCase(new("fixture", 5, 152, 0, 0, 11), 15, Pilot.Zero, ViewMode.Full);
             var first = AvoidFlight(root, temp.FullName, trial, null, null, null);
             var replay = AvoidFlight(root, temp.FullName, trial, first.Run, null, null);

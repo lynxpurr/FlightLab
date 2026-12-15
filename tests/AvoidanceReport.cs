@@ -28,6 +28,36 @@ static partial class ExplorationBatch
         return range;
     }
 
+    // Derive the horizontal right axis independently for each flight. Keep
+    // projected velocity independent of sampling, position and time differences.
+    readonly record struct RoutePoint(double OffsetM, double VelocityMps);
+    static RoutePoint[] RouteSeries(AvoidTrace trace)
+    {
+        var start = trace.World[0].Aircraft;
+        double vx = start.Velocity.X, vz = start.Velocity.Z;
+        double speed = Math.Sqrt(vx * vx + vz * vz);
+        if (!(speed > 0)) throw new InvalidDataException("AF-04 missing initial course");
+        double Right(Vector3 v) => (vx * v.Z - vz * v.X) / speed;
+        return trace.World.Select((frame, tick) =>
+        {
+            var a = frame.Aircraft;
+            if (a.Tick != tick) throw new InvalidDataException("AF-04 discontinuous route");
+            return new RoutePoint(Right(a.Position - start.Position), Right(a.Velocity));
+        }).ToArray();
+    }
+
+    static object RouteSummary(AvoidTrace trace, RoutePoint[] route)
+    {
+        var last = route[^1];
+        bool complete = trace.Run.End == OpenEnd.Complete && trace.Run.Steps == AvoidLayout.Steps;
+        return new
+        {
+            PeakM = route.Max(p => Math.Abs(p.OffsetM)),
+            LastSecondM = complete ? Math.Abs(last.OffsetM) - Math.Abs(route[^121].OffsetM) : (double?)null,
+            Outward = complete ? last.OffsetM * last.VelocityMps > 0 : (bool?)null
+        };
+    }
+
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
     static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? original)
@@ -45,9 +75,12 @@ static partial class ExplorationBatch
             CurrentM = Offset(trace, pair.LastCommonStep),
             OriginalM = Offset(original!, pair.LastCommonStep)
         };
-        var path = trace.World.Where(f => f.Aircraft.Tick % WindowSteps == 0 ||
-            f.Aircraft.Tick == trace.Run.ClosestStep || f.Aircraft.Tick == pair?.LastCommonStep || f.Aircraft.End != null).Select(f =>
-                new { T = f.Aircraft.Tick, P = Point(f.Aircraft.Position), O = f.Centre == null ? null : Point(f.Centre.Value) });
+        var route = RouteSeries(trace);
+        var path = trace.World.Select((f, i) => new
+        {
+            T = i, P = new[] { Vector3.Dot(f.Aircraft.Position - origin.Pos, origin.Nose), route[i].OffsetM },
+            O = f.Centre == null ? null : Point(f.Centre.Value), route[i].VelocityMps
+        });
         static int[]? Flow(EyeReading? reading) => reading?.Flow is PixelShift shift ? [shift.X, shift.Y] : null;
         var frames = trace.Inputs.Select((d, n) =>
             (d.Request.Tick, Image: n == 0 ? null : trace.Inputs[n - 1].Captured)).ToArray();
@@ -58,14 +91,15 @@ static partial class ExplorationBatch
             {
                 T = image?.Tick, L = image?.Left, R = image?.Right, U = Flow(d.Delivered?.Left), V = Flow(d.Delivered?.Right),
                 EdgeL = d.Delivered?.Left?.EdgeX, EdgeR = d.Delivered?.Right?.EdgeX,
-                X = d.Signal[0], Y = d.Signal[1], d.Applied.Roll, d.Applied.Yaw,
+                X = d.Signal[0], Y = d.Signal[1], Direction = d.Pulses[0] - d.Pulses[1], d.Applied.Roll, d.Applied.Yaw,
                 Delta = d.Brain == null ? null : Enumerable.Range(0, d.Pulses.Length)
                     .Where(i => d.Brain.Counts[i] != d.Pulses[i])
                     .Select(i => new[] { i, d.Pulses[i], d.Brain.Counts[i] }).ToArray()
             };
         });
         return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading, c.Variant, c.Driver, c.View, trace.Run,
-            Comparison = comparison, Visible = VisibleRange(frames), Path = path.ToArray(), Inputs = inputs.ToArray() };
+            Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route),
+            Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
 
     static void AvoidReport(string root, AvoidIndex batch, List<object> flights)

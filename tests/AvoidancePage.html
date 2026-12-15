@@ -22,6 +22,9 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 #comparison{margin-top:10px;padding:10px 12px;background:#eaf4f4;border-left:3px solid #12816f}
 #scores{padding:14px 20px;margin:18px 0}#scores p{font-size:14px;margin-top:7px}#scores b{color:#065e53}
 #scores button{padding:4px 10px;margin-right:10px}#scores button[data-layout]{font-size:13px;background:#f1f6f7}#scores button.gain{background:#d3f6ea;color:#07584d}#scores .warn{color:#a2371b}
+#route{margin-top:14px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin-top:14px}
+#route svg{margin:4px 0;background:#f5f8fa;cursor:crosshair;font-size:13px;fill:#435965}
+#route strong{color:#066d61;font-size:18px}#route .base{color:#a63366}#route button{padding:3px 9px}
 </style>
 <main>
 <header><div><b>FLIGHTLAB　 /　 FLYBRAIN　 ·　 AF-04</b><h1>视觉避让与接触回看</h1></div><small id="meta"></small></header>
@@ -45,10 +48,22 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <noscript>请使用启用 JavaScript 的浏览器打开报告。</noscript>
 <div class="row" id="visibleTools" hidden><small id="range"></small><button id="jump">定位可见帧</button><button id="play">播放可见段</button></div>
 <div class="readings" id="readings"></div>
-<p id="motion"></p>
+<p id="command"></p><p id="motion"></p>
 <p id="counts"></p><button id="delta" hidden>定位计数差异</button>
 <p>每眼 96 × 64 灰度，20 Hz，延迟 50 毫秒。图像按原始像素放大。位移单位为像素 / 窗，向右、向下为正。</p>
 </section></div>
+<section id="route">
+<div class="row"><h2>相对初始航线 <small>向右为正</small></h2>
+<div><button id="prev" aria-label="上一物理步">−1 步</button> <b id="cursor"></b> <button id="next" aria-label="下一物理步">+1 步</button></div></div>
+<p id="events"></p>
+<div class="charts">
+<div><div class="row"><b>横偏 · m</b><strong id="offsetNow"></strong><span class="base" id="offsetBase"></span></div>
+<svg id="distance" viewBox="0 0 520 158" aria-label="有符号横偏随时间变化"></svg></div>
+<div><div class="row"><b>横向速度 · m/s</b><strong id="speedNow"></strong><span class="base" id="speedBase"></span></div>
+<svg id="speed" viewBox="0 0 520 158" aria-label="横向速度随时间变化"></svg></div>
+</div>
+<p id="routeKey"></p><p id="stats"></p>
+</section>
 <section id="summary"><div class="row"><h2>同一初态的全部结果</h2><small>点击行切换航迹。净距按完整物理步扫掠，空场无净距。</small></div>
 <div class="scroll"><table><thead><tr><th>编码</th><th>驾驶方式</th><th>视觉输入</th><th>终止秒</th><th>最近步</th><th>最小净距 m</th><th>可见窗</th><th>光流有效窗</th><th>计数差异窗</th><th>结局</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>本地 Native 开发实验。视觉编码器预设远离亮斑的偏好，俯仰与油门由纵向辅助控制。离线复算与神经重算分别执行。<br><span id="hash"></span></footer>
@@ -91,8 +106,70 @@ function stop(){
  $("play").textContent="播放可见段";
 }
 function seek(tick){
- $("scrub").value=active.Path.findIndex(q=>q.T===tick);
+ $("scrub").value=tick;
  draw();
+}
+function signed(v){return Math.abs(v)<.005?"0.00":(v>0?"+":"−")+Math.abs(v).toFixed(2)}
+// Both plots use the same clock. Each line stops at its own last sample.
+function routeChart(id,value){
+ const r=active.Run,common=active.Comparison?.LastCommonStep;
+ const last=Math.max(r.Steps,reference?.Run.Steps??0),x=t=>60+440*t/last;
+ const tracks=reference?[reference,active]:[active];
+ const peak=Math.max(1,...tracks.flatMap(f=>f.Path.map(p=>Math.abs(value(p)))));
+ const range=Math.ceil(peak),y=v=>71-55*v/range;
+ let svg="";
+ if(r.ClosestStep!=null&&r.ClosestStep<r.Steps)
+  svg+='<rect x="'+x(r.ClosestStep)+'" y="10" width="'+(x(r.Steps)-x(r.ClosestStep))+'" height="122" fill="#dcf2ec"/>';
+ for(const v of [-range,0,range])
+  svg+='<text text-anchor="end" x="52" y="'+(y(v)+4)+'">'+v+'</text><path stroke="'+(v===0?'#91a6b3':'#d3e0e5')+'" d="M60 '+y(v)+'H500"/>';
+ for(let i=0;i<=4;i++){
+  const t=last*i/4;
+  svg+='<text x="'+x(t)+'" y="150" text-anchor="middle">'+ +(t/120).toFixed(2)+' s</text>';
+ }
+ if(common!=null)svg+='<path stroke="#a63366" stroke-dasharray="3 3" d="M'+x(common)+' 10V132"/>';
+ if(r.ClosestStep!=null)svg+='<path stroke="#bd641f" stroke-width="1.5" d="M'+x(r.ClosestStep)+' 10V132"/>';
+ for(const f of tracks){
+  const base=f===reference,color=base?"#ad3e72":"#08796c",end=f.Path.at(-1);
+  const points=f.Path.map(p=>x(p.T).toFixed(2)+","+y(value(p)).toFixed(2)).join(" ");
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.4" stroke-dasharray="'+(base?'5 4':'none')+'" points="'+points+'"/>'+
+   '<circle fill="'+color+'" cx="'+x(end.T)+'" cy="'+y(value(end))+'" r="3.5"/>';
+ }
+ const chart=$(id);
+ chart.innerHTML=svg+'<g stroke="#173144"><path d="M0 8V132"/><circle r="4" fill="white" stroke-width="2"/></g>';
+ const marker=chart.lastElementChild;
+ chart.onclick=event=>{
+  const pos=new DOMPoint(event.clientX,event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+  stop();seek(Math.round((pos.x-60)*last/440));
+ };
+ return p=>{
+  marker.setAttribute("transform","translate("+x(p.T)+" 0)");
+  marker.lastElementChild.setAttribute("cy",y(value(p)));
+ };
+}
+let moveOffset,moveSpeed;
+function routeSetup(){
+ const r=active.Run,b=reference?.Run,s=active.Route;
+ moveOffset=routeChart("distance",p=>p.P[1]);
+ moveSpeed=routeChart("speed",p=>p.VelocityMps);
+ $("events").textContent=(r.ClosestStep==null?"空场，无交会":("最近步 "+r.ClosestStep+
+  (r.ClosestStep===r.Steps?"，无交会后记录":"")))+"　当前"+names[r.End]+" "+r.Steps+" 步"+
+  (b?"　原版"+names[b.End]+" "+b.Steps+" 步　共同末步 "+active.Comparison.LastCommonStep:"");
+ $("routeKey").textContent="点击曲线定位。绿线为当前航迹，圆点为各自终点。"+
+  (r.ClosestStep==null?"":"橙线为当前最近步，浅绿区为其后记录。")+
+  (b?"粉色虚线为原版，粉色竖虚线为共同末步。":"");
+ $("stats").textContent="最大横偏绝对值 "+s.PeakM.toFixed(2)+" m。"+
+  (s.LastSecondM==null?"提前结束，无固定终点读数。":"最后 1 秒横偏绝对值变化 "+signed(s.LastSecondM)+" m。"+
+  (s.Outward?"末步仍向外运动。":""))+"仅供旁观复核，不参与评分。";
+}
+function routeCursor(p){
+ const t=p.T,b=reference?.Path[t],near=active.Run.ClosestStep;
+ $("cursor").textContent="第 "+t+" 步 · "+(t/120).toFixed(3)+" s"+
+  (near==null?"":t===near?" · 最近步":" · 交会"+(t>near?"后 ":"前 ")+(Math.abs(t-near)/120).toFixed(3)+" s");
+ $("prev").disabled=t===0;$("next").disabled=t===active.Run.Steps;
+ $("offsetNow").textContent=signed(p.P[1]);$("speedNow").textContent=signed(p.VelocityMps);
+ $("offsetBase").textContent=b?"原版 "+signed(b.P[1]):reference?"原版已结束":"";
+ $("speedBase").textContent=b?"原版 "+signed(b.VelocityMps):reference?"原版已结束":"";
+ moveOffset(p);moveSpeed(p);
 }
 function choose(){
  stop();
@@ -130,6 +207,7 @@ function choose(){
  $("visibleTools").hidden=!v;
  $("range").textContent=v?"可见窗 "+r.Seen+" 个　"+(v.First/120).toFixed(2)+"–"+(v.Last/120).toFixed(2)+" s":"";
  $("play").disabled=!v||v.First===v.Last;
+ routeSetup();
  seek(v?.Preview??r.ClosestStep??0);
 }
 function paint(id,p){
@@ -144,6 +222,10 @@ function paint(id,p){
 function draw(){
  const path=active.Path,p=path[+$("scrub").value],tick=p.T;
  const n=Math.min(Math.floor(tick/6),active.Inputs.length-1),d=active.Inputs[n];
+ routeCursor(p);
+ const applied=tick?active.Inputs[Math.floor((tick-1)/6)]:null;
+ $("command").textContent="第 "+n*6+" 步决策，方向脉冲 "+d.Direction+"。"+
+  (applied?"本步实际滚转 "+applied.Roll.toFixed(3)+"，偏航 "+applied.Yaw.toFixed(3)+"。":"尚未施加操纵。");
  $("counts").textContent=d.Delta?.length?d.Delta.map(([k,u,v])=>"第 "+k+" 路（从 0 编号）输入 "+u+"，读出 "+v+"。").join(""):"";
  $("time").textContent=(tick/120).toFixed(3)+" s";
  $("note").textContent="第 "+tick+" 步。向右为初始前方，向下为初始右侧。粗线为所选输入，圆点按当前步对齐。";
@@ -172,7 +254,7 @@ function draw(){
  for(let i=Math.ceil(lo/100)*100;i<=hi;i+=100)svg+='<path stroke="#234258" d="M'+x(i)+' 0V316"/>';
  for(let i=Math.ceil(a/100)*100;i<=b;i+=100)svg+='<path stroke="#234258" d="M0 '+y(i)+'H664"/>';
  function line(list,key,color,w,dash){
-  const pts=list.map(q=>x(q[key][0])+","+y(q[key][1])).join(" ");
+  const pts=list.filter(q=>q.T%6===0||q===list.at(-1)).map(q=>x(q[key][0])+","+y(q[key][1])).join(" ");
   svg+='<polyline points="'+pts+'" stroke="'+color+'" stroke-width="'+w+'" fill="none" stroke-dasharray="'+dash+'"/>';
  }
  function point(q,c,r){svg+='<circle cx="'+x(q[0])+'" cy="'+y(q[1])+'" r="'+r+'" stroke="'+c+'" stroke-width="2" fill="'+c+'" fill-opacity=".32"/>'}
@@ -184,14 +266,14 @@ function draw(){
  for(const f of [...group.filter(f=>f!==active),active]){
   line(f.Path,"P",colors[f.View],f===active?3:1.6,f===active?"none":"7 4");
   if(tick>f.Run.Steps)continue;
-  let j=f.Path.findIndex(q=>q.T>=tick),r=f.Path[j],q=f.Path[Math.max(0,j-1)];
-  const w=r.T===q.T?1:(tick-q.T)/(r.T-q.T);
-  point(q.P.map((v,k)=>v+(r.P[k]-v)*w),colors[f.View],f===active?5:3);
+  point(f.Path[tick].P,colors[f.View],f===active?5:3);
  }
  $("plot").innerHTML=svg+'<g fill="#d5e7ed" font-size="13"><text x="16" y="22">初始前方 →</text><text x="16" y="290">100 m</text><path stroke="#d5e7ed" stroke-width="2" d="M16 298h'+s*100+'"/></g>';
 }
 for(const key of ["layout","heading","variant","driver","view"])$(key).onchange=choose;
 $("scrub").oninput=()=>{stop();draw()};
+$("prev").onclick=()=>{stop();seek(+$("scrub").value-1)};
+$("next").onclick=()=>{stop();seek(+$("scrub").value+1)};
 $("jump").onclick=()=>{stop();seek(active.Visible.Preview)};
 $("closest").onclick=()=>{stop();if(active.Run.ClosestStep!=null)seek(active.Run.ClosestStep)};
 $("finish").onclick=()=>{stop();seek(active.Run.Steps)};
@@ -204,7 +286,8 @@ $("play").onclick=()=>{
  function advance(){
   const i=+$("scrub").value,path=active.Path;
   if(path[i].T>=active.Visible.Last){stop();return}
-  timer=setTimeout(()=>{ $("scrub").value=i+1;draw();advance() },(path[i+1].T-path[i].T)*1000/120);
+  const next=Math.min(i+6,active.Visible.Last);
+  timer=setTimeout(()=>{seek(next);advance()},(next-i)*1000/120);
  }
  advance();
 };
