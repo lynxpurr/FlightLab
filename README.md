@@ -160,6 +160,8 @@ python setup.py
 
 [含模型的 180 场开发对照](docs/flybrain-avoidance.md#results)中，神经驾驶员使用完整视觉时避开了固定障碍与迎面交通，横穿交通仍发生接触。视觉编码器显式提供远离亮斑的偏好。运行方法和读出诊断见[视觉实验说明](docs/flybrain-avoidance.md#run)。
 
+[横穿避让 v2](docs/flybrain-avoidance-v2.md)另测 8 组新布局及镜像。宽方向完成 8 组，原版和双边缘各 4 组。宽方向横偏更大，单帧和直传也复现完成数。在 Godot 单机窗口按 **B** 换编码并重置，默认仍为原版。
+
 ## 双机共享时钟（MA-01）
 
 [MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 已合入开发分支。运行 `.\FlyBrain.cmd pair check`，可让两架规则飞机同帧决策，复算 15 场 Native 短测。把输出的 `MA-01 records` 目录传给 `.\FlyBrain.cmd pair report "<本次目录>"`，即可在离线报告里切换发起机，查看同伴响应和反馈传回的时刻。
