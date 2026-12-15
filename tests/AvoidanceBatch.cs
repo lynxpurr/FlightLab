@@ -45,7 +45,7 @@ static partial class ExplorationBatch
     public static void Avoidance(string root, string mode, string? folder = null, string? source = null)
     {
         bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing";
-        if (mode is "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "recompute" or "history" or "crossing" or "optics" or "onset" or "prefix" && source == null) throw new InvalidDataException("Missing AF-02 source");
+        if (mode is "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "recompute" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" && source == null) throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-{Guid.NewGuid():N}"));
         bool neural = source != null;
@@ -78,14 +78,15 @@ static partial class ExplorationBatch
             throw new InvalidDataException("Use the original AF-04 archive for v1 diagnostics");
         if (mode == "onset" && saved.Format != RouteProtocol)
             throw new InvalidDataException("Use the AF-04 v3 archive for onset diagnostics");
-        if (mode == "prefix" && saved.Format is not (BearingProtocol or TimingProtocol))
-            throw new InvalidDataException("Use an AF-04 v4 or v5 archive for prefix diagnostics");
+        if (mode is "prefix" or "sampling" && saved.Format is not (BearingProtocol or TimingProtocol))
+            throw new InvalidDataException("Use an AF-04 v4 or v5 archive for bearing diagnostics");
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
-        var diagnostic = mode is "onset" or "prefix" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
+        var diagnostic = mode is "onset" or "prefix" or "sampling" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
         if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
+        else if (mode == "sampling") DiagnoseSampling(root, saved, diagnostic!);
         else if (diagnostic != null) DiagnoseOnset(root, saved, model!, diagnostic);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);
