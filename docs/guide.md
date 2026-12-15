@@ -79,7 +79,7 @@
 
 含[采样诊断](flybrain-sampling.md#run)的源码另支持 `.\FlyBrain.cmd avoid sampling "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。按输出路径打开 `sampling.json`。以 v5 为例，在 `Windows` 找 T04 原向的第 23 窗，在 `Phases` 对照同一航迹下改变像素位置后的漂移。同目录的 [`symmetry.json`](flybrain-sampling.md#symmetry) 可对比两行亮斑的位置估计与原灰度重心。偏移和两行估计只用于离线复核，不会进入驾驶或回放。
 
-本地 0.41 分支的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。
+本地分支在 0.41 加入的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。若 `Shift` 本身为空，则没有可用区间。可按[未定窗复核示例](flybrain-vertical.md#run)分组，T 组神经驾驶应在第 27、31、32 窗分别得到 256、4、256 项。
 
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 

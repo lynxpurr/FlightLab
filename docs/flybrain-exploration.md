@@ -113,8 +113,9 @@
 | AF-04 航路与无冲突对照 | [v3](flybrain-route-v3.md#results)与 [v4](flybrain-bearing-v4.md#results)均完成逐步复算和神经重算。辅助和外部视觉记忆的权限单列 |
 | AF-04 提前判断 | [v5](flybrain-timing-v5.md#results)通过冲突净距与恢复要求。无冲突直行未达标，保留原版默认编码 |
 | AF-04 采样复核 | [固定 Drift 历史](flybrain-sampling.md#phase)分开检验观测时长和像素位置。T 组原图第 23 窗两层读数有间隔，加入水平偏移后重叠 |
-| AF-04 两行估计 | [相同灰度行的离线对照](flybrain-sampling.md#symmetry)减小最大误差。T 组原阈值仍会开放无冲突方向。非零纵移下的适用性另测 |
-| AF-04 纵向偏移 | [灰度区间复核](flybrain-vertical.md#bounds)覆盖所测不对称亮斑。T07、T08 第 32 窗未定。下一步检查区间精度，后续闭环另行登记 |
+| AF-04 两行估计 | [相同灰度行的离线对照](flybrain-sampling.md#symmetry)减小最大误差。T 组原阈值仍会开放无冲突方向。两批所测七个非零纵移均不满足两行对称条件 |
+| AF-04 纵向偏移 | [灰度区间复核](flybrain-vertical.md#bounds)覆盖所测不对称亮斑。[全窗统计](flybrain-vertical.md#inventory)每种驾驶在 G、T 组分别有 518、516 项未定，均来自无冲突层 |
+| AF-04 后续计划 | [区间精度与歧义](flybrain-spec.md#precision)先检查细化前后的逐项变化，再验证同一双眼历史能否给出两种阈值判断。后续闭环另行登记 |
 | AF-05 探索驱动 | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
