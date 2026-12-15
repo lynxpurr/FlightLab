@@ -13,8 +13,8 @@
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
 | PR #1～10 | `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
 | PR #11 | [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
-| 开发基线 | `develop` · [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
-| [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · 待合入 | [观测时长与像素采样](docs/flybrain-sampling.md#run) | `aa57c77`、`7a4c38d` 复核 G、T 两批归档，`f28c9a2` 加入只读灰度的两行估计。[推送](https://github.com/lynxpurr/FlightLab/actions/runs/49541102224)及 [PR](https://github.com/lynxpurr/FlightLab/actions/runs/49541185374) 常规 Windows 检查通过 |
+| PR #12 | [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
+| 开发基线 | `develop` · [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
 | 本地诊断 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) | 各批独立计分。v5 冲突净距改善，无冲突直行未达标。原版仍为默认。MA-04 留出未改善重聚 |
 
@@ -24,6 +24,8 @@
 
 **PR #12 合并验证**　[`68b086e` 预登记](docs/flybrain-timing-v5-plan.md)先于 `81589a1` 采集。`dbc3cbc` 加入[连续投影对照](docs/flybrain-timing-v5.md#projection)，`b0900e0` 汇总结果，文件树与合并提交一致。[推送](https://github.com/lynxpurr/FlightLab/actions/runs/49526651482)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49526694685) 和 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839) 的常规 Windows 检查均通过，三次均跳过可选 PyChrono。真实网络重算在本机独立完成。
 
+**PR #13 合并验证**　`aa57c77`、`7a4c38d` 复核 G、T 两批归档，`f28c9a2` 加入两行估计。合并后的文件树与 `02740e1` 一致。[推送](https://github.com/lynxpurr/FlightLab/actions/runs/49541102224)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49541185374) 和 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256) 的常规 Windows 检查均通过，三次均跳过可选 PyChrono。
+
 **本机回归**　Windows 上复查 `12af25c`。Native 638 项、常规 Godot 92 项、Python 标准库 10 项与合成测试 34 项通过。相机 17 项单测、MA-03 六场和 MA-04 四场规则教师复算通过。AF-04 v2 两批共 468 场再次通过离线复算。[原批次神经重算](docs/flybrain-avoidance-v2.md#run)与本轮复算分开记录。测试可能互有覆盖，不能相加为独立样本数。
 
 **航路回归**　`8498b50` 的 Native 660 项和常规 Godot 92 项通过。五份报告涵盖 v1 两批、v2 两批和 v3 一批，均从各自原始记录复算，存在重叠。另核对 v2 留出 48 场神经完整视觉的逐步投影。[v3](docs/flybrain-route-v3.md#run)在 `c572463` 采集并完成真实网络重算。
@@ -31,6 +33,8 @@
 **视线漂移回归**　`06185fe` 的 Native 676 项、常规 Godot 92 项、相机 17 项、Python 标准库 10 项与合成测试 34 项通过。v1～v4 六份原始记录重新复算。用模拟页面元素检查报告脚本的曲线、步号和对照切换，另核对 v2 留出 48 场的逐步投影以及 v4 的 96 对 Drift 与 Return。尚未目视核对浏览器排版。[v4](docs/flybrain-bearing-v4.md#run)在 `2446ccd` 采集并完成真实网络重算。
 
 **提前判断回归**　Native 702 项、相机 17 项、Python 两组 10 和 34 项通过。六批含模型的 AF-04 记录覆盖 v1、v2 回归与留出、v3、v4、v5。各批离线复算与报告脚本检查通过，未目视核对浏览器排版。v4、v5 分别复核 544、800 个灰度读数。v5 的 336 对同编码直传和神经操纵与航迹一致，不能据此主张神经结构优势。
+
+**采样回归**　复查 `02740e1` 时，Native 719 项、相机 17 项、Python 两组 10 和 34 项及模拟协议检查通过。离线复算 G 组 480 场和 T 组 672 场。原 `prefix` 两份输出与修改前逐字节一致，4,096 份零偏移单眼裁剪与归档一致。两批 `sampling.json` 和 `symmetry.json` 均复现[记录的哈希](docs/flybrain-sampling.md#run)。未重跑真实网络或带界面试飞。
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -117,9 +121,9 @@
 | 已集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
 | 已集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |
 | 已集成 · AF-04 v5 | [提前判断与净距](docs/flybrain-timing-v5.md#cost) | 672 场，132,604 个神经窗。冲突恢复 4/4，相对 Drift 收回 2.97～6.16 米净距。无冲突直行 3/4 降到 1/4，未达标 |
-| 本地完成 · 观测时长 | [同一 Drift 历史逐窗核对](docs/flybrain-sampling.md#time) | 两批各 544 个读数。T 组第 23 窗无冲突方向的连续投影都未超过阈值，灰度读数有 2 个方向超过 |
-| 本地完成 · 像素采样 | [零偏移核对与固定偏移重绘](docs/flybrain-sampling.md#phase) | 两批共 4,096 份单眼图像与原记录一致。G 组在 8 个相位上要等到第 25 窗才全部分对。T 组第 32 窗仍有误分 |
-| 本地完成 · 两行估计 | [同一时刻比较亮斑位置误差](docs/flybrain-spec.md#symmetry) | T 组八相位最大漂移误差从 0.124575 降至 0.004113 像素。仍有 14 条变差，原阈值下第 23 窗无冲突全部开放 |
+| 已集成 · 观测时长 | [同一 Drift 历史逐窗核对](docs/flybrain-sampling.md#time) | 两批各 544 个读数。T 组第 23 窗无冲突方向的连续投影都未超过阈值，灰度读数有 2 个方向超过 |
+| 已集成 · 像素采样 | [零偏移核对与固定偏移重绘](docs/flybrain-sampling.md#phase) | 两批共 4,096 份单眼图像与原记录一致。G 组在 8 个相位上要等到第 25 窗才全部分对。T 组第 32 窗仍有误分 |
+| 已集成 · 两行估计 | [同一时刻比较亮斑位置误差](docs/flybrain-spec.md#symmetry) | T 组八相位最大漂移误差从 0.124575 降至 0.004113 像素。仍有 14 条变差，原阈值下第 23 窗无冲突全部开放 |
 | 本地完成 · 适用范围 | [纵向偏移与漂移区间](docs/flybrain-vertical.md#bounds) | 两批各 34,816 个区间覆盖相应投影。T07、T08 第 32 窗在所测网格上仍跨原阈值 |
 | P1 · 区间精度 | [固定图像，细化搜索](docs/flybrain-vertical.md#next) | 对比区间宽度、未定项和耗时。分别保留同图异位置反例和仍未确定的情况 |
 | P1 · 独立闭环 | 从图像诊断中提出可检验的候选，另行登记 | 新几何和镜像先经独立参考分层。保留净距、恢复、直行、失败方向及直传对照，逐步复算和网络重算后分别判定 |

@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.41](docs/flybrain-spec.md#vertical)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.41](docs/flybrain-spec.md#vertical)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -172,7 +172,7 @@ python setup.py
 
 [离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。[两行估计](docs/flybrain-sampling.md#symmetry)在上下两行完全相同的亮斑上减小了最大漂移误差，未接入驾驶。默认 Original 和既有评分保持不变。
 
-[纵向偏移诊断](docs/flybrain-vertical.md#run)另用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。
+本地 0.41 分支的[纵向偏移诊断](docs/flybrain-vertical.md#run)另用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。
 
 ## 双机共享时钟（MA-01）
 

@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入 v5 提前判断和三个对照的回放。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入 v5 提前判断和三个对照的回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入[逐窗观测与水平采样诊断](flybrain-sampling.md#run)。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -79,7 +79,7 @@
 
 含[采样诊断](flybrain-sampling.md#run)的源码另支持 `.\FlyBrain.cmd avoid sampling "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。按输出路径打开 `sampling.json`。以 v5 为例，在 `Windows` 找 T04 原向的第 23 窗，在 `Phases` 对照同一航迹下改变像素位置后的漂移。同目录的 [`symmetry.json`](flybrain-sampling.md#symmetry) 可对比两行亮斑的位置估计与原灰度重心。偏移和两行估计只用于离线复核，不会进入驾驶或回放。
 
-[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。
+本地 0.41 分支的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。
 
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 

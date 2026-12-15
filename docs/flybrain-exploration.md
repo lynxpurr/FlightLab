@@ -1,6 +1,6 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-15 · AF-01～04 已合入 `develop`，视觉与避让见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 和 [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
+2026-12-15 · AF-01～04 已合入 `develop`，视觉与避让见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
