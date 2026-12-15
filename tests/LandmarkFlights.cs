@@ -49,7 +49,7 @@ static partial class ExplorationBatch
     };
 
     // The same open-loop steering sequence in every layout. It never reads the scene.
-    static Steering RandomTurn(int window)
+    internal static Steering RandomTurn(int window)
     {
         var rng = new Random(63002 + window / 20);
         return new((rng.NextDouble() - .5) * .24, (rng.NextDouble() - .5) * .30);

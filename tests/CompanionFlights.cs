@@ -83,9 +83,20 @@ static partial class CompanionBatch
 
     // Independent of PairClock, the incremental cache and all recorded commands.
     // Recover the last sighting by searching rebuilt local observations only.
-    static Trace Rebuild(Trial trial, Identity id)
+    static CompanionMemory? Recall(List<Decision> log, Bearing marker)
     {
-        var scene = new TwinScene(true, true, false);
+        if (marker.Visible) return new(marker.Azimuth, 0);
+        for (int age = 1; age <= Math.Min(log.Count, CompanionMemory.Lifetime); age++)
+        {
+            var old = log[^age].Request.Sense.Other;
+            if (old.Visible) return new(old.Azimuth, age);
+        }
+        return null;
+    }
+
+    static Trace Rebuild(Trial trial, Identity id, IPairScene? layout = null)
+    {
+        var scene = layout ?? new TwinScene(true, true, false);
         var a = scene.Start(Seat.A);
         var b = scene.Start(Seat.B);
         var left = PairPose.Capture(a);
@@ -98,21 +109,7 @@ static partial class CompanionBatch
             var marker = LandmarkScene.Project(self.Position, self.Attitude, peer.Position);
             var sense = new PairSense(self.Local, new(marker.Visible, marker.Azimuth, marker.Elevation, 0), PairSignal.None);
             var request = new PairRequest(id.Run, seat, session, log.Count, log.Count * WindowSteps, sense);
-            CompanionMemory? memory = null;
-            if (Enabled(trial, seat))
-            {
-                if (marker.Visible) memory = new(marker.Azimuth, 0);
-                else
-                {
-                    for (int age = 1; age <= Math.Min(log.Count, CompanionMemory.Lifetime); age++)
-                    {
-                        var old = log[^age].Request.Sense.Other;
-                        if (!old.Visible) continue;
-                        memory = new(old.Azimuth, age);
-                        break;
-                    }
-                }
-            }
+            var memory = Enabled(trial, seat) ? Recall(log, marker) : null;
             log.Add(Teach(request, memory));
         }
 

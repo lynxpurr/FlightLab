@@ -5,7 +5,7 @@ using static ExplorationBatch;
 static partial class TwinBatch
 {
     // Only the processes created by this batch are counted and stopped.
-    sealed class Workers(string root, Baseline model) : IDisposable
+    internal sealed class Workers(string root, Baseline model) : IDisposable
     {
         readonly List<LandmarkBrain> owned = new();
         public int Started { get; private set; }

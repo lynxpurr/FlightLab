@@ -132,8 +132,41 @@ static partial class CompanionBatch
         Check("seat exchange preserves physical histories", Aligned(reference, Fly(root, Trial.Both, swap: true), true));
         Check("one-sided switch follows the exchanged aircraft",
             Aligned(Fly(root, Trial.AOnly), Fly(root, Trial.BOnly, swap: true), true));
+        CheckProbes(Check, Reject);
         CheckRecords(root, Check, Reject);
         return passed;
+    }
+
+    static void CheckProbes(Action<string, bool> check, Action<string, string, Action> reject)
+    {
+        var id = new Identity(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var original = Rebuild(Trial.Off, id);
+        var basis = Rebuild(Trial.Off, id, new Scene(Layout.Original));
+        var mirror = Rebuild(Trial.Off, id, new Scene(Layout.Development[1]));
+        check("study teacher source equals every original frame", original.Frames.SequenceEqual(basis.Frames));
+        check("mirrored starts preserve seats and reflect the marker", basis.A[0].Request.Sense.Other.Azimuth ==
+            -mirror.A[0].Request.Sense.Other.Azimuth && mirror.Frames[0].A.Position.X == TwinScene.Offset &&
+            mirror.Frames[0].B.Position.Z == -TwinScene.Stagger);
+        int n = basis.A.FindIndex(d => !d.Request.Sense.Other.Visible);
+        var off = ProbeInput(basis.A, n, Probe.Off, id);
+        var keep = ProbeInput(basis.A, n, Probe.Keep, id);
+        var permuted = ProbeInput(basis.A, n, Probe.Permute, id);
+        check("probe varies the past only", off.Request == keep.Request && permuted.Request == keep.Request &&
+            off.History == null && keep.History?.Azimuth == basis.A[n - 1].Request.Sense.Other.Azimuth &&
+            permuted.History?.Azimuth == basis.A[n - 2].Request.Sense.Other.Azimuth &&
+            keep.Signal.Skip(1).SequenceEqual(off.Signal.Skip(1)) && keep.Signal[0] != permuted.Signal[0]);
+        check("probe clears exactly at age eleven", ProbeInput(basis.A, n + 9, Probe.Clear, id).History?.Age == 10 &&
+            ProbeInput(basis.A, n + 10, Probe.Clear, id).History == null &&
+            ProbeInput(basis.A, n + 10, Probe.Keep, id).History?.Age == 11);
+        var fit = new LandmarkFit([1, 0, 0, 0, 0], [-1, 0, 0, 0, 0]);
+        var reply = new LandmarkBrain.Response(id.A.ToString("N"), n, (n + 1) * 500, new int[18], 0, new string('0', 64));
+        var zero = Diagnose(off, reply, fit);
+        var fed = Diagnose(keep, reply, fit);
+        check("diagnostic uses actual counts and paired negative controls", fed.Outputs.Direct != fed.Outputs.Neural &&
+            fed.Outputs.Neural == zero.Outputs.Neural && fed.Outputs.Random == zero.Outputs.Random &&
+            fed.Outputs.Silent == zero.Outputs.Silent);
+        reject("spike change ahead of signal", "precedes cause", () => SignalDelta("test", Probe.Off, A,
+            [zero with { Brain = reply with { Digest = new string('1', 64) } }], [zero]));
     }
 
     static void CheckRecords(string root, Action<string, bool> check, Action<string, string, Action> reject)
