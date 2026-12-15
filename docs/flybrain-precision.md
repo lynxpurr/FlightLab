@@ -1,6 +1,6 @@
 # AF-04　相同的双眼图像能否支持相反的漂移判断
 
-2026-12-15 · [规格 §11.14](flybrain-spec.md#precision) · [六个未定窗](#transitions) · [双眼重绘](#stereo) · [时长与判据](#time) · [复现命令](#run)
+2026-12-15 · [规格 §11.14](flybrain-spec.md#precision) · [六个未定窗](#transitions) · [双眼重绘](#stereo) · [时长与判据](#time) · [复现命令](#run) · [跨窗速率初查](#rate)
 
 **能，但证据限于给定的成像模型。** 以 T07 原向、无偏移为例，前 32 帧的左右眼裁剪完全相同，两套重绘参数给出的漂移分别为 −0.353221 和 −0.345840 像素。用原规则比较绝对值，一套超过 0.35，另一套未超过。重绘满足双眼几何关系，未验证两套参数都能由飞行动力学生成。
 
@@ -113,3 +113,54 @@ python -B tests/verify_precision.py "<vertical 报告目录>" "<precision 报告
 |---|---|---|
 | G | `417795D8584BF93098A9C18A4B5F9ACA75B924109B488838C33C9E6E88EEE3C7` | `DC7BFBC163E408756A97406EFA9B65222A4EDBC9E5800786D7A32E66A358C3C7` |
 | T | `7998FE16F10B7445E1FD931BBDCC18F554D26FC25EC97AEEA02BD28BED008556` | `E031CE7CD1E638BD171FADAD4DA85C35C286AA05E648338A3B055331991B4DDE` |
+
+<a id="rate"></a>
+## 0.44 开发前初查　能否跨窗共用一个速率分界
+
+**范围。** 只读复算上面的 G、T 两份 `precision.json`。合并两批取最坏范围，神经与直传分别计算，结果一致。下表只列神经驾驶全网格，每档每窗每层共 1,024 项。第 16～32 窗每层 17,408 项，第 23～32 窗每层 10,240 项。后者从 v5 的 Early 决策窗开始，是前者的子集。两个时段共用已见历史。
+
+每窗先求绝对漂移上下界，分别除以两段中心间隔 (n − 8)/20 秒。跨窗取冲突最大上界 C 与无冲突最小下界 U。间距为 U − C，各列先用原值计算再显示六位小数。末列另列不做时间换算的像素间距，两种单位只比较间距正负。
+
+| 送达窗 | 最长边 | C（像素/秒） | U（像素/秒） | 速率间距（像素/秒） | 漂移间距（像素） |
+|---|---:|---:|---:|---:|---:|
+| 16～32 | 1/128 | 0.228984 | 0.203247 | −0.025736 | −0.193481 |
+| 16～32 | 1/256 | 0.225525 | 0.210571 | −0.014954 | −0.186401 |
+| 16～32 | 1/512 | 0.223490 | 0.216064 | −0.007426 | −0.181763 |
+| 23～32 | 1/128 | 0.228984 | 0.243815 | +0.014832 | −0.091919 |
+| 23～32 | 1/256 | 0.225525 | 0.247070 | +0.021545 | −0.085327 |
+| 23～32 | 1/512 | 0.223490 | 0.249349 | +0.025859 | −0.081177 |
+
+**为什么要同时看全网格和原位。** 全网格中，三档的 C 都来自 T01 第 32 窗，U 都来自 T08 的时段首窗。若只取双轴零偏移，1/512 档第 16～32 窗的速率间距为 +0.007858 像素/秒，加入其他偏移后变成 −0.007426。只看原位会漏掉这处重叠。
+
+**可以据此提出的问题。** 逐窗正比例换算保持同窗顺序，但会改变不同时刻之间的相对范围。第 23～32 窗的速率间距三档均为正，值得检查在其他起始窗和布局下是否稳定。第 23 窗是已有对照时刻，尚未证明它是最早可用时刻。正间距不能消除原 0.35 像素判据下的反例，也不能推断新闭环的净距、恢复或直行表现。
+
+下例用 Python 标准库复算表中的神经驾驶列。先按[复现步骤](#run)核验两批报告，再替换两处路径。改用 `Direct` 可复核直传。完整诊断的输入校验、逐项追踪与验收见[规格 §11.15](flybrain-spec.md#duration)。
+
+```python
+import json
+from pathlib import Path
+
+files = [Path("<G 批 precision.json 路径>"), Path("<T 批 precision.json 路径>")]
+batches = [json.loads(p.read_bytes()) for p in files]
+for start in (16, 23):
+    for resolution in (128, 256, 512):
+        conflict, clear = [], []
+        for batch in batches:
+            level = next(s for s in batch["Levels"] if s["Resolution"] == resolution)
+            for w in level["Windows"]:
+                n = w["Window"]
+                if w["Driver"] != "Neural" or n < start:
+                    continue
+                lo, hi = w["Shift"]["Low"], w["Shift"]["High"]
+                dt = (n - 8) / 20
+                if w["Conflict"]:
+                    upper = max(abs(lo), abs(hi))
+                    conflict.append((upper / dt, upper))
+                else:
+                    lower = max(0, lo, -hi)
+                    clear.append((lower / dt, lower))
+        assert len(conflict) == len(clear) == (33 - start) * 1024
+        c, u = max(conflict)[0], min(clear)[0]
+        px = min(v for _, v in clear) - max(v for _, v in conflict)
+        print(start, resolution, f"{c:.6f} {u:.6f} {u-c:+.6f} {px:+.6f}")
+```
