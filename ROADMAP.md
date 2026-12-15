@@ -85,7 +85,8 @@
 - [x] **决定是否进入闭环。** [73,728 条开发判断](docs/flybrain-rates.md#run)均已复核。按事先列出的顺序选第 23 窗、1/256、每秒 1/4 像素，保留四项未定回退。
 - [x] **先登记再采集。** [独立登记](docs/flybrain-rate-v6-plan.md)冻结 Rate、Q01～Q08 及镜像、等时对照、失败处理和判据。
 - [x] **验证实际收益。** [768 场复算和网络重算](docs/flybrain-rate-v6.md#run)通过，冲突层达标，无冲突层未达标。同编码直传复现全部实际操纵和航迹。
-- [ ] **复核未定回退。** 在[已见等待历史](docs/flybrain-spec.md#rate-followup)上比较固定与延后判断，不改分。
+- [x] **复核未定回退。** [已见等待历史](docs/flybrain-rate-v6.md#waiting)显示，1/256 原位下 Q07、Q08 分别需要再等 6、8 窗。
+- [ ] **检查相位影响。** 按[§11.19](docs/flybrain-spec.md#rate-followup)分别核对冲突延迟和无冲突回退，检查是否依赖原位。
 
 ### 海岸、互动与探索
 
