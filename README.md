@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.33](docs/flybrain-spec.md#route-recovery)**　单机双眼、双脑共飞和同伴记忆实验都在 [`feature/flybrain-companion`](https://github.com/lynxpurr/FlightLab/tree/feature/flybrain-companion) 分支，尚未合入 `develop`。请从该分支根目录运行这三项实验。
+**[FlyBrain 规格 0.34](docs/flybrain-spec.md#route-recovery)**　单机双眼、双脑共飞和同伴记忆实验都在 [`feature/flybrain-companion`](https://github.com/lynxpurr/FlightLab/tree/feature/flybrain-companion) 分支，尚未合入 `develop`。请从该分支根目录运行这三项实验。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -164,7 +164,7 @@ python setup.py
 
 [横穿避让 v2](docs/flybrain-avoidance-v2.md)另测 8 组新布局及镜像。宽方向完成 8 组，原版和双边缘各 4 组。宽方向横偏更大，单帧和直传也复现完成数。在 Godot 单机窗口按 **B** 换编码并重置，默认仍为原版。
 
-[交会后航迹复核](docs/flybrain-route-recovery.md#audit)显示，宽方向完成的 16 场在第 12 秒仍向外偏离。下一步将分别验证能否回到原航线，以及无冲突时是否会做多余的转向。
+[离线报告](docs/flybrain-route-recovery.md#replay)支持逐步查看有符号横偏和横向速度。[v3 航路评测](docs/flybrain-route-v3.md#results)另测 8 组新布局。给宽方向加入外部航向辅助后，4 组冲突场景均恢复航线，4 组无冲突场景仍全部过度转向。同编码直传复现所有神经航迹。
 
 ## 双机共享时钟（MA-01）
 

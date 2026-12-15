@@ -2,7 +2,8 @@
 
 ## 开发中 · 尚未发布
 
-- [FlyBrain 规格 0.33](docs/flybrain-spec.md#route-recovery)补充 AF-04 v2 的[末步横偏与速度复核](docs/flybrain-route-recovery.md#audit)，列出航路恢复和无冲突对照计划。沿用原版默认编码和既有评分。
+- [FlyBrain 规格 0.34](docs/flybrain-spec.md#route-recovery)增加 AF-04 逐步有符号横偏与横向速度曲线、交会后时段和[独立 v3 评测](docs/flybrain-route-v3.md)。航向辅助达到冲突组恢复门槛，无冲突组仍有多余转向。沿用原版默认编码和既有评分。
+- 规格 0.33 补充 AF-04 v2 的[末步横偏与速度复核](docs/flybrain-route-recovery.md#audit)，列出航路恢复和无冲突对照计划。
 - 加入[海岸练习](docs/scenarios-v0.2.md) S1～S5，支持航门、浮标、脚本交通、连续间距判定、回放接管和独立复算。
 - 加入变向侧风、通勤机横穿和多机进近。规则驾驶员可以复飞并为另一架飞机做一次横向避让。原 F6 五项保留。
 - 建立 [FLY-001 平飞基线](docs/flybrain-spec.md)。用 `level` 分别运行零输入和手写反馈控制，用 `level-replay` 复算逐帧记录。原基线独立运行。
