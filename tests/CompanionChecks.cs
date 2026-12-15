@@ -133,6 +133,7 @@ static partial class CompanionBatch
         Check("one-sided switch follows the exchanged aircraft",
             Aligned(Fly(root, Trial.AOnly), Fly(root, Trial.BOnly, swap: true), true));
         CheckProbes(Check, Reject);
+        CheckRoles(root, Check, Reject);
         CheckRecords(root, Check, Reject);
         return passed;
     }

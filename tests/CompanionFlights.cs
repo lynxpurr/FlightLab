@@ -120,22 +120,32 @@ static partial class CompanionBatch
                 Decide(Seat.A, id.A, left, right);
                 Decide(Seat.B, id.B, right, left);
             }
-            a.Advance(run.A[^1].Applied);
-            b.Advance(run.B[^1].Applied);
-            LevelBaseline.CheckState(a, 0, run.A[^1].Applied);
-            LevelBaseline.CheckState(b, 0, run.B[^1].Applied);
-            var nextA = PairPose.Capture(a);
-            var nextB = PairPose.Capture(b);
-            var gap = Sweep(left, right, nextA, nextB);
-            var endA = Termination(a, step, null);
-            var endB = Termination(b, step, null);
-            OpenEnd? end = gap.Metres <= 0 || endA == OpenEnd.Contact || endB == OpenEnd.Contact
-                ? OpenEnd.Contact : endA ?? endB ?? (step == ShortSteps ? OpenEnd.Complete : null);
-            run.Frames.Add(new(step, nextA, nextB, gap, end));
-            if (end != null) break;
-            left = nextA;
-            right = nextB;
+            var next = AdvanceFrame(run, a, b, null);
+            run.Frames.Add(next);
+            if (next.End != null) break;
+            left = next.A;
+            right = next.B;
         }
         return run;
+    }
+
+    static PairFrame AdvanceFrame(Trace run, Flight a, Flight b, PairTrack? track)
+    {
+        var before = run.Frames[^1];
+        int step = before.Tick + 1;
+        (PairPose Pose, OpenEnd? End) Advance(Seat seat, Flight plane)
+        {
+            if (track?.Seat == seat) return (track.Sample(step), null);
+            var applied = run.Log(seat)[^1].Applied;
+            plane.Advance(applied);
+            LevelBaseline.CheckState(plane, 0, applied);
+            return (PairPose.Capture(plane), Termination(plane, step, null));
+        }
+        var left = Advance(Seat.A, a);
+        var right = Advance(Seat.B, b);
+        var gap = Sweep(before.A, before.B, left.Pose, right.Pose);
+        OpenEnd? end = gap.Metres <= 0 || left.End == OpenEnd.Contact || right.End == OpenEnd.Contact
+            ? OpenEnd.Contact : left.End ?? right.End ?? (step == ShortSteps ? OpenEnd.Complete : null);
+        return new(step, left.Pose, right.Pose, gap, end);
     }
 }

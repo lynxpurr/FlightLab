@@ -122,6 +122,7 @@ static partial class CompanionBatch
     static StudyPlan StudyProtocol(string stage) => stage switch
     {
         "signals" => SignalPlan(),
+        "roles" => RolePlan(),
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
@@ -150,6 +151,7 @@ static partial class CompanionBatch
         switch (stage)
         {
             case "signals": Signals(study); break;
+            case "roles": Roles(root, study); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");
