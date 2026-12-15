@@ -67,12 +67,12 @@ static partial class ExplorationBatch
     sealed record BearingPreview(int Tick, decimal ChangePx);
     static BearingPreview[]? PreviewBearing(AvoidCase c, AvoidTrace trace)
     {
-        if (c.Bearing != BearingMode.Drift || c.View != ViewMode.Full) return null;
+        if (!UsesDrift(c.Bearing) || c.View != ViewMode.Full) return null;
         var centres = new List<decimal>();
         var points = new List<BearingPreview>();
         foreach (var d in trace.Inputs.Skip(1))
         {
-            if (d.Request.Tick > BearingDecision || d.Delivered is not { Left: { } left, Right: { } right }) break;
+            if (d.Request.Tick > DecisionTick(c.Bearing) || d.Delivered is not { Left: { } left, Right: { } right }) break;
             centres.Add(((decimal)left.X + (decimal)right.X) / 2);
             if (centres.Count < 16) continue;
             decimal change = Math.Abs(centres.Take(8).Average() - centres.TakeLast(8).Average());
@@ -84,7 +84,7 @@ static partial class ExplorationBatch
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
     static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? control, RouteResult? metrics = null,
-        ReturnContrast? alternate = null)
+        ReturnContrast? alternate = null, ReturnContrast? drift = null)
     {
         var origin = Start(c.Heading);
         float[] Point(Vector3 p) => [Vector3.Dot(p - origin.Pos, origin.Nose), Vector3.Dot(p - origin.Pos, origin.Right)];
@@ -127,6 +127,7 @@ static partial class ExplorationBatch
         return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading,
             Variant = c.Label(), Control = control == null ? null : c.Baseline().Label(),
             c.Driver, c.View, trace.Run, trace.Bearings, Preview = PreviewBearing(c, trace), ReturnContrast = alternate,
+            DriftContrast = drift, DecisionTick = trace.Bearings == null ? (int?)null : DecisionTick(c.Bearing),
             Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route), Metrics = metrics,
             Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
@@ -146,7 +147,7 @@ static partial class ExplorationBatch
             output.Write(Encoding.UTF8.GetBytes(parts[0]));
             JsonSerializer.Serialize(output, new
             {
-                batch.Format, batch.PlanHash, batch.Neural, batch.Scores, batch.Bearing,
+                batch.Format, batch.PlanHash, batch.Neural, batch.Scores, batch.Bearing, batch.Timing,
                 RouteScores = routeScores, Flights = flights
             }, Json);
             output.Write(Encoding.UTF8.GetBytes(parts[1]));

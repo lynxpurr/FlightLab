@@ -13,6 +13,8 @@ static partial class ExplorationBatch
         public string? RoutesHash { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public BearingScore? Bearing { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public TimingScore? Timing { get; init; }
     }
     sealed record AvoidPair(string Test, string Control, int LastCommonStep, int? FirstPulse, int? FirstAction,
         int? FirstPosition, double? MinimumChangeM, bool SameWorld);
@@ -42,8 +44,8 @@ static partial class ExplorationBatch
 
     public static void Avoidance(string root, string mode, string? folder = null, string? source = null)
     {
-        bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing";
-        if (mode is "neural" or "regression" or "holdout" or "route" or "bearing" or "recompute" or "history" or "crossing" or "optics" or "onset" or "prefix" && source == null) throw new InvalidDataException("Missing AF-02 source");
+        bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing";
+        if (mode is "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "recompute" or "history" or "crossing" or "optics" or "onset" or "prefix" && source == null) throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-{Guid.NewGuid():N}"));
         bool neural = source != null;
@@ -65,6 +67,7 @@ static partial class ExplorationBatch
                 "holdout" => HoldoutProtocol,
                 "route" => RouteProtocol,
                 "bearing" => BearingProtocol,
+                "timing" => TimingProtocol,
                 _ => AvoidProtocol
             };
             AvoidPass(root, dir, model, null, neural, format);
@@ -96,17 +99,19 @@ static partial class ExplorationBatch
     {
         bool neural = model != null;
         bool variants = format != AvoidProtocol;
-        bool bearing = format == BearingProtocol;
+        bool timing = format == TimingProtocol;
+        bool bearing = timing || format == BearingProtocol;
         bool route = bearing || format == RouteProtocol;
         var (registration, expected) = format switch
         {
+            TimingProtocol => ("flybrain-timing-v5-plan.md", TimingPlanHash),
             BearingProtocol => ("flybrain-bearing-v4-plan.md", BearingPlanHash),
             RouteProtocol => ("flybrain-route-v3-plan.md", RoutePlanHash),
             _ => ("flybrain-avoidance-v2-plan.md", VariantPlanHash)
         };
         if (variants && (!neural || Hash(Path.Combine(root, "docs", registration)) != expected))
             throw new InvalidDataException("AF-04 requires frozen registration and AF-02 source");
-        var cases = bearing ? BearingPlan() : route ? RoutePlan() : variants ? VariantPlan(format) : AvoidPlan(neural);
+        var cases = bearing ? BearingPlan(timing) : route ? RoutePlan() : variants ? VariantPlan(format) : AvoidPlan(neural);
         int horizon = route ? RouteSteps : AvoidLayout.Steps;
         string routesFile = Path.Combine(dir, "routes.json");
         string summary = Path.Combine(dir, "summary.json");
@@ -115,9 +120,11 @@ static partial class ExplorationBatch
         var plan = Encode(new
         {
             Format = format, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = horizon,
-            AircraftRadius = PairClock.Radius, Assist = bearing ? "height-speed-v1; Return, Wait, Drift: compass yaw" :
+            AircraftRadius = PairClock.Radius, Assist = timing ? "height-speed-v1; Return, Wait, Drift, Wait23, Early: compass yaw" :
+                bearing ? "height-speed-v1; Return, Wait, Drift: compass yaw" :
                 route ? "height-speed-v1; Return only: compass yaw" : "height-speed-v1",
-            Encoding = bearing ? $"Original/Wide/Return/Wait/Drift; registration {BearingPlanHash}" :
+            Encoding = timing ? $"Original/Wide/Return/Wait/Drift/Wait23/Early; registration {TimingPlanHash}" :
+                bearing ? $"Original/Wide/Return/Wait/Drift; registration {BearingPlanHash}" :
                 route ? $"Original/Wide/Return; registration {RoutePlanHash}" : variants
                 ? $"Original/Rim/Wide; gain >= {MinimumGain}/8, no new failures; registration {VariantPlanHash}"
                 : "disc-repulsion-v1",
@@ -138,6 +145,8 @@ static partial class ExplorationBatch
             .ToDictionary(k => k, k => RouteReference(k.Layout, k.Heading)) : null;
         var measurements = new Dictionary<AvoidCase, (OpenEnd End, RouteResult Result)>();
         var returnCosts = new List<CommonCost>();
+        var earlyCosts = new List<CommonCost>();
+        var directions = new List<TimingDirection>();
         using var worker = compute ? new LandmarkBrain(root) : null;
         if (worker != null && worker.Profile != model!.Network) throw new InvalidDataException("AF-04 network identity");
         var runs = new List<AvoidRun>();
@@ -155,7 +164,7 @@ static partial class ExplorationBatch
             var control = c.Variant == VisualVariant.Original ? null : block[c.Baseline()];
             if (references != null)
                 measurements.Add(c, (trace.Run.End, MeasureRoute(c, trace, references[(c.Layout, c.Heading)], control)));
-            ReturnContrast? alternate = null;
+            ReturnContrast? alternate = null, drift = null;
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
             if (c.View == ViewMode.Full && (bearing ? c.Assisted : c.Driver == Pilot.Neural))
@@ -172,25 +181,38 @@ static partial class ExplorationBatch
             if (control != null)
             {
                 var baseline = CompareAvoid(trace, control);
-                if ((c.View == ViewMode.Blind || (c.Variant == VisualVariant.Rim || c.Bearing == BearingMode.Drift) && c.View == ViewMode.Image) &&
+                if ((c.View == ViewMode.Blind || (c.Variant == VisualVariant.Rim || UsesDrift(c.Bearing)) && c.View == ViewMode.Image) &&
                     (!baseline.SameWorld || baseline.FirstPulse != null || baseline.FirstAction != null))
                     throw new InvalidDataException("AF-04 inactive variant changed the control");
                 pairs.Add(baseline);
-                if (c.Bearing == BearingMode.Drift)
+                if (UsesDrift(c.Bearing))
                 {
-                    var originalReturn = block[c with { Bearing = BearingMode.Off }];
-                    var versusReturn = CompareAvoid(trace, originalReturn);
-                    pairs.Add(versusReturn);
-                    int common = versusReturn.LastCommonStep;
-                    returnCosts.Add(new(originalReturn.Run.Name, common, Cost(trace, RouteSeries(trace), common),
-                        Cost(originalReturn, RouteSeries(originalReturn), common)));
-                    if (plots != null) alternate = new(versusReturn, returnCosts[^1]);
-                    if (baseline.FirstAction <= BearingDecision || baseline.FirstPulse < BearingDecision)
+                    int decision = DecisionTick(c.Bearing);
+                    if (baseline.FirstAction <= decision || baseline.FirstPulse < decision)
                         throw new InvalidDataException("AF-04 changed response before bearing decision");
+                    ReturnContrast Contrast(BearingMode mode)
+                    {
+                        var other = block[c with { Bearing = mode }];
+                        var pair = CompareAvoid(trace, other);
+                        pairs.Add(pair);
+                        int common = pair.LastCommonStep;
+                        return new(pair, new(other.Run.Name, common, Cost(trace, RouteSeries(trace), common),
+                            Cost(other, RouteSeries(other), common)));
+                    }
+                    alternate = Contrast(BearingMode.Off);
+                    if (c.Bearing == BearingMode.Drift) returnCosts.Add(alternate.Cost);
+                    else
+                    {
+                        earlyCosts.Add(alternate.Cost);
+                        drift = Contrast(BearingMode.Drift);
+                        earlyCosts.Add(drift.Cost);
+                        if (c.Driver == Pilot.Neural && c.View == ViewMode.Full)
+                            directions.Add(TimingRow(c, block, measurements));
+                    }
                 }
             }
             if (c.Driver == Pilot.Neural) pairs.Add(CompareAvoid(trace, block[c with { Driver = Pilot.Direct }]));
-            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null, alternate));
+            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null, alternate, drift));
         }
         worker?.Close();
         string results = Encode(pairs);
@@ -203,18 +225,23 @@ static partial class ExplorationBatch
         }
         RouteScore[]? routeScores = null;
         BearingScore? bearingScore = null;
+        TimingScore? timingScore = null;
         if (route)
         {
-            if (bearing) bearingScore = ScoreBearing(measurements);
+            if (timing) timingScore = ScoreTiming(directions);
+            else if (bearing) bearingScore = ScoreBearing(measurements);
             else routeScores = [ScoreRoute(true, measurements), ScoreRoute(false, measurements)];
-            var metrics = bearing
+            var metrics = timing
+                ? Encode(new { Scores = timingScore, Runs = cases.Select(c => measurements[c].Result),
+                    Directions = directions, DriftVsReturn = returnCosts, EarlyContrasts = earlyCosts })
+                : bearing
                 ? Encode(new { Scores = bearingScore, Runs = cases.Select(c => measurements[c].Result), DriftVsReturn = returnCosts })
                 : Encode(new { Scores = routeScores, Runs = cases.Select(c => measurements[c].Result) });
             if (saved == null) File.WriteAllText(routesFile, metrics);
             else if (File.ReadAllText(routesFile) != metrics) throw new InvalidDataException("AF-04 changed route metrics");
         }
         var index = Encode(new AvoidIndex(format, neural, Hash(planFile), Hash(pairsFile), runs.ToArray())
-            { Scores = scores, RoutesHash = route ? Hash(routesFile) : null, Bearing = bearingScore });
+            { Scores = scores, RoutesHash = route ? Hash(routesFile) : null, Bearing = bearingScore, Timing = timingScore });
         if (saved == null) File.WriteAllText(summary, index);
         else if (File.ReadAllText(summary) != index || File.ReadAllText(pairsFile) != results)
             throw new InvalidDataException("AF-04 changed summary or comparisons");
@@ -223,6 +250,7 @@ static partial class ExplorationBatch
         if (routeScores != null && compute && saved != null)
             foreach (var score in routeScores) Console.WriteLine(Encode(score));
         if (bearingScore != null && compute && saved != null) Console.WriteLine(Encode(bearingScore));
+        if (timingScore != null && compute && saved != null) Console.WriteLine(Encode(timingScore));
         string method = saved == null ? "recorded" : compute ? "recomputed" : "offline";
         int windows = runs.Where(r => r.Name.Contains("-Neural-")).Sum(r => r.Windows);
         Console.WriteLine($"PASS AF-04 {method}: {runs.Count} flights, {runs.Sum(r => r.Steps)} steps, " +
