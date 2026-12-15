@@ -1,6 +1,6 @@
 # MA-03　两个独立神经实例共飞
 
-2026-12-14 · Native 开发实验与 Godot 实时观察 · [共享时钟](flybrain-interaction.md#clock) · [单脑对照](flybrain-encounter.md#results) · [路线图](../ROADMAP.md#autonomy)
+2026-12-15 · Native 开发实验与 Godot 实时观察 · [共享时钟](flybrain-interaction.md#clock) · [单脑对照](flybrain-encounter.md#results) · [路线图](../ROADMAP.md#autonomy)
 
 **结果。** 两个进程分别用同一份 AF-02 冻结候选驾驶飞机。保持本机能看见同伴，只改变同伴能否看见本机，A 和 B 的操纵分别在第 193 和 205 步出现差异。脉冲直传逐步复现了互相可见时的双机状态和操纵。这个实验验证了合成感觉下的双向反馈，尚无自发合作或网络结构优势的证据。
 
@@ -148,4 +148,20 @@ A 在第 120 步先出现第 14 路脉冲的差异（从零编号，塔标记仰
 
 最初的 Windows 试跑只测到了虚拟环境启动器，已排除其资源数据。有效批次使用 `FLY-004/ma-03-dev-v2`，由子进程报告实际解释器身份。[进程检查](../tests/TwinWorkers.cs)覆盖 8 个先后启动的实例及其启动器，4 个正常退出、4 个故障诊断强制回收，结束时残留为零。
 
-`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本节计时仅覆盖无窗口 Native 短测。另见[实时观察窗口](#viewer)的功能验证。后续[MA-04](flybrain-interaction.md#pairs)需分开验证指定任务、单向跟随和双向互动。
+`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本节计时仅覆盖无窗口 Native 短测。另见[实时观察窗口](#viewer)的功能验证。后续 [MA-04 草案](flybrain-companion.md)分开验证外部记忆、单向跟随和双向互动。
+
+<a id="validation"></a>
+
+## 集成前验证清单
+
+下表对应 2026-12-14 的本地实现 `59cbf9b`。命令按复核目的分组。常规 Windows 工作流不覆盖私有模型和桌面图形检查。
+
+| 验证范围 | 可复核入口 | 本机基线与预期 |
+|---|---|---|
+| 原生与常规交互 | `.\run.cmd check`、`.\run.cmd smoke`、`.\run.cmd trials` | 527 项原生检查、92 项 Godot 检查、5 项常规试飞。新测试可增加数量，须逐项排除旧用例丢失 |
+| 无模型共飞 | `twin check`、`twin verify`、`twin smoke --teacher`、`twin smoke --free --teacher` | 6 场规则对照可复算。窗内暂停、共同提交、短测与长场前缀一致，忽略第 420 步的短测终止标记 |
+| 真实神经批次 | 上文 `twin verify` 和 `twin recompute` | 只采用 v2 记录。复算与重新计算神经回复分列。2,000 个隔离窗和 980 个配对场次内的单机神经窗合计 2,980 个 |
+| 神经窗口 | 两种长度分别执行 `twin smoke`、`twin capture`，长场加 `--free` | 短场 421 帧、两侧共 140 窗。长场 7,201 帧、两侧共 2,400 窗。核对两席会话独立、回看恢复、完成后不重启进程 |
+| 兼容与退出 | 复跑 MA-01、AF-02、MA-02 和 CT-06 教师回归。检查错误候选、启动中断、迟到回复和退出 | 既有对照不漂移。试飞关闭后核对实际解释器及启动器都已退出。无窗口故障注入与窗口退出分别记录 |
+
+表内 `twin` 子命令均由 `.\FlyBrain.cmd` 启动，模型和批次参数见上文。长场的状态与信号摘要保存在[窗口检查](../game/TwinSmoke.cs)中。窗口内回看依赖内存中的历史帧，退出后不保留完整长场 JSONL。当前未做 60 秒直传配对、独立新布局评测、Chrono 双脑或带界面长期性能验收。

@@ -6,12 +6,13 @@
 
 <a id="integration"></a>
 
-## 代码与发布状态（2026-12-14）
+## 代码与发布状态（2026-12-15）
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
 | 开发基线 | `develop` · `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
+| 功能分支 | `feature/flybrain-twin` · 实现截至 `59cbf9b` | [MA-03 共飞与复核](docs/flybrain-twin.md#validation)已在本地验证，待集成。窗口能力和命令尚未进入 `develop` |
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -28,7 +29,7 @@
 
 本轮规划针对脚本交通。自主 NPC、竞技玩法和神经驾驶有各自的验收条件。P4a、P4b 是[游戏设计](docs/design.md)的工作分组，M0～M6 是 [FlyBrain](docs/flybrain-spec.md) 的研究里程碑，两者都不能直接当作已发布的版本号。
 
-## FlyBrain 研究进展（2026-12-14）
+## FlyBrain 研究进展（2026-12-15）
 
 [平飞 B1](docs/flybrain-spec.md) 和 [海岸 Coast-B0](docs/flybrain-coast-training.md#results) 都能用神经计数完成各自的任务。两者共用 18 对刺激与读出节点，观测、训练尺度和输出不同。现有对照未显示网络中其余连接带来额外收益。海岸试飞已验证任务成绩与回放一致性，带界面运行速度仍待实测。
 
@@ -71,7 +72,7 @@
 
 ### 自主探索与多机互动
 
-**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在功能分支完成 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。下一步分别设计编队、避让与共同探索对照。
+**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在功能分支完成 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。下一步先检验短期方位记忆是否改变后续行为。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -80,7 +81,9 @@
 | 已集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
 | 已集成 · MA-02 | [神经驾驶员与规则同伴](docs/flybrain-encounter.md#results) | 复现 8 场单机记录，完成 28 场双机对照与 1,920 个双机神经窗重算。仅 NPC 发起扰动时出现双向操纵差异，直传复现 14/14 组世界状态 |
 | 待集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程。观察窗口复现 Both 的 421 帧和 140 个控制窗。[60 秒延长观察](docs/flybrain-twin.md#free)中两机交错后持续分离 |
-| P2 · MA-04 互动对照 | [分开设计任务与自由探索](docs/flybrain-interaction.md#pairs)。另用 AF-03～04 检查视觉和避让 | 先登记单向、双向与预录同伴条件，冻结初态、覆盖与间隔指标，保留无响应场次和直传对照 |
+| P1 · MA-03 集成准备 | 按[验证清单](docs/flybrain-twin.md#validation)区分常规 Windows、私有模型和图形检查 | 保留短测、长场与旧版复算入口。分别核对完整场、异常退出和零残留。合入后再更新开发基线 |
+| P1 · MA-04 首项提案 | [同伴短期记忆与无模型复算](docs/flybrain-companion.md#first) | 先对齐关闭辅助的 60 秒教师基线，再验证失去、过期、重见、暂停、重置、串席与篡改反例 |
+| P2 · MA-04 互动对照 | [单向跟随、双方响应和新布局](docs/flybrain-companion.md#matrix)。另用 AF-03～04 检查视觉和避让 | 分开报告单侧重见、双方重聚与持续结伴。冻结配对和失败口径，保留无响应、预录及同编码直传对照 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
 
