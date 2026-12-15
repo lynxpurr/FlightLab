@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.43](docs/flybrain-spec.md#precision)加入 [`avoid precision` 和独立核验](docs/flybrain-precision.md#run)。在已见双眼图像上核对区间细化和同图跨阈值反例。保留 `avoid vertical` 默认结果及原评分。
 - [FlyBrain 规格 0.42](docs/flybrain-spec.md#precision)汇总已见 G、T 两批[全部未定窗](docs/flybrain-vertical.md#inventory)，规定三档搜索精度、逐项核对和同图跨阈值反例的验收方法。本次只更新分析与计划。
 - [FlyBrain 规格 0.41](docs/flybrain-spec.md#vertical)加入 [AF-04 纵向偏移复核](docs/flybrain-vertical.md)。`avoid vertical` 分列两行估计、单列中心、灰度重心回退和缺眼，用灰度取整范围检查原阈值下的未定项。未接入驾驶。
 - [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将观测时长、水平亚像素采样和两行亮斑估计的离线诊断合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。

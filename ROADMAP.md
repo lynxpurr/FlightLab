@@ -16,7 +16,7 @@
 | PR #12 | [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
 | 开发基线 | `develop` · [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
 | 本地诊断 · 0.41 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
-| 开发计划 · 0.42 | [区间精度与歧义](docs/flybrain-spec.md#precision) | 已核对 1/128 像素的逐窗基线。细化搜索和完整双眼重绘尚待实现 |
+| 本地诊断 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) | 各批独立计分。v5 冲突净距改善，无冲突直行未达标。原版仍为默认。MA-04 留出未改善重聚 |
 
 **PR #11 审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
@@ -38,6 +38,8 @@
 **采样回归**　复查 `02740e1` 时，Native 719 项、相机 17 项、Python 两组 10 和 34 项及模拟协议检查通过。离线复算 G 组 480 场和 T 组 672 场。原 `prefix` 两份输出与修改前逐字节一致，4,096 份零偏移单眼裁剪与归档一致。两批 `sampling.json` 和 `symmetry.json` 均复现[记录的哈希](docs/flybrain-sampling.md#run)。未重跑真实网络或带界面试飞。
 
 **纵移回归**　复查本地 `4290c36` 时，Native 732 项、相机 17 项、Python 两组 10 和 34 项及模拟协议检查通过。G、T 归档重新离线复算，两批共 69,632 个区间覆盖对应投影。[四份诊断报告](docs/flybrain-vertical.md#run)与 0.41 记录逐字节相同。独立抽查 119 个区间的端点，另核对全部未定项。未新增闭环试飞。
+
+**精度回归**　对应本地 `01a74a0`，Native 750 项、相机 17 项、Python 两组 10 和 34 项及模拟协议检查通过。两批三档共 208,896 个漂移区间逐项核对，独立抽查 612 个区间的双端点。[独立重绘](docs/flybrain-precision.md#run)核对 200,336 份单眼图像。两轮确定性报告逐字节一致。未重跑真实网络、PyChrono 或带界面试飞。
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -99,7 +101,7 @@
 
 **[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在开发分支提供 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
 
-**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。[亚像素复核](docs/flybrain-sampling.md#phase)显示，T 组每个受测窗都存在跨相位重叠。[两行灰度估计](docs/flybrain-sampling.md#symmetry)减小了最大误差，但只覆盖两行对称的亮斑。[纵移复核](docs/flybrain-vertical.md#bounds)给出了不要求上下对称的漂移区间。[六个未定窗](docs/flybrain-vertical.md#inventory)中，T 组第 27、32 窗各有 256 项未定，连续投影却分别在阈值两侧。先检查搜索精度，再验证哪些判断确实无法从灰度唯一恢复。新的驾驶候选和布局尚未登记。
+**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。[亚像素复核](docs/flybrain-sampling.md#phase)显示，按原灰度重心计算，T 组每个受测窗都存在跨相位重叠。[两行灰度估计](docs/flybrain-sampling.md#symmetry)减小了最大误差，但只覆盖两行对称的亮斑。[纵移复核](docs/flybrain-vertical.md#bounds)给出了不要求上下对称的漂移区间。[六个未定窗](docs/flybrain-vertical.md#inventory)中，T 组第 27、32 窗各有 256 项未定，连续投影却分别在阈值两侧。[完整重绘](docs/flybrain-precision.md#stereo)在这两个窗分别找到 4、256 项同图跨阈值反例。下一步分别检查时长、分层间距和判据。新的驾驶候选和布局尚未登记。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -128,8 +130,8 @@
 | 已集成 · 像素采样 | [零偏移核对与固定偏移重绘](docs/flybrain-sampling.md#phase) | 两批共 4,096 份单眼图像与原记录一致。G 组在 8 个相位上要等到第 25 窗才全部分对。T 组第 32 窗仍有误分 |
 | 已集成 · 两行估计 | [同一时刻比较亮斑位置误差](docs/flybrain-spec.md#symmetry) | T 组八相位最大漂移误差从 0.124575 降至 0.004113 像素。仍有 14 条变差，原阈值下第 23 窗无冲突全部开放 |
 | 本地完成 · 适用范围 | [纵向偏移与漂移区间](docs/flybrain-vertical.md#bounds) | 两批各 34,816 个区间覆盖相应投影。T07、T08 第 32 窗在所测网格上仍跨原阈值 |
-| P1 · 区间精度 | [固定图像，分三档细化](docs/flybrain-spec.md#precision) | 每档每批 34,816 条。复现原界限，检查细档逐项包含于粗档，按窗报告宽度、判断变化、工作量和耗时 |
-| P1 · 像素歧义 | [复查仍未定的双眼历史](docs/flybrain-vertical.md#next) | 重绘后核对逐眼字节及阈值两侧的漂移。说明满足的成像约束，保留未解项。独立论证观测时间和判据 |
+| 本地完成 · 区间精度 | [三档细化与双眼反例](docs/flybrain-precision.md#transitions) | 每种驾驶在原 1,034 项未定中有 34 项得到确定判断，426 项找到反例，574 项未解。仅限成像模型 |
+| P1 · 时长与判据 | [固定时长看分层，固定判据看变化](docs/flybrain-spec.md#duration) | 追踪首次确定与后续变化。分开报告每窗间距和跨窗共用分界的限制，检查移去一个完整布局后的变化 |
 | P1 · 独立闭环 | 从图像诊断中提出可检验的候选，另行登记 | 新几何和镜像先经独立参考分层。保留净距、恢复、直行、失败方向及直传对照，逐步复算和网络重算后分别判定 |
 | P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#stages) 分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |

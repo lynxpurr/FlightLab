@@ -81,6 +81,8 @@
 
 本地分支在 0.41 加入的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。若 `Shift` 本身为空，则没有可用区间。可按[未定窗复核示例](flybrain-vertical.md#run)分组，T 组神经驾驶应在第 27、31、32 窗分别得到 256、4、256 项。
 
+本地 0.43 的 [`avoid precision`](flybrain-precision.md#run)沿用相同参数。`precision.json` 给出三档区间与未定项的去向，`elapsed.json` 单列计时。在 `ambiguity.json` 的 `Checks` 中找 `T07-R-Neural-Full-Drift` 第 32 窗、双轴零偏移。比较 `Result.Low` 和 `Result.High` 的 `ShiftPx`，两者绝对值分处 0.35 两侧。可用[独立核验程序](../tests/verify_precision.py)检查两套参数是否都能逐眼重绘 `Inputs`。
+
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 
 ## 在 Godot 里切换物理引擎

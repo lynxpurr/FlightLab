@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.42](docs/flybrain-spec.md#precision)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.43](docs/flybrain-spec.md#precision)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -170,9 +170,11 @@ python setup.py
 
 [v5 提前判断](docs/flybrain-timing-v5.md#results)另用 8 组更接近冲突分界的布局。把决策提前 0.45 秒，冲突组相对同批 Drift 多留出 2.97～6.16 米净距，双向恢复保持 4/4。无冲突双向完成且未过度转向从 3/4 降至 1/4，未达登记目标。[回放 T08](docs/guide.md#vision)可对照两次独立试飞，查看第 139 步开始的操纵差异。
 
-[离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。[两行估计](docs/flybrain-sampling.md#symmetry)在上下两行完全相同的亮斑上减小了最大漂移误差，未接入驾驶。默认 Original 和既有评分保持不变。
+[离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。用原灰度重心计算时，T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。[两行估计](docs/flybrain-sampling.md#symmetry)在上下两行完全相同的亮斑上减小了最大漂移误差，未接入驾驶。默认 Original 和既有评分保持不变。
 
-本地分支从 0.41 起支持[纵向偏移诊断](docs/flybrain-vertical.md#run)，用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。0.42 规划用相同图像检查[六个未定窗](docs/flybrain-vertical.md#inventory)对搜索精度的敏感性。
+本地分支从 0.41 起支持[纵向偏移诊断](docs/flybrain-vertical.md#run)，用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。
+
+0.43 新增 [`avoid precision`](docs/flybrain-precision.md#run)，在同一批图像上比较三档搜索精度。以 T07 第 32 窗为例，两套参数能重绘出完全相同的双眼灰度，漂移却分处原阈值两侧。[反例](docs/flybrain-precision.md#stereo)受双眼成像约束，未验证飞行动力学。原驾驶和评分不变。
 
 ## 双机共享时钟（MA-01）
 
