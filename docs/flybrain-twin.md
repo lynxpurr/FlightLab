@@ -77,7 +77,7 @@
 
 ## 无窗口运行与复核
 
-在 `feature/flybrain-twin` 分支完成[原生安装](../README.md#quick-start)后，用规则教师跑 6 场双机试飞和逐步复算。后两条使用 `MA-03 records` 输出的目录。教师按连续观测控制，脉冲只作诊断。运行 `.\run.cmd check` 另测[失败反例](../tests/TwinChecks.cs)。
+在 `feature/flybrain-companion` 分支完成[原生安装](../README.md#quick-start)后，用规则教师跑 6 场双机试飞和逐步复算。后两条使用 `MA-03 records` 输出的目录。教师按连续观测控制，脉冲只作诊断。运行 `.\run.cmd check` 另测[失败反例](../tests/TwinChecks.cs)。
 
 ```powershell
 .\FlyBrain.cmd twin check
