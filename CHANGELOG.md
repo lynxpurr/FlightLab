@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.35](docs/flybrain-spec.md#bearing)加入[固定感觉诊断](docs/flybrain-route-v3.md#probe)和[视线漂移评测](docs/flybrain-bearing-v4.md)。报告可定位第 192 步决策，在等时等待与不等待的航向辅助之间切换。新布局中无冲突过度转向减少，冲突组最小净距也下降。
 - [FlyBrain 规格 0.34](docs/flybrain-spec.md#route-recovery)增加 AF-04 逐步有符号横偏与横向速度曲线、交会后时段和[独立 v3 评测](docs/flybrain-route-v3.md)。航向辅助达到冲突组恢复门槛，无冲突组仍有多余转向。沿用原版默认编码和既有评分。
 - 规格 0.33 补充 AF-04 v2 的[末步横偏与速度复核](docs/flybrain-route-recovery.md#audit)，列出航路恢复和无冲突对照计划。
 - 加入[海岸练习](docs/scenarios-v0.2.md) S1～S5，支持航门、浮标、脚本交通、连续间距判定、回放接管和独立复算。
