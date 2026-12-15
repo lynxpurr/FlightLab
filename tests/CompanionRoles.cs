@@ -127,6 +127,7 @@ static partial class CompanionBatch
                 if (c.Driver == Driver.Neural)
                     study.Results.Add(Contrast(episode, runs[c with { Driver = Driver.Direct }], seat));
             }
+            PlotGroup(study, runs);
         }
     }
 }

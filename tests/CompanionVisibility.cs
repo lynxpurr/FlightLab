@@ -49,6 +49,7 @@ static partial class CompanionBatch
                     }
                 }
             }
+            PlotGroup(study, runs);
         }
     }
 }

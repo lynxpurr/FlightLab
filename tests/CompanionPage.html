@@ -119,15 +119,15 @@ function changePair(){
  $("legend").textContent=
   active==="visibility"?"Shallow 追加诊断，全程关闭记忆。两机按各自视野接收同伴标记，重聚不计分。两场只比较到共同末步，净距和终止原因按各自全程统计。":
   active==="roles"?"A 或 B 为观察机。预录同伴沿相同驾驶方式、关闭记忆时的基线轨迹飞行。":"双方曾同时可见，连续 20 个完整窗均不可见，随后再连续 20 个完整窗同时可见且完成全场，才计重聚。";
- local=false;$("scrub").max=stage.Tracks[Test].length-1;$("scrub").value=$("scrub").max;
+ local=false;$("scrub").max=Math.min(stage.Tracks[Test].length,stage.Tracks[Control].length)-1;$("scrub").value=$("scrub").max;
  draw();
 }
 function draw(){
- const {Test,Control}=pairs[+$("pair").value][0];
+ const {Test,Control,LastCommonStep}=pairs[+$("pair").value][0];
  const t=stage.Tracks[Test],c=stage.Tracks[Control],i=+$("scrub").value;
- const nearest=stage.Results.find(x=>x.Case===Test).ClosestStep;
+ const nearest=Math.min(LastCommonStep,stage.Results.find(x=>x.Case===Test).ClosestStep);
  const sample=t[i],tick=sample[0];
- const series=[t,c].map(a=>a.filter(q=>!local||Math.abs(q[0]-nearest)<=120));
+ const series=[t,c].map(a=>a.filter(q=>q[0]<=LastCommonStep&&(!local||Math.abs(q[0]-nearest)<=120)));
  const pts=series.flat(),xs=pts.flatMap(q=>[q[1],q[3]]),ys=pts.flatMap(q=>[q[2],q[4]]);
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const scale=Math.min(560/Math.max(1,x1-x0),246/Math.max(1,y1-y0));
@@ -147,14 +147,14 @@ function draw(){
  $("plot").innerHTML=svg+`<text x="14" y="20">↑ −Z</text><path d="M16 285h${step*scale}" stroke="#b9d0d9" stroke-width="2"/><text x="16" y="277">${step} m</text>`;
  $("time").textContent=(tick/120).toFixed(2)+" s";
  $("zoom").textContent=local?"全程":"交会局部";
- $("trackNote").textContent="点为实验，圈为对照。每 0.25 秒采样并保留终帧，差异表使用全部物理步。"+(local?"显示最近点前后各 1 秒。":"");
+ $("trackNote").textContent="点为实验，圈为对照。每 0.25 秒采样，另保留最近步与终帧。差异表使用共同区间全部物理步。"+(local?"显示最近点前后各 1 秒内的共同航迹。":"");
 }
 $("layout").onchange=changeLayout;$("pair").onchange=changePair;
 $("scrub").oninput=()=>{local=false;draw()};
 $("zoom").onclick=()=>{
  local=!local;
- const r=pairs[+$("pair").value][0],t=stage.Tracks[r.Test],k=stage.Results.find(x=>x.Case===r.Test).ClosestStep;
- $("scrub").value=local?t.reduce((best,q,i)=>Math.abs(q[0]-k)<Math.abs(t[best][0]-k)?i:best,0):t.length-1;
+ const r=pairs[+$("pair").value][0],t=stage.Tracks[r.Test],k=Math.min(r.LastCommonStep,stage.Results.find(x=>x.Case===r.Test).ClosestStep);
+ $("scrub").value=local?t.findIndex(q=>q[0]===k):$("scrub").max;
  draw();
 };
 for(const key of Object.keys(stages).filter(k=>data[k])){

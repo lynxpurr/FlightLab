@@ -3,10 +3,23 @@ using static ExplorationBatch;
 
 static partial class CompanionBatch
 {
-    // Plot samples are for display only. All metrics use the full replay.
-    static object PlotTrack(Trace run) => run.Frames.Where(f => f.Tick % 30 == 0 || f.End != null)
-        .Select(f => new[] { f.Tick, f.A.Position.X, -f.A.Position.Z, f.B.Position.X, -f.B.Position.Z })
-        .ToArray();
+    // Sample the whole block on one clock. A contact may cut one flight short
+    // between samples, so keep its terminal tick on the longer controls too.
+    static void PlotGroup(StudyRun study, Dictionary<Condition, Episode> runs)
+    {
+        if (study.Tracks == null) return;
+        var ticks = new HashSet<int>();
+        foreach (var episode in runs.Values)
+        {
+            var frames = episode.Run.Frames;
+            ticks.Add(frames[^1].Tick);
+            ticks.Add(frames.MinBy(f => f.Gap.Metres)!.Tick);
+        }
+        foreach (var (condition, episode) in runs)
+            study.Tracks.Add(condition.Name(), episode.Run.Frames.Where(f => f.Tick % 30 == 0 || ticks.Contains(f.Tick))
+                .Select(f => new[] { f.Tick, f.A.Position.X, -f.A.Position.Z, f.B.Position.X, -f.B.Position.Z })
+                .ToArray());
+    }
 
     public static void Report(string root, string source, string[] directories)
     {

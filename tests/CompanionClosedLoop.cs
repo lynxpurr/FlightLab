@@ -117,7 +117,6 @@ static partial class CompanionBatch
                 run.Frames.Add(frame);
                 evidence.Match(frame);
             }
-            study.Tracks?.Add(c.Name(), PlotTrack(run));
             return episode;
         });
     }
