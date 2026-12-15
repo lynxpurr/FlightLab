@@ -6,7 +6,11 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "twin", "check"])
+        if (args is ["flybrain", "companion", "check"])
+            CompanionBatch.Run(Directory.GetCurrentDirectory());
+        else if (args is ["flybrain", "companion", "verify", var companionDir])
+            CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
+        else if (args is ["flybrain", "twin", "check"])
             TwinBatch.Run(Directory.GetCurrentDirectory(), args[2]);
         else if (args is ["flybrain", "twin", "neural" or "verify" or "recompute" or "report", var twinDir, var twinSource])
             TwinBatch.Run(Directory.GetCurrentDirectory(), args[2], twinDir, twinSource);
@@ -134,6 +138,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd landmarks check | landmarks neural <new-folder> | landmarks verify|recompute|report <batch>");
@@ -335,6 +340,7 @@ passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
 passed += TwinBatch.Checks(Directory.GetCurrentDirectory());
+passed += CompanionBatch.Checks(Directory.GetCurrentDirectory());
 if (args.Contains("integration"))
 {
     using var dynamics = new Dynamics(Directory.GetCurrentDirectory());
