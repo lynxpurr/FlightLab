@@ -24,6 +24,12 @@ static partial class ExplorationBatch
             noMotion[1] == 0 && noMotion[6] == 0 && noMotion[8] == 0 && b[6] == 1 && b[8] > 0);
         Check("occluded sensor and empty sky have identical stimuli",
             VisualAvoidance.Encode(own, null, true).SequenceEqual(VisualAvoidance.Encode(own, new(6, null, null), true)));
+        var disc = VisualSensor.Capture(0, Vector3.Zero, Quaternion.Identity, new(0, 0, -48), 9, false);
+        var moved = VisualSensor.Capture(6, Vector3.Zero, Quaternion.Identity, new(3, 0, -48), 9, false);
+        var probe = ProbePatches(disc.Left!, moved.Left!, VisualSensor.Read(disc, null).Left!,
+            VisualSensor.Read(moved, disc).Left!, 3);
+        Check("paired textured edges recover translation when the center is flat",
+            probe is { PairedX: 3, Center.Status: VisualSensor.MatchStatus.Flat, TouchesBorder: false });
         var crossing = new VisualObstacle("test", new(-12, 0, 0), new(2880, 0, 0), 1);
         Check("scripted traffic sweep detects between-step contact",
             crossing.Gap(Vector3.Zero, Vector3.Zero, 1) is { Fraction: .5, Metres: -7, Violation: CoastViolation.Contact });
