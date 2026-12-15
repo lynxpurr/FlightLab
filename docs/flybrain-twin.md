@@ -148,7 +148,7 @@ A 在第 120 步先出现第 14 路脉冲的差异（从零编号，塔标记仰
 
 最初的 Windows 试跑只测到了虚拟环境启动器，已排除其资源数据。有效批次使用 `FLY-004/ma-03-dev-v2`，由子进程报告实际解释器身份。[进程检查](../tests/TwinWorkers.cs)覆盖 8 个先后启动的实例及其启动器，4 个正常退出、4 个故障诊断强制回收，结束时残留为零。
 
-`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本节计时仅覆盖无窗口 Native 短测。另见[实时观察窗口](#viewer)的功能验证。后续 [MA-04 草案](flybrain-companion.md)分开验证外部记忆、单向跟随和双向互动。
+`plan.json` 保存场景、控制来源、参考身份和绑定安排。`summary.json` 关联各席位、会话、文件摘要和行为指标。每场有 `world.jsonl` 和每个受控席位的逐窗 JSONL。`resources.json` 单列每窗等待、整场墙钟、CPU、内存和进程回收结果。本节计时仅覆盖无窗口 Native 短测。另见[实时观察窗口](#viewer)的功能验证。[MA-04](flybrain-companion.md#results) 已另做规则教师外部记忆对照，记忆辅助下的单向跟随与双神经互动仍待验证。
 
 <a id="validation"></a>
 
