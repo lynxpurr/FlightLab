@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入 v5 提前判断和三个对照的回放。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -74,6 +74,8 @@
 10. 点击 G04 回到等时等待对照，第 192 步的漂移约 0.844 像素，方向和水平运动继续屏蔽。点“首次操纵差异窗”，再前进 1 步，比较第 193 步的操纵。改用单帧时不计算漂移，视线漂移组与等时等待组一致。
 11. 点击 G07，展开“逐窗查看漂移”，分别选择第 22、23 窗定位第 132、138 步。查看[两段重心之差](flybrain-bearing-v4.md#prefix)跨过 0.35 像素时的图像。两处均仍在等待，直到第 192 步才做正式决定。
 12. [v5 报告](flybrain-timing-v5.md#run)默认显示“漂移 23 窗”。点“定位第 138 步”，查看第 132 步曝光的双眼图像，再前进 1 步看实际操纵。粉色虚线默认是“等待 23 窗”。连续切换对照可依次查看“漂移 32 窗”、不等待的航向辅助，再回到等时等待。净距差取各自全场最小值，横偏与操纵积分只比较到共同末步。
+
+如需从原始记录核对图像时钟，运行 `.\FlyBrain.cmd avoid prefix "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。它会先做离线复算，再输出逐窗灰度读数与[连续投影对照](flybrain-timing-v5.md#projection)。第 23 窗对应第 132 步采样、第 138 步送达。只有 v5 的 Early 和 Wait23 在此时作出决定。
 
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 

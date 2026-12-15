@@ -2,6 +2,8 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.38](docs/flybrain-spec.md#sampling)明确观测时长与像素采样的离线复核计划，未变更驾驶或评分。
+- [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 将提前判断、逐窗灰度核验和三个对照的回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。
 - [FlyBrain 规格 0.37](docs/flybrain-spec.md#timing)增加 [AF-04 v5](docs/flybrain-timing-v5.md) 与逐窗灰度核验。672 场独立闭环完成逐步复算和网络重算。第 23 窗判断改善了冲突净距，无冲突直行未达标。离线报告支持三个对照，默认编码不变。
 - [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将 MA-03～04、AF-03～04 和相关回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过。[规格 0.36](docs/flybrain-spec.md#timing)明确等待代价的评估方法，未引入新的驾驶条件或评分。
 
