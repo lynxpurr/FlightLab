@@ -76,6 +76,39 @@ static partial class ExplorationBatch
             image.Bearings!.All(w => w.ChangePx == null) &&
             CompareAvoid(image, imageWait) is { FirstPulse: null, FirstAction: null, SameWorld: true });
 
+        var blind = fixture with { View = ViewMode.Blind };
+        var masked = AvoidFlight(root, dir, blind, null, null, null, RouteSteps);
+        check("masked vision has neither diagnostic nor decision pixels", PreviewBearing(blind, masked) == null &&
+            masked.Bearings!.All(s => !s.StereoHistory && s.ChangePx == null));
+        AvoidTrace Alter(int n, bool remove)
+        {
+            var inputs = replay.Inputs.ToList();
+            var reading = inputs[n].Delivered!;
+            inputs[n] = inputs[n] with { Delivered = reading with
+                { Left = remove ? null : reading.Left! with { X = 95 } } };
+            return replay with { Inputs = inputs };
+        }
+        var prefix = PreviewBearing(fixture, replay)!;
+        var later = PreviewBearing(fixture, Alter(24, false))!;
+        check("future delivery cannot affect the window 23 preview", prefix[7].Tick == 138 &&
+            replay.Inputs[23].Delivered!.Tick == 132 && replay.Bearings[23].Waiting &&
+            later.Take(8).SequenceEqual(prefix.Take(8)) && later[8] != prefix[8]);
+        check("one missing eye invalidates every dependent prefix, including gaps between means",
+            PreviewBearing(fixture, Alter(12, true))!.Length == 0 &&
+            PreviewBearing(fixture, Alter(23, true))!.SequenceEqual(prefix.Take(7)));
+        bool RejectTime(int tick, int exposure)
+        {
+            var history = new BearingHistory(true);
+            history.Update(0, null, 0, 0);
+            var eye = new EyeReading(48, 32, 1, null, null);
+            try { history.Update(tick, new(exposure, eye, eye), 0, 0); }
+            catch (InvalidDataException) { return true; }
+            return false;
+        }
+        check("same-tick exposure, duplicate and skipped delivery are invalid",
+            RejectTime(6, 6) && RejectTime(0, 0) && RejectTime(12, 6));
+        check("raw crop moments use pixel centres and brightness",
+            PixelCentre(new(31, 0, 2, 2, [1, 2, 0, 1])) == 32.25m);
         var rows = plan.Where(c => c.Assisted && c.Driver == Pilot.Neural && c.View == ViewMode.Full)
             .ToDictionary(c => c, c => (End: OpenEnd.Complete, Result: new RouteResult(c.Name(), Conflict(c.Layout),
                 0, 0, new(0, 0), 0, Conflict(c.Layout) ? 120 : null, null,
