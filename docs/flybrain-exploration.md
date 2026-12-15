@@ -117,6 +117,7 @@
 | AF-04 纵向偏移 | [灰度区间复核](flybrain-vertical.md#bounds)覆盖所测不对称亮斑。按 [1/128 档全窗统计](flybrain-vertical.md#inventory)，每种驾驶在 G、T 组分别有 518、516 项未定，均来自无冲突层 |
 | AF-04 区间精度 | [三档搜索与双眼重绘](flybrain-precision.md#transitions)使每种驾驶的 34 项得到确定判断，另 426 项有同图跨阈值反例，574 项未解 |
 | AF-04 时长诊断 | [全网格速率分界](flybrain-duration.md#layouts)的最早起点随精度和布局改变。[同窗比较](flybrain-rates.md#fixed)后另行[登记 v6](flybrain-rate-v6-plan.md) |
+| AF-04 v6 | [区间速率](flybrain-rate-v6.md#results)恢复 4/4，无冲突直行 2/4。Q07、Q08 均在未定时开放，联合目标未达成 |
 | AF-05 探索驱动 | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |

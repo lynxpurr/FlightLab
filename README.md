@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.44](docs/flybrain-spec.md#duration)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -176,7 +176,9 @@ python setup.py
 
 0.43 新增 [`avoid precision`](docs/flybrain-precision.md#run)，在同一批图像上比较三档搜索精度。以 T07 第 32 窗为例，两套参数能重绘出完全相同的双眼灰度，漂移却分处原阈值两侧。[反例](docs/flybrain-precision.md#stereo)受双眼成像约束，未验证飞行动力学。原驾驶和评分不变。
 
-0.44 新增[观测时长诊断](docs/flybrain-duration.md#run)，只读原纵移和精度报告。合并两批全网格时，三档区间按漂移速率比较，从第 20、19、18 窗到第 32 窗分别可以共用一个分界。这些起点由完整历史事后算出。[下一步](ROADMAP.md#flybrain-tasks)先比较同一时刻的候选，尚未登记 v6 试飞。
+0.44 新增[观测时长诊断](docs/flybrain-duration.md#run)，只读原纵移和精度报告。合并两批全网格时，三档区间按漂移速率比较，从第 20、19、18 窗到第 32 窗分别可以共用一个分界。这些起点由完整历史事后算出。
+
+0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。[后续任务](ROADMAP.md#flybrain-tasks)继续区分图像判断与实际操纵收益。
 
 ## 双机共享时钟（MA-01）
 
