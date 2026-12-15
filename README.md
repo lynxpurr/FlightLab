@@ -176,7 +176,7 @@ python setup.py
 
 0.43 新增 [`avoid precision`](docs/flybrain-precision.md#run)，在同一批图像上比较三档搜索精度。以 T07 第 32 窗为例，两套参数能重绘出完全相同的双眼灰度，漂移却分处原阈值两侧。[反例](docs/flybrain-precision.md#stereo)受双眼成像约束，未验证飞行动力学。原驾驶和评分不变。
 
-0.44 的[开发清单](ROADMAP.md#flybrain-tasks)先复核观测时长和决策判据。[初查](docs/flybrain-precision.md#rate)发现，在已见网格中用漂移速率比较第 23～32 窗，两层范围分开。加入第 16～22 窗后范围重叠。完整诊断尚待开发，未选定新阈值或登记 v6 试飞。
+0.44 新增[观测时长诊断](docs/flybrain-duration.md#run)，只读原纵移和精度报告。合并两批全网格时，三档区间按漂移速率比较，从第 20、19、18 窗到第 32 窗分别可以共用一个分界。这些起点由完整历史事后算出。[下一步](ROADMAP.md#flybrain-tasks)先比较同一时刻的候选，尚未登记 v6 试飞。
 
 ## 双机共享时钟（MA-01）
 

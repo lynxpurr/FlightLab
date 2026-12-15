@@ -83,6 +83,8 @@
 
 本地 0.43 的 [`avoid precision`](flybrain-precision.md#run)沿用相同参数。`precision.json` 给出三档区间与未定项的去向，`elapsed.json` 单列计时。在 `ambiguity.json` 的 `Checks` 中找 `T07-R-Neural-Full-Drift` 第 32 窗、双轴零偏移。比较 `Result.Low` 和 `Result.High` 的 `ShiftPx`，两者绝对值分处 0.35 两侧。可用[独立核验程序](../tests/verify_precision.py)检查两套参数是否都能逐眼重绘 `Inputs`。
 
+0.44 的[观测时长诊断](flybrain-duration.md#run)使用两批共四个报告目录。打开 `first.jsonl`，选 `Batch=GT`、`Scope=Grid`、`Driver=Neural`、`Method=512`、`Omitted=null`、`Span=Suffix`。比较 `px` 和 `px/s`，最早能与后续窗共用分界的起点分别为第 29 和第 18 窗。在 `ranges.jsonl` 对照相同条件下第 17 和 18 窗的速率间距与来源。这里只比较已见图像。
+
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 
 ## 在 Godot 里切换物理引擎
