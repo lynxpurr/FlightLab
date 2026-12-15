@@ -9,8 +9,11 @@ static partial class ExplorationBatch
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public VisualVariant Variant { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Assisted { get; init; }
+        public AvoidCase Baseline() => Assisted ? this with { Assisted = false } : this with { Variant = VisualVariant.Original };
         public string Name() => $"{Layout.Name}-{(Heading > 0 ? "R" : "L")}-{Driver}-{View}" +
-            (Variant == VisualVariant.Original ? "" : $"-{Variant}");
+            (Assisted ? "-Return" : Variant == VisualVariant.Original ? "" : $"-{Variant}");
     }
 
     sealed record AvoidRun(string Name, Guid Session, string Hash, int Steps, int Windows, OpenEnd End,
@@ -18,7 +21,7 @@ static partial class ExplorationBatch
     sealed record AvoidTrace(AvoidRun Run, List<AvoidFrame> World, List<AvoidDecision> Inputs);
 
     static AvoidTrace AvoidFlight(string root, string dir, AvoidCase trial, AvoidRun? saved,
-        LandmarkCandidate? model, LandmarkBrain? worker)
+        LandmarkCandidate? model, LandmarkBrain? worker, int horizon = AvoidLayout.Steps)
     {
         var obstacle = trial.Layout.Place(trial.Heading);
         var file = Path.Combine(dir, trial.Name() + ".jsonl");
@@ -26,7 +29,8 @@ static partial class ExplorationBatch
             throw new InvalidDataException("AF-04 changed log");
         using var reader = saved != null ? File.OpenText(file) : null;
         using var writer = saved == null ? new StreamWriter(File.Open(file, FileMode.CreateNew)) { NewLine = "\n" } : null;
-        using var live = saved == null ? new Exploration(root, trial.Heading, AvoidLayout.Steps) : null;
+        using var live = saved == null ? new Exploration(root, trial.Heading, horizon) : null;
+        var assist = trial.Assisted ? new HeadingMemory() : null;
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;
         var id = session.ToString("N");
@@ -81,9 +85,17 @@ static partial class ExplorationBatch
                 brain.Check(id, n);
             }
             var lateral = Steer(trial.Driver, input.Signal, pulses, brain, model, n);
+            HeadingSample? heading = null;
+            if (assist != null)
+            {
+                var nose = plane.Nose;
+                heading = assist.Update(Math.Atan2(nose.X, -nose.Z), input.Signal[5] > 0, lateral);
+                lateral = lateral with { Yaw = lateral.Yaw + heading.Correction };
+            }
             var decision = input.Decide(lateral, brain);
             var applied = decision.Applied;
             Match(decision, line);
+            if (heading != null) Match(heading, reader?.ReadLine());
             decisions.Add(decision);
             if (live != null && !live.Reply(request, applied)) throw new InvalidDataException("AF-04 reply");
             for (int i = 0; i < WindowSteps && end == null; i++)
@@ -93,7 +105,7 @@ static partial class ExplorationBatch
                 else if (!live.TryStep()) throw new InvalidDataException("AF-04 clock stalled");
                 tick++;
                 LevelBaseline.CheckState(plane, 0, applied);
-                end = Termination(plane, tick, AvoidLayout.Steps);
+                end = Termination(plane, tick, horizon);
                 if (end == OpenEnd.Fault || live != null && (live.Tick != tick || live.End != end || live.Windows != n + 1))
                     throw new InvalidDataException("AF-04 physics or clock failure");
                 var gap = obstacle?.Gap(before, plane.Pos, tick);

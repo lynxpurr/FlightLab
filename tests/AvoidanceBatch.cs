@@ -9,6 +9,8 @@ static partial class ExplorationBatch
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public VariantScore[]? Scores { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? RoutesHash { get; init; }
     }
     sealed record AvoidPair(string Test, string Control, int LastCommonStep, int? FirstPulse, int? FirstAction,
         int? FirstPosition, double? MinimumChangeM, bool SameWorld);
@@ -38,8 +40,8 @@ static partial class ExplorationBatch
 
     public static void Avoidance(string root, string mode, string? folder = null, string? source = null)
     {
-        bool record = mode is "neural" or "check" or "regression" or "holdout";
-        if (mode is "neural" or "regression" or "holdout" or "recompute" or "history" or "crossing" or "optics" && source == null) throw new InvalidDataException("Missing AF-02 source");
+        bool record = mode is "neural" or "check" or "regression" or "holdout" or "route";
+        if (mode is "neural" or "regression" or "holdout" or "route" or "recompute" or "history" or "crossing" or "optics" && source == null) throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-{Guid.NewGuid():N}"));
         bool neural = source != null;
@@ -59,6 +61,7 @@ static partial class ExplorationBatch
             {
                 "regression" => RegressionProtocol,
                 "holdout" => HoldoutProtocol,
+                "route" => RouteProtocol,
                 _ => AvoidProtocol
             };
             AvoidPass(root, dir, model, null, neural, format);
@@ -83,16 +86,21 @@ static partial class ExplorationBatch
     {
         bool neural = model != null;
         bool variants = format != AvoidProtocol;
-        if (variants && (!neural || Hash(Path.Combine(root, "docs", "flybrain-avoidance-v2-plan.md")) != VariantPlanHash))
-            throw new InvalidDataException("AF-04 requires frozen v2 registration and AF-02 source");
-        var cases = variants ? VariantPlan(format) : AvoidPlan(neural);
+        bool route = format == RouteProtocol;
+        string registration = route ? "flybrain-route-v3-plan.md" : "flybrain-avoidance-v2-plan.md";
+        if (variants && (!neural || Hash(Path.Combine(root, "docs", registration)) != (route ? RoutePlanHash : VariantPlanHash)))
+            throw new InvalidDataException("AF-04 requires frozen registration and AF-02 source");
+        var cases = route ? RoutePlan() : variants ? VariantPlan(format) : AvoidPlan(neural);
+        int horizon = route ? RouteSteps : AvoidLayout.Steps;
+        string routesFile = Path.Combine(dir, "routes.json");
         string summary = Path.Combine(dir, "summary.json");
         string pairsFile = Path.Combine(dir, "pairs.json");
         string planFile = Path.Combine(dir, "plan.json");
         var plan = Encode(new
         {
-            Format = format, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = AvoidLayout.Steps,
-            AircraftRadius = PairClock.Radius, Assist = "height-speed-v1", Encoding = variants
+            Format = format, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = horizon,
+            AircraftRadius = PairClock.Radius, Assist = route ? "height-speed-v1; Return only: compass yaw" : "height-speed-v1",
+            Encoding = route ? $"Original/Wide/Return; registration {RoutePlanHash}" : variants
                 ? $"Original/Rim/Wide; gain >= {MinimumGain}/8, no new failures; registration {VariantPlanHash}"
                 : "disc-repulsion-v1",
             Camera = new { VisualSensor.Width, VisualSensor.Height, VisualSensor.Focal, VisualSensor.BaselineM,
@@ -105,8 +113,12 @@ static partial class ExplorationBatch
             Hash(planFile) != saved.PlanHash || Hash(pairsFile) != saved.PairsHash ||
             !saved.Runs.Select(r => r.Name).SequenceEqual(cases.Select(c => c.Name())) ||
             !Directory.EnumerateFileSystemEntries(dir).Select(Path.GetFileName).ToHashSet().SetEquals(
-                cases.Select(c => c.Name() + ".jsonl").Concat(["summary.json", "plan.json", "pairs.json"])))
+                cases.Select(c => c.Name() + ".jsonl").Concat(["summary.json", "plan.json", "pairs.json"])
+                    .Concat(route ? ["routes.json"] : Array.Empty<string>())))
             throw new InvalidDataException("AF-04 plan, source or inventory mismatch");
+        var references = route ? cases.Select(c => (c.Layout, c.Heading)).Distinct()
+            .ToDictionary(k => k, k => RouteReference(k.Layout, k.Heading)) : null;
+        var measurements = new Dictionary<AvoidCase, (OpenEnd End, RouteResult Result)>();
         using var worker = compute ? new LandmarkBrain(root) : null;
         if (worker != null && worker.Profile != model!.Network) throw new InvalidDataException("AF-04 network identity");
         var runs = new List<AvoidRun>();
@@ -117,12 +129,14 @@ static partial class ExplorationBatch
         {
             if (c.Variant == VisualVariant.Original && c.View == ViewMode.Blind &&
                 c.Driver == (variants ? Pilot.Direct : Pilot.Zero)) block.Clear();
-            var trace = AvoidFlight(root, dir, c, saved?.Runs[runs.Count], model, worker);
+            var trace = AvoidFlight(root, dir, c, saved?.Runs[runs.Count], model, worker, horizon);
             if (!sessions.Add(trace.Run.Session)) throw new InvalidDataException("AF-04 repeated session");
             runs.Add(trace.Run);
             block.Add(c, trace);
-            plots?.Add(AvoidPlot(c, trace, c.Variant == VisualVariant.Original ? null :
-                block[c with { Variant = VisualVariant.Original }]));
+            var control = c.Variant == VisualVariant.Original ? null : block[c.Baseline()];
+            if (references != null)
+                measurements.Add(c, (trace.Run.End, MeasureRoute(c, trace, references[(c.Layout, c.Heading)], control)));
+            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null));
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
             if (trace.Run.CountDifferences > 0) probes?.Add(trace);
@@ -134,9 +148,9 @@ static partial class ExplorationBatch
                 pairs.Add(blind);
                 if (c.View == ViewMode.Full) pairs.Add(CompareAvoid(trace, block[c with { View = ViewMode.Image }]));
             }
-            if (c.Variant != VisualVariant.Original)
+            if (control != null)
             {
-                var baseline = CompareAvoid(trace, block[c with { Variant = VisualVariant.Original }]);
+                var baseline = CompareAvoid(trace, control);
                 if ((c.View == ViewMode.Blind || c.Variant == VisualVariant.Rim && c.View == ViewMode.Image) &&
                     (!baseline.SameWorld || baseline.FirstPulse != null || baseline.FirstAction != null))
                     throw new InvalidDataException("AF-04 inactive variant changed the control");
@@ -153,12 +167,23 @@ static partial class ExplorationBatch
             var ends = cases.Zip(runs).ToDictionary(p => p.First, p => p.Second.End);
             scores = [ScoreVariant(VisualVariant.Rim, ends), ScoreVariant(VisualVariant.Wide, ends)];
         }
-        var index = Encode(new AvoidIndex(format, neural, Hash(planFile), Hash(pairsFile), runs.ToArray()) { Scores = scores });
+        RouteScore[]? routeScores = null;
+        if (route)
+        {
+            routeScores = [ScoreRoute(true, measurements), ScoreRoute(false, measurements)];
+            var metrics = Encode(new { Scores = routeScores, Runs = cases.Select(c => measurements[c].Result) });
+            if (saved == null) File.WriteAllText(routesFile, metrics);
+            else if (File.ReadAllText(routesFile) != metrics) throw new InvalidDataException("AF-04 changed route metrics");
+        }
+        var index = Encode(new AvoidIndex(format, neural, Hash(planFile), Hash(pairsFile), runs.ToArray())
+            { Scores = scores, RoutesHash = route ? Hash(routesFile) : null });
         if (saved == null) File.WriteAllText(summary, index);
         else if (File.ReadAllText(summary) != index || File.ReadAllText(pairsFile) != results)
             throw new InvalidDataException("AF-04 changed summary or comparisons");
         if (scores != null && compute && saved != null)
             foreach (var score in scores) Console.WriteLine(Encode(score));
+        if (routeScores != null && compute && saved != null)
+            foreach (var score in routeScores) Console.WriteLine(Encode(score));
         string method = saved == null ? "recorded" : compute ? "recomputed" : "offline";
         int windows = runs.Where(r => r.Name.Contains("-Neural-")).Sum(r => r.Windows);
         Console.WriteLine($"PASS AF-04 {method}: {runs.Count} flights, {runs.Sum(r => r.Steps)} steps, " +

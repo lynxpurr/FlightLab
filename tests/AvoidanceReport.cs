@@ -49,7 +49,7 @@ static partial class ExplorationBatch
     static object RouteSummary(AvoidTrace trace, RoutePoint[] route)
     {
         var last = route[^1];
-        bool complete = trace.Run.End == OpenEnd.Complete && trace.Run.Steps == AvoidLayout.Steps;
+        bool complete = trace.Run.End == OpenEnd.Complete && trace.Run.Steps >= 120;
         return new
         {
             PeakM = route.Max(p => Math.Abs(p.OffsetM)),
@@ -60,20 +60,21 @@ static partial class ExplorationBatch
 
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
-    static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? original)
+    static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? control, RouteResult? metrics = null)
     {
         var origin = Start(c.Heading);
         float[] Point(Vector3 p) => [Vector3.Dot(p - origin.Pos, origin.Nose), Vector3.Dot(p - origin.Pos, origin.Right)];
         // Compare at exactly the last common physics step, including partial
         // terminal windows. A completed run can be longer than its baseline.
-        var pair = original == null ? null : CompareAvoid(trace, original);
+        var pair = control == null ? null : CompareAvoid(trace, control);
         float Offset(AvoidTrace run, int step) =>
             Math.Abs(Vector3.Dot(run.World[step].Aircraft.Position - origin.Pos, origin.Right));
         var comparison = pair == null ? null : new
         {
             pair.FirstPulse, pair.FirstAction, pair.LastCommonStep,
             CurrentM = Offset(trace, pair.LastCommonStep),
-            OriginalM = Offset(original!, pair.LastCommonStep)
+            OriginalM = c.Assisted ? (float?)null : Offset(control!, pair.LastCommonStep),
+            ControlM = Offset(control!, pair.LastCommonStep)
         };
         var route = RouteSeries(trace);
         var path = trace.World.Select((f, i) => new
@@ -97,8 +98,9 @@ static partial class ExplorationBatch
                     .Select(i => new[] { i, d.Pulses[i], d.Brain.Counts[i] }).ToArray()
             };
         });
-        return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading, c.Variant, c.Driver, c.View, trace.Run,
-            Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route),
+        return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading,
+            Variant = c.Assisted ? "Return" : c.Variant.ToString(), c.Driver, c.View, trace.Run,
+            Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route), Metrics = metrics,
             Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
 
