@@ -16,7 +16,8 @@ static partial class ExplorationBatch
         public AvoidCase Baseline() => Bearing switch
         {
             BearingMode.Drift => this with { Bearing = BearingMode.Wait },
-            BearingMode.Wait => this with { Bearing = BearingMode.Off },
+            BearingMode.Early => this with { Bearing = BearingMode.Wait23 },
+            BearingMode.Wait or BearingMode.Wait23 => this with { Bearing = BearingMode.Off },
             _ => Assisted ? this with { Assisted = false } : this with { Variant = VisualVariant.Original }
         };
         public string Label() => Bearing != BearingMode.Off ? Bearing.ToString() : Assisted ? "Return" : Variant.ToString();
@@ -42,7 +43,7 @@ static partial class ExplorationBatch
         var assist = trial.Assisted ? new HeadingMemory() : null;
         var headings = trial.Assisted ? new List<HeadingSample>() : null;
         var filter = trial.Bearing == BearingMode.Off ? null :
-            new BearingHistory(trial.Bearing == BearingMode.Drift && trial.View == ViewMode.Full);
+            new BearingHistory(UsesDrift(trial.Bearing) && trial.View == ViewMode.Full, DecisionTick(trial.Bearing));
         var bearings = filter == null ? null : new List<BearingSample>();
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;

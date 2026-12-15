@@ -220,6 +220,7 @@ static partial class ExplorationBatch
             Reject("rehashed duplicate time step", original.Take(3).Concat(original.Skip(2)).ToArray());
             RouteChecks(root, temp.FullName, Check);
             BearingChecks(root, temp.FullName, Check);
+            TimingChecks(root, temp.FullName, Check);
         }
         finally { temp.Delete(recursive: true); }
         return passed;

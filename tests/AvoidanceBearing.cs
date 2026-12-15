@@ -7,13 +7,16 @@ static partial class ExplorationBatch
     const int BearingDecision = 32 * Exploration.WindowSteps;
     const decimal DriftLimit = .35m;
 
-    enum BearingMode { Off, Wait, Drift }
+    enum BearingMode { Off, Wait, Drift, Wait23, Early }
+    static int DecisionTick(BearingMode mode) =>
+        mode is BearingMode.Wait23 or BearingMode.Early ? 23 * Exploration.WindowSteps : BearingDecision;
+    static bool UsesDrift(BearingMode mode) => mode is BearingMode.Drift or BearingMode.Early;
     sealed record BearingSample(int Tick, bool Waiting, bool Suppressed, bool StereoHistory,
         decimal? ChangePx, double RawDirection, double RawMotion);
 
-    // Only the 32 already-delivered stereo readings are eligible. Freeze the
+    // Only already-delivered stereo readings are eligible. Freeze the
     // decision even if a target later disappears or the vehicle starts turning.
-    sealed class BearingHistory(bool measure)
+    sealed class BearingHistory(bool measure, int decision = BearingDecision)
     {
         // Accumulate decimal pixels so eight identical 0.35 shifts stay on
         // the registered inclusive boundary rather than drifting above it.
@@ -26,7 +29,7 @@ static partial class ExplorationBatch
         {
             if (tick != next) throw new InvalidDataException("AF-04 discontinuous bearing history");
             next += Exploration.WindowSteps;
-            if (available && tick > 0 && tick <= BearingDecision)
+            if (available && tick > 0 && tick <= decision)
             {
                 if (delivered is { Left: { } l, Right: { } r })
                 {
@@ -35,12 +38,12 @@ static partial class ExplorationBatch
                     int frame = tick / Exploration.WindowSteps;
                     decimal centre = ((decimal)l.X + (decimal)r.X) / 2;
                     if (frame <= 8) first += centre;
-                    if (frame > 24) last += centre;
-                    if (frame == 32) change = Math.Abs(last - first) / 8;
+                    if (tick > decision - 8 * Exploration.WindowSteps) last += centre;
+                    if (tick == decision) change = Math.Abs(last - first) / 8;
                 }
                 else available = false;
             }
-            bool waiting = tick < BearingDecision;
+            bool waiting = tick < decision;
             return new(tick, waiting, waiting || change > DriftLimit, available, change, direction, motion);
         }
 
@@ -62,19 +65,27 @@ static partial class ExplorationBatch
             new AvoidLayout($"G{i + 1:00}", (float)(p.d - p.F * p.V / 100.0), p.F, p.V, 0, 8)).ToArray();
     }
 
-    static AvoidCase[] BearingPlan() =>
-        (from layout in BearingLayouts() from heading in new[] { 15, -15 }
-         from mode in new[]
-         {
-             (VisualVariant.Original, false, BearingMode.Off),
-             (VisualVariant.Wide, false, BearingMode.Off),
-             (VisualVariant.Wide, true, BearingMode.Off),
-             (VisualVariant.Wide, true, BearingMode.Wait),
-             (VisualVariant.Wide, true, BearingMode.Drift)
-         }
+    static AvoidCase[] BearingPlan(bool timing = false)
+    {
+        var modes = new List<(VisualVariant Variant, bool Assist, BearingMode Mode)>
+        {
+            (VisualVariant.Original, false, BearingMode.Off),
+            (VisualVariant.Wide, false, BearingMode.Off),
+            (VisualVariant.Wide, true, BearingMode.Off),
+            (VisualVariant.Wide, true, BearingMode.Wait),
+            (VisualVariant.Wide, true, BearingMode.Drift)
+        };
+        if (timing)
+        {
+            modes.Add((VisualVariant.Wide, true, BearingMode.Wait23));
+            modes.Add((VisualVariant.Wide, true, BearingMode.Early));
+        }
+        return (from layout in timing ? TimingLayouts() : BearingLayouts()
+         from heading in new[] { 15, -15 } from mode in modes
          from driver in new[] { Pilot.Direct, Pilot.Neural } from view in Enum.GetValues<ViewMode>()
          select new AvoidCase(layout, heading, driver, view)
-             { Variant = mode.Item1, Assisted = mode.Item2, Bearing = mode.Item3 }).ToArray();
+             { Variant = mode.Variant, Assisted = mode.Assist, Bearing = mode.Mode }).ToArray();
+    }
 
     sealed record BearingPair(bool Conflict, string Control, int ControlComplete, int DriftComplete,
         int ControlPass, int DriftPass, int Gained, int Lost, int LostCompletions, int AddedFailures, bool MeetsTarget);

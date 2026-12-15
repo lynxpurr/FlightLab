@@ -11,11 +11,13 @@
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
-| 开发基线 | `develop` · `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
-| MA-03 审查范围 | `f9b4721` 至 `0fb9c3c` · 6 笔提交 | [MA-03 共飞与复核](docs/flybrain-twin.md#validation)已在本地验证，待集成。窗口能力和命令尚未进入 `develop` |
-| 功能分支 | [`feature/flybrain-companion`](https://github.com/lynxpurr/FlightLab/tree/feature/flybrain-companion) · 本机代码与检查截至 `06185fe` | 继承 MA-03。[MA-04 独立留出](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)、[双眼观察与回放](docs/guide.md#vision)、[横穿配对评测](docs/flybrain-avoidance-v2.md)、[航路恢复](docs/flybrain-route-v3.md)和[视线漂移](docs/flybrain-bearing-v4.md)已在本地验证，待集成 |
+| 前一开发基线 | `f9b4721` | 已合入 [AT-11～16](https://github.com/lynxpurr/FlightLab/pull/1)、[AT-17～19](https://github.com/lynxpurr/FlightLab/pull/2)、[M6 与海岸协议](https://github.com/lynxpurr/FlightLab/pull/3)、[CT-04](https://github.com/lynxpurr/FlightLab/pull/4)、[CT-05](https://github.com/lynxpurr/FlightLab/pull/5)、[CT-06](https://github.com/lynxpurr/FlightLab/pull/6)、[AF-01](https://github.com/lynxpurr/FlightLab/pull/7)、[AF-02](https://github.com/lynxpurr/FlightLab/pull/8)、[MA-01](https://github.com/lynxpurr/FlightLab/pull/9) 和 [MA-02](https://github.com/lynxpurr/FlightLab/pull/10)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49298979351)通过 |
+| 开发基线 | `develop` · [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
+| 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) | 分别使用新几何。航向辅助改善恢复，视线漂移减少多余转向，但等待损失净距。原版仍为默认。MA-04 留出未改善重聚 |
 
-**审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。合入和发布状态分别维护。
+**审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
+
+**合并验证**　[功能分支推送](https://github.com/lynxpurr/FlightLab/actions/runs/49513899763)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49513991287) 与 [develop](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804) 的常规 Windows 检查均通过。三次均未运行可选 PyChrono 步骤。真实模型重算和图形观察的范围见各项实验记录。
 
 **本机回归**　Windows 上复查 `12af25c`。Native 638 项、常规 Godot 92 项、Python 标准库 10 项与合成测试 34 项通过。相机 17 项单测、MA-03 六场和 MA-04 四场规则教师复算通过。AF-04 v2 两批共 468 场再次通过离线复算。[原批次神经重算](docs/flybrain-avoidance-v2.md#run)与本轮复算分开记录。测试可能互有覆盖，不能相加为独立样本数。
 
@@ -81,9 +83,9 @@
 
 ### 自主探索与多机互动
 
-**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在功能分支完成 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
+**[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在开发分支提供 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
 
-**下一轮重点**　[视线漂移](docs/flybrain-bearing-v4.md#cost)减少了多余转向，等待也使冲突组最小净距减少 11.61～14.43 米。[已见图像的逐窗诊断](docs/flybrain-bearing-v4.md#prefix)显示第 23 窗可初步分开两层。需另测较早决策的代价和更接近冲突分界的几何。按[规格 §11.9](docs/flybrain-spec.md#bearing)保留默认原版、关闭辅助和等时等待对照。新候选与新布局须在采集前另行登记，同时明确净距代价的判据。
+**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。先依据[连续投影复核](docs/flybrain-timing-v5.md#projection)分开检查观测时长和亚像素位置的影响，再按[规格 §11.10](docs/flybrain-spec.md#timing)另行登记新候选与未见布局。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -91,23 +93,24 @@
 | 已集成 · AF-02 | [地标响应与复算](docs/flybrain-landmarks.md#results) | 8 个示范、80 个开发回合，11,200 个神经窗重新计算通过。10 对神经与脉冲直传中有 3 对航迹不同，尚未证明结构优势 |
 | 已集成 · MA-01 | [共享时钟与双规则控制](docs/flybrain-interaction.md#clock) | 15 场 18,000 个共同物理步已复算。颠倒调度和回复顺序后结果一致，第二架求解失败时两架均保留上一共同帧 |
 | 已集成 · MA-02 | [神经驾驶员与规则同伴](docs/flybrain-encounter.md#results) | 复现 8 场单机记录，完成 28 场双机对照与 1,920 个双机神经窗重算。仅 NPC 发起扰动时出现双向操纵差异，直传复现 14/14 组世界状态 |
-| 待集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程。观察窗口复现 Both 的 421 帧和 140 个控制窗。[60 秒延长观察](docs/flybrain-twin.md#free)中两机交错后持续分离 |
-| P1 · MA-03 集成准备 | 按[验证清单](docs/flybrain-twin.md#validation)区分常规 Windows、私有模型和图形检查 | 保留短测、长场与旧版复算入口。分别核对完整场、异常退出和零残留。合入后再更新开发基线 |
-| 待集成 · MA-04 首项 | [无模型方位记忆与独立复算](docs/flybrain-companion.md#first) | 同一布局四场共 28,800 步、9,600 个单机窗。关闭时复现 MA-03 教师长场。已检查过期、重见、席位交换、回滚和篡改反例 |
-| 待集成 · MA-04 神经对照 | [固定观测、同伴角色、双机交错和扩展布局](docs/flybrain-companion.md#matrix) | 主实验重算 164,720 个神经窗。152 场闭环中 136 场完成，16 场在 Shallow 和镜像接触。已复现 MA-03 长场摘要 |
-| 待集成 · MA-04 单侧视野 | [补充诊断](docs/flybrain-companion.md#visibility)及[离线报告](docs/flybrain-companion.md#replay) | 追加 16 场，重算 14,780 个神经窗。记忆全关时仅双侧接收出现接触。8 场重复基线已核对，不增加布局数 |
-| 待集成 · AF-03～04 | [双眼成像、光流与避让](docs/flybrain-avoidance.md#results) | 相机 17 项检查、含模型 180 场已复算，其中 90 场与无模型批次逐帧一致。6,004 个神经窗重算通过。单帧和完整视觉各有 2 场神经驾驶接触，均为横穿交通 |
-| 待集成 · AF-04 报告 | [双眼回放和空帧提示](docs/flybrain-avoidance.md#preview) | 96 场能直接定位双眼亮斑，84 场遮蔽或空场。保留最近步、可见段播放和计数差异定位 |
-| 待集成 · MA-04 留出 | [预登记的重聚与持续结伴](docs/flybrain-companion.md#holdout) | 8 组新几何各带镜像。192 场全部完成，230,400 个神经窗重算通过。全开和全关均无重聚，未达标 |
-| 待集成 · 单机实时双眼 | [Native 规则教师和冻结神经读出](docs/flybrain-avoidance.md#viewer) | 教师 4 场、神经 6 次窗口回归匹配原记录。面板开关复现单障碍原场，带界面检查 8 对双眼图像。耗时与仿真时间分列 |
-| 待集成 · 横穿接触诊断 | [两方向逐眼测量与固定历史干预](docs/flybrain-avoidance.md#crossing) | 第 637 步操纵首次不同，第 642 步双眼位移缺测，第 696 步触边，第 711 步仍接触。神经诊断 1,190 窗，未更换候选 |
-| 待集成 · AF-04 v2 | [独立横穿留出](docs/flybrain-avoidance-v2.md#results)与[编码切换](docs/flybrain-avoidance-v2.md#viewer) | 回归 180 场、留出 288 场，合计重算 43,804 个神经窗。原版与双边缘各完成 4/8 组，宽方向完成 8/8 组。神经与直传 144 对留出逐步一致。Godot 追加两场匹配 |
-| 待集成 · MA-04 视野诊断 | [原始标记与分离段](docs/flybrain-companion.md#sight) | 复算三批 312 场。H01 正常视野只有 B 看见 A，其他留出正常视野场次分离后均未重见。未修改留出成绩 |
-| 待集成 · 交会后航迹 | [旁观测量与回放](docs/flybrain-route-recovery.md#replay)，逐步复核 48 场 | 32 场完成复现全部 12 个区间。16 场接触保留末步，检查镜像符号、共同末步和单方提前终止 |
-| 待集成 · AF-04 v3 | [新几何的分层验证](docs/flybrain-route-v3.md#results) | 288 场。外部辅助使冲突组恢复从 0/4 提至 4/4。无冲突完成且未过度转向仍为 0/4 |
-| 待集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
-| 待集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |
-| P1 · 等待代价 | 提前判断时的误判和净距变化 | G 组已见图像的逐窗检查完成。后续正式验证另选未见布局 |
+| 已集成 · MA-03 | [双实例共飞](docs/flybrain-twin.md#results)与[资源检查](docs/flybrain-twin.md#timing) | 重算 2,000 个隔离窗与 980 个共飞神经窗。两侧均有反馈，互相可见时直传复现双机状态和操纵。暂停接管与超时后无残留进程。观察窗口复现 Both 的 421 帧和 140 个控制窗。[60 秒延长观察](docs/flybrain-twin.md#free)中两机交错后持续分离 |
+| 已复核 · MA-03 集成 | [常规 Windows 检查](#integration)与[模型和图形验证](docs/flybrain-twin.md#validation)分别列证 | 短测、长场与旧版复算入口保留。常规 CI 不运行双神经模型 |
+| 已集成 · MA-04 首项 | [无模型方位记忆与独立复算](docs/flybrain-companion.md#first) | 同一布局四场共 28,800 步、9,600 个单机窗。关闭时复现 MA-03 教师长场。已检查过期、重见、席位交换、回滚和篡改反例 |
+| 已集成 · MA-04 神经对照 | [固定观测、同伴角色、双机交错和扩展布局](docs/flybrain-companion.md#matrix) | 主实验重算 164,720 个神经窗。152 场闭环中 136 场完成，16 场在 Shallow 和镜像接触。已复现 MA-03 长场摘要 |
+| 已集成 · MA-04 单侧视野 | [补充诊断](docs/flybrain-companion.md#visibility)及[离线报告](docs/flybrain-companion.md#replay) | 追加 16 场，重算 14,780 个神经窗。记忆全关时仅双侧接收出现接触。8 场重复基线已核对，不增加布局数 |
+| 已集成 · AF-03～04 | [双眼成像、光流与避让](docs/flybrain-avoidance.md#results) | 相机 17 项检查、含模型 180 场已复算，其中 90 场与无模型批次逐帧一致。6,004 个神经窗重算通过。单帧和完整视觉各有 2 场神经驾驶接触，均为横穿交通 |
+| 已集成 · AF-04 报告 | [双眼回放和空帧提示](docs/flybrain-avoidance.md#preview) | 96 场能直接定位双眼亮斑，84 场遮蔽或空场。保留最近步、可见段播放和计数差异定位 |
+| 已集成 · MA-04 留出 | [预登记的重聚与持续结伴](docs/flybrain-companion.md#holdout) | 8 组新几何各带镜像。192 场全部完成，230,400 个神经窗重算通过。全开和全关均无重聚，未达标 |
+| 已集成 · 单机实时双眼 | [Native 规则教师和冻结神经读出](docs/flybrain-avoidance.md#viewer) | 教师 4 场、神经 6 次窗口回归匹配原记录。面板开关复现单障碍原场，带界面检查 8 对双眼图像。耗时与仿真时间分列 |
+| 已集成 · 横穿接触诊断 | [两方向逐眼测量与固定历史干预](docs/flybrain-avoidance.md#crossing) | 第 637 步操纵首次不同，第 642 步双眼位移缺测，第 696 步触边，第 711 步仍接触。神经诊断 1,190 窗，未更换候选 |
+| 已集成 · AF-04 v2 | [独立横穿留出](docs/flybrain-avoidance-v2.md#results)与[编码切换](docs/flybrain-avoidance-v2.md#viewer) | 回归 180 场、留出 288 场，合计重算 43,804 个神经窗。原版与双边缘各完成 4/8 组，宽方向完成 8/8 组。神经与直传 144 对留出逐步一致。Godot 追加两场匹配 |
+| 已集成 · MA-04 视野诊断 | [原始标记与分离段](docs/flybrain-companion.md#sight) | 复算三批 312 场。H01 正常视野只有 B 看见 A，其他留出正常视野场次分离后均未重见。未修改留出成绩 |
+| 已集成 · 交会后航迹 | [旁观测量与回放](docs/flybrain-route-recovery.md#replay)，逐步复核 48 场 | 32 场完成复现全部 12 个区间。16 场接触保留末步，检查镜像符号、共同末步和单方提前终止 |
+| 已集成 · AF-04 v3 | [新几何的分层验证](docs/flybrain-route-v3.md#results) | 288 场。外部辅助使冲突组恢复从 0/4 提至 4/4。无冲突完成且未过度转向仍为 0/4 |
+| 已集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
+| 已集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |
+| 已验证 · AF-04 v5 | [提前判断与净距](docs/flybrain-timing-v5.md#cost) | 672 场，132,604 个神经窗。冲突恢复 4/4，相对 Drift 收回 2.97～6.16 米净距。无冲突直行 3/4 降到 1/4，未达标 |
+| P1 · 交会分界 | [对照 T03、T07、T08 的图像与操纵](docs/flybrain-timing-v5.md#clock) | 检查采样误差和方向读数的关系。已见 G、T 组仅用于开发和回归 |
 | P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#stages) 分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
