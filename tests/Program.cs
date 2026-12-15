@@ -6,7 +6,9 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "companion", "check"])
+        if (args is ["flybrain", "vision", "check"])
+            Console.WriteLine($"PASS AF-03 {VisionChecks.Run()} camera checks");
+        else if (args is ["flybrain", "companion", "check"])
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
@@ -141,6 +143,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd vision check");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute <batch> <AF-02>");
@@ -343,6 +346,7 @@ passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Nativ
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
+passed += VisionChecks.Run();
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
 passed += TwinBatch.Checks(Directory.GetCurrentDirectory());
