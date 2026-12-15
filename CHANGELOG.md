@@ -9,6 +9,9 @@
 - 接入 [A1 全脑闭环](docs/flybrain-full.md)和[自由试飞](docs/flybrain-free.md)。稀疏 CPU 后端用指定刺激逐脉冲对照 Brian2，OpenCL 用于离线测试。可切换增益，对照脉冲、实际动作和零输入航迹。
 - 增加 [B1 读出训练与独立评测](docs/flybrain-b1.md)。同一候选在 Native 和 Chrono 的平飞回归各通过 32/32，达到 E2。补齐 A1 和三组随机重连后，错时回放与直接映射仍与 B1 同分，E3 两项均未通过。
 - 增加 [B2 平滑读出、中途扰动和交互式报告](docs/flybrain-study.md)。B1、B2 在两个引擎的单轴扰动各恢复 8/8。B1 在本机专用场景完成双引擎带界面耐久和接管测试，达到 E4。
+- 完成[平飞归因及留出复核](docs/flybrain-spec.md#next-suite)，补充[海岸模型与对照](docs/flybrain-coast-controls.md)和 [Godot 海岸驾驶](docs/flybrain-coast-godot.md)。保留脉冲直传可复现相关操纵的结果。
+- 集成[单机无航门探索](docs/flybrain-exploration.md)、[地标方向响应](docs/flybrain-landmarks.md)、[双机共享时钟](docs/flybrain-interaction.md#clock)和[单个神经驾驶员与同伴的对照](docs/flybrain-encounter.md)。
+- 功能分支增加 [MA-03 双神经实例共飞与观察窗口](docs/guide.md#twin)，支持 3.5 秒短测和 60 秒连续观察。长场支持最近点与时间轴回看，待合入开发分支。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 
