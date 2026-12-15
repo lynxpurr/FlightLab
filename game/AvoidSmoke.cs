@@ -42,7 +42,7 @@ public partial class AvoidViewer
         var digest = Convert.ToHexString(hash.GetHashAndReset());
         Require(flight.Finished && flight.End != null && n == flight.Inputs.Count && n == flight.Decisions.Count &&
             flight.Frames.Count == flight.Tick + 1 && digest == expected, $"Native digest {digest}");
-        GD.Print($"PASS AF-04 {(Neural ? "Neural" : "Rule")} {Layout.Name} {heading} {mode} panel={show} {flight.Tick} steps {n} windows " +
+        GD.Print($"PASS AF-04 {(Neural ? "Neural" : "Rule")} {Layout.Name} {heading} {mode} {variant} panel={show} {flight.Tick} steps {n} windows " +
             $"{flight.End} sim={flight.Tick / 120.0:F3}s active={wall.Elapsed.TotalSeconds:F3}s {digest}");
     }
 
@@ -124,7 +124,7 @@ public partial class AvoidViewer
                 GD.Print("PASS AF-04 pending pause and worker fault");
             }
             await Until(() => flight.Ready);
-            Require(flight.Paused && Window == -1 && flight.Tick == 0, "start paused");
+            Require(flight.Paused && Window == -1 && flight.Tick == 0 && variant == VisualVariant.Original, "start paused");
             await Picture("ready");
             Press(Key.Space);
             await Until(() => flight.Tick >= 12);
@@ -192,6 +192,36 @@ public partial class AvoidViewer
                     var special = flight.Decisions[Window];
                     Require(special.Pulses[7] == 2 && special.Brain?.Counts[7] == 3, "different pulse and count");
                 }
+
+                async Task Crossing(VisualVariant expected, string digest)
+                {
+                    var session = flight.Inputs[0].Request.Session;
+                    Press(Key.B);
+                    Require(variant == expected && flight.Paused && flight.Tick == 0 && Window == -1 &&
+                        review == -1 && flight.Nearest == null && flight.Decisions.Count == 0, "encoding reset");
+                    await Until(() => flight.Ready);
+                    Press(Key.Space);
+                    await Until(() => flight.Finished);
+                    Require(session != flight.Inputs[0].Request.Session, "fresh encoding session");
+                    VerifyFlight(digest);
+                }
+                layout = 4;
+                heading = 15;
+                await Crossing(VisualVariant.Rim, "9960163D8564430C55D9BB445EC9031CA986F6BD31B3EDB3E7DDAAAE39B72B46");
+                Review(648);
+                var edge = flight.Inputs[Window];
+                Require(edge.Delivered?.Left is { Flow: null, EdgeX: -.5 } &&
+                    EyeStatus(edge.Pixels?.Left, edge.Delivered.Left).Contains("垂直缺测"), "horizontal rim only");
+                await Picture("rim");
+                await Crossing(VisualVariant.Wide, "DB1B23A114F7EB492EFF90E2718FEEBE04C5B4327E18AD2A51385355D9A3F079");
+                Review(540);
+                Require(flight.Inputs[Window].Pixels is { Left: not null, Right: not null }, "wide visible");
+                await Picture("wide");
+                Press(Key.C);
+                Require(Frame.Gap?.Metres is > 42.90 and < 42.91 && flight.End == OpenEnd.Complete, "wide clearance");
+                await Picture("wide-closest");
+                Press(Key.B);
+                Require(variant == VisualVariant.Original && flight.Paused && Window == -1, "return to original");
             }
             else if (!capture)
             {

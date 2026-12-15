@@ -17,6 +17,7 @@ public partial class AvoidViewer : Node3D
     bool Neural => source != null;
     int layout = 1, heading = 15, review = -1, period = 1, phase;
     ViewMode mode = ViewMode.Full;
+    VisualVariant variant = VisualVariant.Original;
     bool show = true, automatic;
     AvoidLayout Layout => AvoidLayout.All[layout];
     int Tick => review < 0 ? flight.Tick : review;
@@ -53,7 +54,7 @@ public partial class AvoidViewer : Node3D
     void Restart()
     {
         flight?.Dispose();
-        flight = new AvoidLive(root, Layout, heading, mode, source);
+        flight = new AvoidLive(root, Layout, heading, mode, source, variant);
         wall.Reset();
         error = "";
         review = -1;
@@ -111,6 +112,15 @@ public partial class AvoidViewer : Node3D
             case Key.T: period = period == 1 ? 4 : period / 2; phase = 0; break;
             case Key.L: layout = (layout + 1) % AvoidLayout.All.Length; Restart(); break;
             case Key.M: heading = -heading; Restart(); break;
+            case Key.B:
+                variant = variant switch
+                {
+                    VisualVariant.Original => VisualVariant.Rim,
+                    VisualVariant.Rim => VisualVariant.Wide,
+                    _ => VisualVariant.Original
+                };
+                Restart();
+                break;
             case Key.I: mode = (ViewMode)(((int)mode + 1) % 3); Restart(); break;
         }
     }

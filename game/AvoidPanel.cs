@@ -20,6 +20,7 @@ public partial class AvoidViewer
                 ? "目标已离开视野" : "此眼不可见";
         }
         if (mode == ViewMode.Image) return "单帧 · 不使用位移";
+        if (reading?.EdgeX is double dx) return $"边缘水平 {dx:0.#} px · 垂直缺测";
         return reading?.Flow is PixelShift shift ? $"位移  ({shift.X}, {shift.Y}) px" : "位移缺测";
     }
 
@@ -36,6 +37,7 @@ public partial class AvoidViewer
             "Crossing" => "横穿交通", _ => "迎面交通"
         };
         string vision = mode switch { ViewMode.Blind => "遮蔽", ViewMode.Image => "单帧", _ => "完整视觉" };
+        string coding = variant switch { VisualVariant.Rim => "双边缘", VisualVariant.Wide => "宽方向", _ => "原版" };
         string status = error != "" ? "运行失败" : !flight.Ready ? "正在加载" :
             review >= 0 ? "逐步回看" : !flight.Paused && flight.Waiting ? "等待读出" :
             flight.End switch
@@ -69,7 +71,7 @@ public partial class AvoidViewer
         Box(0, 0, w, 76, Dark);
         Text(28, 47, "FLYBRAIN", 29, Aqua, true);
         Text(181, 46, "AF-04   /   单机双眼", 21, White);
-        Text(mid, 46, $"{(Neural ? "神经计数" : "规则教师")}    ·    {situation}  {(heading > 0 ? "原向" : "镜像")}    ·    {vision}", 21, White, center: true);
+        Text(mid, 46, $"{(Neural ? "神经计数" : "规则教师")}    ·    {situation}  {(heading > 0 ? "原向" : "镜像")}    ·    {vision}    ·    {coding}", 20, White, center: true);
         Text(w - 310, 46, status, 20, error != "" || flight.End == OpenEnd.Contact ? Amber : Aqua);
         Text(w - 190, 46, $"步  {Tick} / {AvoidLayout.Steps}", 18, Dim);
         Box(mid - 232, 96, 464, 48, Card);
@@ -130,9 +132,9 @@ public partial class AvoidViewer
         Text(w - 165, h - 76, "C   最近交会", 17, Amber);
         string action = error != "" ? "请按 R 重置" : !flight.Ready ? "加载中" : review >= 0 ? "返回现场" : flight.End != null ? "重置试飞" :
             !flight.Paused ? "暂停" : Tick == 0 ? "开始试飞" : "继续";
-        var keys = new[] { Key.Space, Key.V, Key.T, Key.L, Key.M, Key.I, Key.R, Key.Escape };
+        var keys = new[] { Key.Space, Key.V, Key.T, Key.L, Key.M, Key.I, Key.B, Key.R, Key.Escape };
         string[] captions = [$"空格   {action}", show ? "V   隐藏双眼" : "V   显示双眼", $"T   {1.0 / period:0.##}×",
-            "L   换场重置", "M   镜像重置", "I   换输入重置", "R   重置", "Esc   退出"];
+            "L   换场重置", "M   镜像重置", "I   换输入重置", "B   换编码重置", "R   重置", "Esc   退出"];
         float span = (w - 40) / keys.Length;
         for (int i = 0; i < keys.Length; i++)
             panel.Button(25 + span * i, h - 59, span - 10, keys[i], captions[i], i == 0);

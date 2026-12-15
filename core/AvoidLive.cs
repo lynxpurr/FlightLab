@@ -16,7 +16,8 @@ internal sealed class AvoidLive : IDisposable
     public bool Waiting => pending != null;
     public bool Finished => closing?.IsCompletedSuccessfully == true;
     internal int? WorkerId => Ready ? worker?.Worker.Id : null;
-    readonly DelayedVision camera = new();
+    readonly DelayedVision camera;
+    readonly VisualVariant variant;
     readonly VisualObstacle? obstacle;
     readonly ViewMode mode;
     readonly List<AvoidFrame> frames = new(AvoidLayout.Steps + 1);
@@ -30,11 +31,14 @@ internal sealed class AvoidLive : IDisposable
     public OpenEnd? End => frames[^1].Aircraft.End;
     public int? Nearest { get; private set; }
 
-    public AvoidLive(string root, AvoidLayout layout, int heading, ViewMode mode, string? source = null)
+    public AvoidLive(string root, AvoidLayout layout, int heading, ViewMode mode, string? source = null,
+        VisualVariant variant = VisualVariant.Original)
     {
         clock = new Exploration(root, heading, AvoidLayout.Steps) { Paused = true };
         obstacle = layout.Place(heading);
         this.mode = mode;
+        this.variant = variant;
+        camera = new(variant == VisualVariant.Rim && mode == ViewMode.Full);
         frames.Add(new(OpenState.Snapshot(0, clock.Plane, null), obstacle?.At(0), null));
         Ready = source == null;
         if (source == null) return;
@@ -55,7 +59,7 @@ internal sealed class AvoidLive : IDisposable
     void Request()
     {
         var request = clock.Request() ?? throw new InvalidOperationException("Missing AF-04 request");
-        var input = AvoidInput.Capture(request, clock.Plane, obstacle, mode, camera);
+        var input = AvoidInput.Capture(request, clock.Plane, obstacle, mode, camera, variant);
         inputs.Add(input);
         if (worker == null) Commit(input.Decide(LandmarkControl.Teacher(input.Signal), null));
         else pending = worker.StepAsync(request.Session.ToString("N"), request.Window, input.Pulses);
