@@ -97,6 +97,7 @@ static partial class ExplorationBatch
         // Both grids are half-open. Run the entire horizontal control first.
         var offsets = PhaseOffsets.Where(x => x < .5m).ToArray();
         var windows = new List<VerticalWindow>();
+        var bounds = new List<BoundWindow>();
         int controls = 0;
         foreach (decimal dy in offsets)
         foreach (decimal dx in offsets)
@@ -114,6 +115,7 @@ static partial class ExplorationBatch
                 controls += rows.Length;
             }
             windows.AddRange(rows);
+            bounds.AddRange(BoundWindows(rows, history));
         }
         var dir = Directory.CreateDirectory(Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-vertical-{Guid.NewGuid():N}"));
@@ -125,6 +127,7 @@ static partial class ExplorationBatch
                 Windows = windows, OriginalXGroups = VerticalGroups(windows.Where(r => r.OffsetPx == 0)),
                 GridGroups = VerticalGroups(windows)
             }, Json);
+        WriteBounds(dir.FullName, format, summaryHash, bounds);
         Console.WriteLine($"AF-04 vertical: {path}");
         Console.WriteLine($"PASS AF-04 {format} {controls} zero-vertical controls, {windows.Count} vertical windows");
     }

@@ -61,9 +61,69 @@ static partial class ExplorationBatch
             summary.GetProperty("Unavailable").GetInt32() == 1 &&
             summary.GetProperty("ClearOpened").GetInt32() == 0 &&
             summary.GetProperty("WorstBiasPx").ValueKind == JsonValueKind.Null);
+        CheckBounds(times, moved, opposite, flipped, check);
         bool rejected = false;
         try { VerticalWindows(times, down with { Frames = down.Frames.Skip(1).ToArray() }).ToArray(); }
         catch (InvalidDataException) { rejected = true; }
         check("vertical diagnostics reject a skipped exposure before either mean", rejected);
+    }
+
+    static void CheckBounds(SamplingWindow[] times, PhaseHistory history, SamplingWindow[] opposite,
+        PhaseHistory reflected, Action<string, bool> check)
+    {
+        var single = VisualSensor.Render(38.375, 30.5, .25);
+        var same = VisualSensor.Render(38.625, 30.5, .25);
+        check("identical single pixels retain both possible centres",
+            single != null && SameExposure(new(0, single, single), new(0, same, same)) &&
+            SmallDiscBounds.Estimate(single) is { } ambiguous &&
+            ambiguous.Contains(38.375) && ambiguous.Contains(38.625));
+
+        // Exercise black neighbours, saturation and unequal rows without
+        // assuming any radius, eye separation or projected position at readout.
+        int total = 0, saturated = 0, asymmetric = 0;
+        foreach (double radius in new[] { .32, .65, .94 })
+        for (int i = 0; i < 8; i++)
+        for (int j = 0; j < 8; j++)
+        {
+            double x = 38 + i / 8.0;
+            var crop = VisualSensor.Render(x, 30 + j / 8.0, radius)!;
+            if (SmallDiscBounds.Estimate(crop) is not { } range || !range.Contains(x))
+                throw new InvalidDataException($"AF-04 bounds missed {i} {j} {radius}");
+            if (crop.Gray.Contains((byte)255)) saturated++;
+            if (crop.Height == 2 && !crop.Gray.Take(crop.Width).SequenceEqual(crop.Gray.Skip(crop.Width)))
+                asymmetric++;
+            total++;
+        }
+        check("pixel bounds contain centres across the two-dimensional grid",
+            total == 192 && saturated > 0 && asymmetric > 0);
+
+        check("insufficient crop support cannot yield invented bounds",
+            SmallDiscBounds.Estimate(null) == null &&
+            SmallDiscBounds.Estimate(new(0, 30, 1, 1, [1])) == null &&
+            SmallDiscBounds.Estimate(new(30, 30, 1, 1, [0])) == null &&
+            SmallDiscBounds.Estimate(new(30, 30, 4, 1, [1, 2, 3, 4])) == null &&
+            SmallDiscBounds.Estimate(new(30, 30, 3, 1, [255, 0, 255])) == null);
+        check("interval tests distinguish equality, either sign and inconclusive evidence",
+            AboveLimit(new(-.35, .35)) == false && AboveLimit(new(.35, .351)) == null &&
+            AboveLimit(new(-.351, -.35)) == null && AboveLimit(new(-.8, .8)) == null &&
+            AboveLimit(new(.351, .36)) == true && AboveLimit(new(-.36, -.351)) == true);
+
+        BoundWindow[] Read(SamplingWindow[] w, PhaseHistory h) =>
+            BoundWindows(VerticalWindows(w, h).ToArray(), h).ToArray();
+        var basis = Read(times, history);
+        check("reflection swaps and negates drift endpoints",
+            basis.Zip(Read(opposite, reflected)).All(p =>
+                p.First.Shift is { } a && p.Second.Shift is { } b &&
+                a.Low == -b.High && a.High == -b.Low && p.First.Above == p.Second.Above));
+        var frames = history.Frames.ToArray();
+        frames[23] = frames[23] with { Image = frames[23].Image with { Right = null } };
+        var partial = Read(times, history with { Frames = frames });
+        var group = JsonSerializer.SerializeToElement(BoundGroups(partial), Json)[8];
+        check("bounds require a full prefix and keep unavailable separate from undecided",
+            partial.Take(8).SequenceEqual(basis.Take(8)) &&
+            partial.Skip(8).All(r => r.Shift == null && r.Above == null) &&
+            group.GetProperty("Unavailable").GetInt32() == 1 &&
+            group.GetProperty("Undecided").GetInt32() == 0 &&
+            group.GetProperty("WorstMidpointBiasPx").ValueKind == JsonValueKind.Null);
     }
 }
