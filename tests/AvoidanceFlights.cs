@@ -31,8 +31,11 @@ static partial class ExplorationBatch
         List<HeadingSample>? Headings = null, List<BearingSample>? Bearings = null);
 
     static AvoidTrace AvoidFlight(string root, string dir, AvoidCase trial, AvoidRun? saved,
-        LandmarkCandidate? model, LandmarkBrain? worker, int horizon = AvoidLayout.Steps)
+        LandmarkCandidate? model, LandmarkBrain? worker, int horizon = AvoidLayout.Steps, int? waitWindow = null)
     {
+        if (waitWindow != null && (waitWindow is < 23 or > 32 || trial.Bearing != BearingMode.Wait ||
+            trial.View != ViewMode.Full || trial.Driver != Pilot.Direct))
+            throw new InvalidDataException("AF-04 invalid fixed wait control");
         var obstacle = trial.Layout.Place(trial.Heading);
         var file = Path.Combine(dir, trial.Name() + ".jsonl");
         if (saved != null && (saved.Name != trial.Name() || saved.Hash != Hash(file)))
@@ -43,7 +46,8 @@ static partial class ExplorationBatch
         var assist = trial.Assisted ? new HeadingMemory() : null;
         var headings = trial.Assisted ? new List<HeadingSample>() : null;
         var filter = trial.Bearing == BearingMode.Off ? null :
-            new BearingHistory(UsesDrift(trial.Bearing) && trial.View == ViewMode.Full, DecisionTick(trial.Bearing),
+            new BearingHistory(UsesDrift(trial.Bearing) && trial.View == ViewMode.Full,
+                waitWindow * WindowSteps ?? DecisionTick(trial.Bearing),
                 trial.Bearing == BearingMode.Rate);
         var bearings = filter == null ? null : new List<BearingSample>();
         var plane = live?.Plane ?? Start(trial.Heading);

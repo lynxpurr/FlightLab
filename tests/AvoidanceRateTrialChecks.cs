@@ -15,6 +15,22 @@ static partial class ExplorationBatch
             layouts.All(l => prior.All(p => p != l with { Name = p.Name })) &&
             plan.All(c => plan.Contains(c.Baseline())));
 
+        check("fixed wait development plan frozen",
+            Hash(Path.Combine(root, "docs", "flybrain-wait-cost-plan.md")) == CostRegistration);
+        var controlCase = plan.First(c => c.Bearing == BearingMode.Wait && c.View == ViewMode.Full &&
+            c.Driver == Pilot.Direct);
+        bool RejectOverride(AvoidCase trial, int window)
+        {
+            try { AvoidFlight(root, dir, trial, null, null, null, RouteSteps, window); }
+            catch (InvalidDataException ex) when (ex.Message == "AF-04 invalid fixed wait control") { return true; }
+            return false;
+        }
+        check("only bounded direct full-vision Wait can use an explicit release",
+            RejectOverride(controlCase, 22) && RejectOverride(controlCase, 33) &&
+            RejectOverride(controlCase with { Driver = Pilot.Neural }, 28) &&
+            RejectOverride(controlCase with { Bearing = BearingMode.Rate }, 28) &&
+            RejectOverride(controlCase with { View = ViewMode.Image }, 28));
+
         // Exercise the real capture and offline replay paths on seen geometry only.
         foreach (var view in Enum.GetValues<ViewMode>())
         foreach (var (layout, clear) in new[] { (TimingLayouts()[0], false), (TimingLayouts()[2], true) })
