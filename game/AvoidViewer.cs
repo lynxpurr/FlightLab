@@ -13,6 +13,8 @@ public partial class AvoidViewer : Node3D
     readonly Stopwatch wall = new();
     AvoidLive flight = null!;
     string root = "", error = "";
+    string? source;
+    bool Neural => source != null;
     int layout = 1, heading = 15, review = -1, period = 1, phase;
     ViewMode mode = ViewMode.Full;
     bool show = true, automatic;
@@ -28,6 +30,8 @@ public partial class AvoidViewer : Node3D
         var args = OS.GetCmdlineUserArgs();
         bool capture = args.Contains("--avoid-capture");
         automatic = capture || args.Contains("--avoid-smoke");
+        var model = System.Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_AF02");
+        source = model == "--teacher" ? null : model ?? "";
         var models = new Models();
         models.SkyLight(this, coast: true);
         AddChild(models.Shore());
@@ -49,7 +53,7 @@ public partial class AvoidViewer : Node3D
     void Restart()
     {
         flight?.Dispose();
-        flight = new AvoidLive(root, Layout, heading, mode);
+        flight = new AvoidLive(root, Layout, heading, mode, source);
         wall.Reset();
         error = "";
         review = -1;
@@ -72,7 +76,7 @@ public partial class AvoidViewer : Node3D
         if (error != "") return;
         try
         {
-            bool due = !flight.Paused && flight.End == null && ++phase >= period;
+            bool due = flight.Ready && !flight.Paused && flight.End == null && ++phase >= period;
             if (flight.Pump(due)) phase = 0;
             if (flight.End != null) wall.Stop();
         }
@@ -94,9 +98,9 @@ public partial class AvoidViewer : Node3D
         if (error != "") return;
         switch (key)
         {
-            case Key.Space:
+            case Key.Space when flight.Ready && (flight.End == null || flight.Finished || review >= 0):
                 if (review >= 0) { review = -1; break; }
-                if (flight.End != null) Restart();
+                if (flight.End != null) { Restart(); break; }
                 flight.Paused = !flight.Paused;
                 if (flight.Paused) wall.Stop(); else wall.Start();
                 break;

@@ -31,9 +31,9 @@ if /i "%~1"=="free" goto game
 if /i "%~1"=="capture" goto game
 if /i "%~1"=="demo" goto game
 if /i "%~1"=="smoke" goto game
-if /i "%~1"=="avoid" if /i "%~2"=="demo" goto avoidgame
-if /i "%~1"=="avoid" if /i "%~2"=="smoke" goto avoidgame
-if /i "%~1"=="avoid" if /i "%~2"=="capture" goto avoidgame
+if /i "%~1"=="avoid" if /i "%~2"=="demo" goto af02game
+if /i "%~1"=="avoid" if /i "%~2"=="smoke" goto af02game
+if /i "%~1"=="avoid" if /i "%~2"=="capture" goto af02game
 if /i "%~1"=="twin" if /i "%~2"=="demo" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="free" goto twingame
 if /i "%~1"=="twin" if /i "%~2"=="smoke" goto twingame
@@ -44,10 +44,6 @@ if /i "%~1"=="coast" if /i "%~2"=="game-check" goto coastgame
 if /i "%~1"=="coast" if /i "%~2"=="capture" goto coastgame
 dotnet run --project tests/Checks.csproj -- flybrain %*
 exit /b %errorlevel%
-:avoidgame
-if /i not "%~3"=="--teacher" exit /b 2
-if not "%~4"=="" exit /b 2
-goto buildgame
 :twingame
 set "TWIN_LENGTH="
 if /i "%~2"=="free" set "TWIN_LENGTH=--twin-free"
@@ -57,6 +53,7 @@ if /i "%~3"=="--free" (
     set "TWIN_LENGTH=--twin-free"
     shift /3
 )
+:af02game
 if not "%~4"=="" exit /b 2
 if not defined FLIGHTLAB_BRAIN_AF02 if exist ".local\brain-af02.txt" set /p "FLIGHTLAB_BRAIN_AF02="<".local\brain-af02.txt"
 if not "%~3"=="" set "FLIGHTLAB_BRAIN_AF02=%~f3"
@@ -64,13 +61,13 @@ if /i "%~3"=="--teacher" (
     set "FLIGHTLAB_BRAIN_AF02=--teacher"
     goto buildgame
 )
-if not defined FLIGHTLAB_BRAIN_PYTHON goto missingtwin
-if not defined FLIGHTLAB_BRAIN_AF02 goto missingtwin
-if not exist "%FLIGHTLAB_BRAIN_AF02%\candidate.json" goto missingtwin
-if not exist "%FLIGHTLAB_BRAIN_AF02%\plan.json" goto missingtwin
+if not defined FLIGHTLAB_BRAIN_PYTHON goto missingaf02
+if not defined FLIGHTLAB_BRAIN_AF02 goto missingaf02
+if not exist "%FLIGHTLAB_BRAIN_AF02%\candidate.json" goto missingaf02
+if not exist "%FLIGHTLAB_BRAIN_AF02%\plan.json" goto missingaf02
 goto buildgame
-:missingtwin
-echo Missing AF-02 model or Python. See docs\flybrain-twin.md or run FlyBrain.cmd twin demo --teacher.
+:missingaf02
+echo Missing AF-02 model or Python. See docs\guide.md or run FlyBrain.cmd %~1 demo --teacher.
 exit /b 2
 :coastgame
 if "%~3"=="" exit /b 2

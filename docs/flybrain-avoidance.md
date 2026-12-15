@@ -1,6 +1,6 @@
 # AF-03～04　从双眼图像到单机避让
 
-2026-12-15 · FLY-003 · Native 无窗口开发实验 · [先行计划](flybrain-avoidance-plan.md) · [总规格](flybrain-spec.md#autonomy) · [后续阶段](flybrain-exploration.md#stages)
+2026-12-15 · FLY-003 · Native 开发实验与 Godot 单机观察 · [先行计划](flybrain-avoidance-plan.md) · [总规格](flybrain-spec.md#autonomy) · [后续阶段](flybrain-exploration.md#stages)
 
 **结果**　冻结神经读出配合显式视觉排斥编码时，10 场遮蔽试飞有 6 场接触，单帧和完整视觉各有 2 场接触。固定障碍和迎面交通的净距增加，两个方向的横穿交通仍发生接触。单帧和完整视觉在这些布局上的完成数相同。神经与直传的 30 对结局完全相同，其中 29 对逐步状态一致。
 
@@ -26,6 +26,25 @@
 .\FlyBrain.cmd avoid report "<已采集目录>" "<原 AF-02 批次>"
 .\FlyBrain.cmd avoid history "<已采集目录>" "<原 AF-02 批次>"
 ```
+
+<a id="viewer"></a>
+
+### 在 Godot 中实时观察
+
+```powershell
+.\FlyBrain.cmd avoid demo --teacher
+.\FlyBrain.cmd avoid smoke --teacher
+.\FlyBrain.cmd avoid capture --teacher
+.\FlyBrain.cmd avoid demo "<原 AF-02 批次>"
+.\FlyBrain.cmd avoid smoke "<原 AF-02 批次>"
+.\FlyBrain.cmd avoid capture "<原 AF-02 批次>"
+```
+
+使用[本机 AF-02 配置](flybrain-twin.md#viewer)时，后三条可省略目录。`demo` 打开交互窗口，[操作手册](guide.md#vision)列出快捷键。`smoke` 运行无图形的 Godot 场景测试。`capture` 运行带图形的场景并将截图保存在本机 `captures/`。教师直接使用连续信号，面板列出相同输入的脉冲编码作参考。神经驾驶只向工作进程发送 18 路脉冲，逐窗核对会话、窗号和神经时钟。加载或运行出错时停止，不切换驾驶者。
+
+[共享输入](../core/AvoidScene.cs)每 6 个物理步采样一次。面板使用延迟队列交出的同一对像素和测量值。旁观镜头里的橙球只标示脚本物体。单帧条件保留像素，忽略位移、有效位和面积变化。控制窗从 0 编号。第 636 步送达的图像采样于第 630 步，新指令从第 637 步开始生效。若在窗内接触，保留部分末窗。[窗口时钟](../core/AvoidLive.cs)等待神经回复期间不补步，暂停时保留未提交回复，重置时清空历史、关闭旧进程并更换会话。
+
+**如何比对。** [窗口检查](../game/AvoidSmoke.cs)按原 JSONL 行序和 LF 换行重建整场数据，只把请求会话改为全零 GUID、神经回复会话改为空串。与原无窗口记录的 SHA-256 比对，覆盖采样像素、送达测量、信号、脉冲、完整回复、原始与限幅操纵、每步状态、扫掠净距和终止原因。另核对各窗显示的原图确为上一窗采样，以及每个回看步对应的窗号。原始档案通过 `avoid verify` 独立重建。
 
 <a id="preview"></a>
 

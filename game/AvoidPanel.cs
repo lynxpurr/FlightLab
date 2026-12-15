@@ -36,7 +36,8 @@ public partial class AvoidViewer
             "Crossing" => "横穿交通", _ => "迎面交通"
         };
         string vision = mode switch { ViewMode.Blind => "遮蔽", ViewMode.Image => "单帧", _ => "完整视觉" };
-        string status = error != "" ? "运行失败" : review >= 0 ? "逐步回看" :
+        string status = error != "" ? "运行失败" : !flight.Ready ? "正在加载" :
+            review >= 0 ? "逐步回看" : !flight.Paused && flight.Waiting ? "等待读出" :
             flight.End switch
             {
                 OpenEnd.Contact => "接触终止", OpenEnd.Complete => "试飞完成", OpenEnd.Boundary => "飞出边界",
@@ -68,7 +69,7 @@ public partial class AvoidViewer
         Box(0, 0, w, 76, Dark);
         Text(28, 47, "FLYBRAIN", 29, Aqua, true);
         Text(181, 46, "AF-04   /   单机双眼", 21, White);
-        Text(mid, 46, $"规则教师    ·    {situation}  {(heading > 0 ? "原向" : "镜像")}    ·    {vision}", 21, White, center: true);
+        Text(mid, 46, $"{(Neural ? "神经计数" : "规则教师")}    ·    {situation}  {(heading > 0 ? "原向" : "镜像")}    ·    {vision}", 21, White, center: true);
         Text(w - 310, 46, status, 20, error != "" || flight.End == OpenEnd.Contact ? Amber : Aqua);
         Text(w - 190, 46, $"步  {Tick} / {AvoidLayout.Steps}", 18, Dim);
         Box(mid - 232, 96, 464, 48, Card);
@@ -85,9 +86,19 @@ public partial class AvoidViewer
             Text(mid, 178, $"双眼  96 × 64    /    采样步  {sample}    →    送达步  {delivery}", 18, White, center: true);
             Text(mid, 207, "每 6 步一窗    ·    延迟 50 ms    ·    画面放大 4 倍", 16, Dim, center: true);
             Box(24, h - 260, w - 48, 138, Dark);
-            Text(46, h - 227, "感觉编码    /    18 路脉冲", 18, Aqua);
-            if (input != null) Text(46, h - 192, string.Join("  ", input.Pulses), 19, White, true);
-            Text(46, h - 151, "教师直接读取连续信号    ·    显式排斥编码    ·    纵向辅助", 17, Dim);
+            Text(46, h - 227, (Neural ? "冻结 AF-02" : "教师读取连续信号") + "    ·    显式排斥编码    ·    纵向辅助", 17, Aqua);
+            void Channels(float y, string name, int[]? counts)
+            {
+                Text(46, y, name, 17, Dim);
+                if (counts == null) return;
+                for (int i = 0; i < counts.Length; i++)
+                {
+                    bool diff = decision?.Brain != null && decision.Brain.Counts[i] != decision.Pulses[i];
+                    Text(180 + i * 28, y, counts[i].ToString(), 19, diff ? Amber : White, true, true);
+                }
+            }
+            Channels(h - 191, "输入脉冲", input?.Pulses);
+            Channels(h - 151, !Neural ? "无需读出" : decision == null ? "等待读出" : "读出计数", decision?.Brain?.Counts);
             Text(mid, h - 227, "四轴操纵", 18, Aqua);
             string[] labels = ["滚转", "偏航", "俯仰", "油门"];
             for (int i = 0; i < 4; i++) Text(mid + 182 + i * 126, h - 227, labels[i], 17, Dim);
@@ -116,7 +127,7 @@ public partial class AvoidViewer
         if (flight.Nearest is int nearest) Box(147 + track * nearest / AvoidLayout.Steps, h - 94, 3, 21, Amber);
         panel.DrawCircle(new(148 + track * Tick / AvoidLayout.Steps, h - 84), 6, White);
         Text(w - 165, h - 76, "C   最近交会", 17, Amber);
-        string action = review >= 0 ? "返回现场" : flight.End != null ? "再飞一次" :
+        string action = error != "" ? "请按 R 重置" : !flight.Ready ? "加载中" : review >= 0 ? "返回现场" : flight.End != null ? "重置试飞" :
             !flight.Paused ? "暂停" : Tick == 0 ? "开始试飞" : "继续";
         var keys = new[] { Key.Space, Key.V, Key.T, Key.L, Key.M, Key.I, Key.R, Key.Escape };
         string[] captions = [$"空格   {action}", show ? "V   隐藏双眼" : "V   显示双眼", $"T   {1.0 / period:0.##}×",

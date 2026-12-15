@@ -156,7 +156,7 @@ python setup.py
 
 在 `feature/flybrain-companion` 分支执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
-[查看双眼画面](docs/guide.md#vision)时，选 **单障碍** 和 **完整视觉**，点击 **播放可见段**。最近步可能已经看不到目标，点击 **定位可见帧** 即可返回。当前为离线回放，Godot 实时显示见[后续提案](docs/flybrain-spec.md#vision-next)。
+[查看双眼画面](docs/guide.md#vision)时，选 **单障碍** 和 **完整视觉**，点击 **播放可见段**。最近步可能已经看不到目标，点击 **定位可见帧** 即可返回。实时观察可运行 `.\FlyBrain.cmd avoid demo --teacher` 并按空格开始。[神经驾驶](docs/flybrain-avoidance.md#viewer)需配置冻结的 AF-02 模型。
 
 [含模型的 180 场开发对照](docs/flybrain-avoidance.md#results)中，神经驾驶员使用完整视觉时避开了固定障碍与迎面交通，横穿交通仍发生接触。视觉编码器显式提供远离亮斑的偏好。运行方法和读出诊断见[视觉实验说明](docs/flybrain-avoidance.md#run)。
 
