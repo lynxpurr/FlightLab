@@ -12,7 +12,7 @@
 
 ## 规则教师的运行与独立复算
 
-在 `feature/flybrain-companion` 分支按照[原生安装说明](../README.md#quick-start)准备环境。以下命令均在仓库根目录执行，无需模型或图形窗口。第二条使用第一条打印的 `MA-04 records` 目录。
+在 `develop` 分支按照[原生安装说明](../README.md#quick-start)准备环境。以下命令均在仓库根目录执行，无需模型或图形窗口。第二条使用第一条打印的 `MA-04 records` 目录。
 
 ```powershell
 .\FlyBrain.cmd companion check

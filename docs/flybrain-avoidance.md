@@ -10,7 +10,7 @@
 
 ## 运行和回看
 
-以下命令在功能分支的仓库根目录运行。前两条无需模型。第二条输出的 `AF-04 records` 目录用于后两条命令。
+以下命令在 `develop` 分支的仓库根目录运行。前两条无需模型。第二条输出的 `AF-04 records` 目录用于后两条命令。
 
 ```powershell
 .\FlyBrain.cmd vision check

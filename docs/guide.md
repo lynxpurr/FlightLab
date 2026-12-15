@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。 [双脑共飞](#twin)与[双眼回放](#vision)目前只在对应的功能分支提供。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -30,7 +30,7 @@
 <a id="twin"></a>
 ## 在 Godot 里观察双脑共飞
 
-[MA-03](flybrain-twin.md#viewer) 可在 `feature/flybrain-companion` 分支运行。这个独立窗口使用 Native，A 和 B 各有一个驾驶实例。平飞演示的蓝色零输入参考机、F4 同输入对比和进近中的脚本交通都不属于本场。
+[MA-03](flybrain-twin.md#viewer) 可在 `develop` 分支运行。这个独立窗口使用 Native，A 和 B 各有一个驾驶实例。平飞演示的蓝色零输入参考机、F4 同输入对比和进近中的脚本交通都不属于本场。
 
 1. **选模式。** 在项目根目录运行 `.\FlyBrain.cmd twin free --teacher` 可先看规则教师。已准备[冻结候选](flybrain-twin.md#viewer)时，用 `.\FlyBrain.cmd twin free "<原 AF-02 批次>"` 看双脑，已配置默认目录时省略路径。检查顶部驾驶来源。
 2. **看交错。** 等待加载后按空格开始。T 切换速度，1 看双机，2 或 3 跟随单机，4 进入自由视角。右键拖动转向，WASD 移动，Q、E 升降。双机视角会自动调整机模大小，M 恢复原尺寸。看净距读数判断接近程度。
@@ -42,7 +42,7 @@
 
 ### Godot 实时观察
 
-在功能分支根目录运行 `.\FlyBrain.cmd avoid demo --teacher`。默认打开单障碍原向、完整视觉，按空格开始。中间是旁观镜头，两侧是放大 4 倍的编码器输入。第 0 窗等待首帧，第 6 步才显示第 0 步的图像。位移缺测与测得 (0, 0) 分开显示。目标离开后，双眼会如实变黑。
+在 `develop` 根目录运行 `.\FlyBrain.cmd avoid demo --teacher`。默认打开单障碍原向、完整视觉，按空格开始。中间是旁观镜头，两侧是放大 4 倍的编码器输入。第 0 窗等待首帧，第 6 步才显示第 0 步的图像。位移缺测与测得 (0, 0) 分开显示。目标离开后，双眼会如实变黑。
 
 - 空格暂停或继续，T 切换速度，V 显示或隐藏双眼与信号。下方分别显示本步实际操纵和本窗指令生效的起始步。
 - 拖动进度条或按左右键暂停并逐步回看，C 找到已飞过的最近交会。按空格回到现场，再按空格继续。回看只使用内存中的已记录帧。

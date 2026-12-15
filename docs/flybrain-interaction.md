@@ -1,6 +1,6 @@
 # FLY-004　多机互动与群体行为
 
-2026-12-15 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 已完成本机开发对照，[MA-04](flybrain-companion.md) 已完成开发对照及首次独立留出，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
+2026-12-15 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 与 [MA-04](flybrain-companion.md) 已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入 `develop`。首次独立留出未改善重聚，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
 
 **当前问题**　同伴的反馈已能改变双方操纵。两机在[60 秒试飞](flybrain-twin.md#free)中交错后持续分离。[短期方位记忆](flybrain-companion.md#matrix)改变了本机转向，直传逐帧复现了神经条件的航迹，未观察到重见。[Shallow 追加诊断](flybrain-companion.md#visibility)中，双方接收标记时发生接触。编队、共同探索、避让和信号另设条件。所有试飞局限于本地虚拟场景，不启用道具、积分或重生。
 

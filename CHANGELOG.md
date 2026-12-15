@@ -2,6 +2,8 @@
 
 ## 开发中 · 尚未发布
 
+- [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将 MA-03～04、AF-03～04 和相关回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过。[规格 0.36](docs/flybrain-spec.md#timing)明确等待代价的评估方法，未引入新的驾驶条件或评分。
+
 - [FlyBrain 规格 0.35](docs/flybrain-spec.md#bearing)加入[固定感觉诊断](docs/flybrain-route-v3.md#probe)和[视线漂移评测](docs/flybrain-bearing-v4.md)。报告可定位第 192 步决策，在等时等待与不等待的航向辅助之间切换。新布局中无冲突过度转向减少，冲突组最小净距也下降。
 - [FlyBrain 规格 0.34](docs/flybrain-spec.md#route-recovery)增加 AF-04 逐步有符号横偏与横向速度曲线、交会后时段和[独立 v3 评测](docs/flybrain-route-v3.md)。航向辅助达到冲突组恢复门槛，无冲突组仍有多余转向。沿用原版默认编码和既有评分。
 - 规格 0.33 补充 AF-04 v2 的[末步横偏与速度复核](docs/flybrain-route-recovery.md#audit)，列出航路恢复和无冲突对照计划。
@@ -14,11 +16,11 @@
 - 增加 [B2 平滑读出、中途扰动和交互式报告](docs/flybrain-study.md)。B1、B2 在两个引擎的单轴扰动各恢复 8/8。B1 在本机专用场景完成双引擎带界面耐久和接管测试，达到 E4。
 - 完成[平飞归因及留出复核](docs/flybrain-spec.md#next-suite)，补充[海岸模型与对照](docs/flybrain-coast-controls.md)和 [Godot 海岸驾驶](docs/flybrain-coast-godot.md)。保留脉冲直传可复现相关操纵的结果。
 - 集成[单机无航门探索](docs/flybrain-exploration.md)、[地标方向响应](docs/flybrain-landmarks.md)、[双机共享时钟](docs/flybrain-interaction.md#clock)和[单个神经驾驶员与同伴的对照](docs/flybrain-encounter.md)。
-- 功能分支增加 [MA-03 双神经实例共飞与观察窗口](docs/guide.md#twin)，支持 3.5 秒短测和 60 秒连续观察。长场支持最近点与时间轴回看，待合入开发分支。
-- 功能分支增加 [MA-04 同伴短期方位记忆](docs/flybrain-companion.md#first)，支持无模型试飞、固定观测诊断、预录与实时同伴、双神经与直传对照、镜像布局和单侧视野检查。新增[逐窗神经重算和离线交互报告](docs/flybrain-companion.md#replay)。
-- 功能分支增加 [AF-03 双眼虚拟相机与 AF-04 视觉避让](docs/flybrain-avoidance.md)，支持灰度图、稀疏光流、逐窗回看、脚本交通和固定输入历史诊断。增加 [MA-04 独立布局评测](docs/flybrain-companion.md#holdout)与持续结伴判据。
-- 功能分支加入 [Godot 单机实时双眼](docs/guide.md#vision)，支持规则教师、冻结神经读出、面板开关和逐步回看。新增[横穿接触的单项干预](docs/flybrain-avoidance.md#crossing)与 [MA-04 视野诊断](docs/flybrain-companion.md#sight)。原有避让、重聚判据和成绩不变。
-- 功能分支加入 [AF-04 v2 横穿评测](docs/flybrain-avoidance-v2.md)。支持 Godot 切换三种编码、旧版报告复核、配对计分、首次差异定位和共同末步横偏对照。宽方向在 8 组新布局中比原版多完成 4 组，保留原版为默认。
+- 增加 [MA-03 双神经实例共飞与观察窗口](docs/guide.md#twin)，支持 3.5 秒短测和 60 秒连续观察。长场支持最近点与时间轴回看。
+- 增加 [MA-04 同伴短期方位记忆](docs/flybrain-companion.md#first)，支持无模型试飞、固定观测诊断、预录与实时同伴、双神经与直传对照、镜像布局和单侧视野检查。新增[逐窗神经重算和离线交互报告](docs/flybrain-companion.md#replay)。
+- 增加 [AF-03 双眼虚拟相机与 AF-04 视觉避让](docs/flybrain-avoidance.md)，支持灰度图、稀疏光流、逐窗回看、脚本交通和固定输入历史诊断。增加 [MA-04 独立布局评测](docs/flybrain-companion.md#holdout)与持续结伴判据。
+- 加入 [Godot 单机实时双眼](docs/guide.md#vision)，支持规则教师、冻结神经读出、面板开关和逐步回看。新增[横穿接触的单项干预](docs/flybrain-avoidance.md#crossing)与 [MA-04 视野诊断](docs/flybrain-companion.md#sight)。原有避让、重聚判据和成绩不变。
+- 加入 [AF-04 v2 横穿评测](docs/flybrain-avoidance-v2.md)。支持 Godot 切换三种编码、旧版报告复核、配对计分、首次差异定位和共同末步横偏对照。宽方向在 8 组新布局中比原版多完成 4 组，保留原版为默认。
 - 修正 [AF-04 双眼报告](docs/guide.md#vision)默认定位到最近步时可能出现的黑屏。报告优先显示可见帧，支持播放、暂停和重新定位，并逐眼解释空帧原因。旧记录可直接重新生成报告。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13

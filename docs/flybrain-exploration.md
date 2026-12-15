@@ -1,6 +1,6 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-15 · AF-01 与 AF-02 已集成，AF-03 与 AF-04 已在功能分支完成开发对照 · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
+2026-12-15 · AF-01～04 已合入 `develop`，视觉与避让见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#autonomy) · [多机互动](flybrain-interaction.md)
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -57,9 +57,11 @@
 
 ## AF-03 与 AF-04　虚拟视觉和单机避让
 
-在 `feature/flybrain-companion` 分支运行 [双眼相机与视觉避让](flybrain-avoidance.md#run)。无模型检查覆盖图像位移、遮挡、延迟、接触和独立复算。原版含模型批次对照六种驾驶方式、五种场景、两个方向和三种视觉输入。神经驾驶员在完整视觉、单帧、遮蔽条件的 10 场试飞中分别有 2、2、6 场接触。横穿交通仍会接触。详见[逐场口径与限制](flybrain-avoidance.md#results)。
+在 `develop` 分支运行 [双眼相机与视觉避让](flybrain-avoidance.md#run)。无模型检查覆盖图像位移、遮挡、延迟、接触和独立复算。原版含模型批次对照六种驾驶方式、五种场景、两个方向和三种视觉输入。神经驾驶员在完整视觉、单帧、遮蔽条件的 10 场试飞中分别有 2、2、6 场接触。横穿交通仍会接触。详见[逐场口径与限制](flybrain-avoidance.md#results)。
 
 [AF-04 v2 横穿评测](flybrain-avoidance-v2.md#results)将方向编码和水平运动回填分开检验。宽方向完成 8 组，原版和双边缘均为 4 组。所有留出航迹均由同编码直传复现。[末步横偏与速度](flybrain-route-recovery.md#audit)显示，宽方向完成的 16 个方向场次均仍在远离初始航线。
+
+[v3 航路恢复](flybrain-route-v3.md#results)在另一批 8 组几何中验证外部航向辅助。冲突双向恢复从 0/4 提高至 4/4，无冲突双向完成且未过度转向仍为 0/4。[v4 视线漂移](flybrain-bearing-v4.md#results)再次使用新几何。Drift 保持冲突恢复 4/4，无冲突完成且未过度转向达到 4/4，两个对照均为 0/4。相对不等待的航向辅助，冲突组最小净距减少 11.61～14.43 米。两批的同编码直传均复现神经航迹。
 
 <a id="control"></a>
 
@@ -106,7 +108,8 @@
 | AF-02 方向选择 | 逐轴控制权检查和地标对照。能在报告中区分有辅助的响应、恒定偏置和随机动作 |
 | AF-03 虚拟视觉 | [17 项相机检查](flybrain-avoidance.md#results)已通过。覆盖位移、遮挡、镜像和延迟。实际送达像素可在 [AF-04 报告](guide.md#vision)中回看 |
 | AF-04 自主避让 | 原版开发横穿两方向均接触。[实时面板](guide.md#vision)复现无窗口记录。[横穿诊断](flybrain-avoidance.md#crossing)显示，双眼位移在图像触边前已缺测。[v2 留出](flybrain-avoidance-v2.md#cost)中宽方向改善了完成数，横偏也更大 |
-| AF-04 后续验证 | 按[恢复与无冲突对照计划](flybrain-route-recovery.md#plan)先复核已有航迹，再登记独立几何。明确区分旁观测量、驾驶观测和外部辅助 |
+| AF-04 航路与无冲突对照 | [v3](flybrain-route-v3.md#results)与 [v4](flybrain-bearing-v4.md#results)均完成逐步复算和神经重算。辅助和外部视觉记忆的权限单列 |
+| AF-04 待验证 | [缩短等待](flybrain-spec.md#timing)能否减少冲突净距损失，同时保留恢复和无冲突直行。已有图像只作诊断，正式评测前另行登记 |
 | AF-05 探索驱动 | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
