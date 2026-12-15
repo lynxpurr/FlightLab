@@ -65,6 +65,47 @@ class RateAuditTests(unittest.TestCase):
         self.assertEqual(audit.recovery([True] * 121, 0), 120)
         self.assertIsNone(audit.recovery([True] * 120 + [False], 0))
 
+    def test_half_intensity_can_round_opposite_ways_after_reflection(self):
+        def raster(cx, x, data):
+            return dict(LeftX=cx, Y=31.5, Radius=24 / 35,
+                        Image=dict(Left=dict(X=x, Y=30, Width=3, Height=3, Gray=data)))
+        left = raster(29.585714285714285, 28, "AC4AGv9FAC4A")
+        right = raster(66.41428571428571, 65, "AC4ARf8ZAC4A")
+        self.assertEqual(audit.redraw(left, "Left")[28, 31], 26)
+        self.assertEqual(audit.redraw(right, "Left")[67, 31], 25)
+        right["Image"]["Left"]["Gray"] = "AC4ARf8aAC4A"
+        with self.assertRaisesRegex(ValueError, "re-rendered crop"):
+            audit.redraw(right, "Left")
+
+    def test_deadline_refinement_requires_matching_undecided_512_control(self):
+        sequence = [dict(frames()[0], Tick=6*i) for i in range(32)]
+        choice = audit.infer(sequence, True, 32, 512)
+        with self.assertRaisesRegex(ValueError, "deadline control"):
+            audit.refine_deadline(sequence, choice)
+        # A spot translated by 0.30 px, right on the final decision boundary.
+        moved = dict(sequence[0]["Left"], Gray="DnYOdg==")
+        for i in range(24, 32):
+            sequence[i] = dict(sequence[i], Left=moved, Right=moved)
+        choice = audit.infer(sequence, True, 32, 512)
+        self.assertEqual(choice["State"], "Uncertain")
+        before = deepcopy(choice)
+        self.assertEqual([r[0] for r in audit.refine_deadline(sequence, choice)], [1024, 2048])
+        self.assertEqual(choice, before)
+
+    def test_phase_decisions_check_lock_equality_and_lost_support(self):
+        values = [dict(Window=n, Shift=dict(Low=-.4, High=0), State="Uncertain", Suppressed=False)
+                  for n in range(23, 33)]
+        row = dict(Readings=values, IfWaiting=values[-1])
+        audit.verify_series(row)
+        values[1] = dict(Window=24, Shift=dict(Low=0, High=.2), State="BelowOrEqual", Suppressed=False)
+        with self.assertRaisesRegex(ValueError, "first decision"):
+            audit.verify_series(row)
+        row["IfWaiting"] = values[1]
+        audit.verify_series(row)
+        values[2] = dict(Window=25, Shift=None, State="Unavailable", Suppressed=False)
+        with self.assertRaisesRegex(ValueError, "recovered missing eye"):
+            audit.verify_series(row)
+
     def test_partial_common_cost_does_not_include_later_steps(self):
         a = audit.Flight("a", "Complete", 2, b"", [], [], [], [(0, 0), (3, .1), (8, .2)], 0, None, None)
         b = audit.Flight("b", "Contact", 0, b"", [], [], [], [(0, 0), (2, .2)], 0, None, None)

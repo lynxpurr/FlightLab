@@ -6,7 +6,7 @@ from functools import lru_cache
 from hashlib import sha256
 from itertools import product
 import json
-from math import hypot, isclose
+from math import ceil, floor, hypot, isclose, sqrt
 from pathlib import Path
 from struct import pack, unpack
 
@@ -68,7 +68,7 @@ def bounds(width, height, gray, resolution=256):
 
 def infer(frames, full, window=23, resolution=256):
     """Use only the delivered prefix. Defaults reproduce registered Rate."""
-    require(23 <= window <= 32 and resolution in (128, 256, 512), "window or resolution")
+    require(23 <= window <= 32 and resolution in (128, 256, 512, 1024, 2048), "window or resolution")
     unavailable = dict(Window=window, Shift=None, State="Unavailable", Suppressed=False)
     if not full:
         return unavailable
@@ -300,7 +300,154 @@ def registered_case(layout, sign, mode, driver, view):
     return case
 
 
-def check_windows(folder, index, path):
+def verify_series(row):
+    values = row["Readings"]
+    require(len(values) == 10, "series length")
+    available = True
+    for n, reading in enumerate(values, 23):
+        shift = reading["Shift"]
+        if shift is None:
+            available = False
+            state = "Unavailable"
+        else:
+            low, high = shift["Low"], shift["High"]
+            require(available and low <= high, "invalid interval or recovered missing eye")
+            if low * 80 > n - 8 or high * 80 < 8 - n:
+                state = "Above"
+            elif low * 80 >= 8 - n and high * 80 <= n - 8:
+                state = "BelowOrEqual"
+            else:
+                state = "Uncertain"
+        require(reading["Window"] == n and reading["State"] == state and
+                reading["Suppressed"] == (state == "Above"), "grid comparison")
+    choice = next((r for r in values if r["State"] != "Uncertain"), values[-1])
+    require(choice == row["IfWaiting"], "grid first decision")
+
+
+def redraw(frame, side):
+    """Check exact 8-bit crops before testing a reflection of the measurements."""
+    cx, cy, radius = frame[side + "X"], frame["Y"], frame["Radius"]
+    pixels = {}
+    for y in range(max(0, floor(cy - radius - 1)), min(64, ceil(cy + radius + 1))):
+        for x in range(max(0, floor(cx - radius - 1)), min(96, ceil(cx + radius + 1))):
+            u, v = x + .5 - cx, y + .5 - cy
+            value = round(255 * min(1, max(0, radius + .5 - sqrt(u * u + v * v))))
+            if value:
+                pixels[x, y] = value
+    crop = frame["Image"][side]
+    if not pixels:
+        require(crop is None, "empty raster")
+        return pixels
+    xs, ys = zip(*pixels)
+    x, y = min(xs), min(ys)
+    w, h = max(xs) - x + 1, max(ys) - y + 1
+    gray = bytes(pixels.get((x + i, y + j), 0) for j in range(h) for i in range(w))
+    require(crop is not None and (crop["X"], crop["Y"], crop["Width"], crop["Height"]) ==
+            (x, y, w, h) and b64decode(crop["Gray"], validate=True) == gray, "re-rendered crop")
+    return pixels
+
+
+def refine_deadline(images, choice):
+    """Post-hoc numerical check only. Never replace the recorded fallback."""
+    require(choice["Window"] == 32 and choice["State"] == "Uncertain" and
+            infer(images, True, 32, 512) == choice, "deadline control")
+    coarse = choice["Shift"]
+    fine = []
+    for level in (1024, 2048):
+        reading = infer(images, True, 32, level)
+        span = reading["Shift"]
+        require(span is not None and coarse["Low"] <= span["Low"] <= span["High"] <= coarse["High"],
+                "deadline refinement")
+        fine.append((level, reading["State"], span["Low"], span["High"]))
+        coarse = span
+    return fine
+
+
+def check_mirrors(path, source, grid):
+    evidence = json.loads(path.with_name("rate-crops.json").read_bytes())
+    require(evidence["Format"] == PROTOCOL and evidence["SummaryHash"] == source and
+            evidence["GridHash"] == sha256(path.read_bytes()).hexdigest().upper(), "raster source")
+    rasters = {(r["Flight"], r["OffsetPx"], r["VerticalPx"]): r["Frames"] for r in evidence["Rasters"]}
+    require(len(rasters) == len(evidence["Rasters"]) and
+            set(rasters) == {(name, x, y) for (name, _), x, y in grid}, "raster keys")
+    changed = differences = flips = 0
+    for (name, x, y), frames in rasters.items():
+        if "-R-" not in name:
+            continue
+        mirror = name.replace("-R-", "-L-")
+        other = rasters[mirror, x, y]
+        require(len(frames) == len(other) == 32, "raster length")
+        first = None
+        for i, (a, b) in enumerate(zip(frames, other)):
+            require(a["Image"]["Tick"] == b["Image"]["Tick"] == 6 * i, "raster clock")
+            for eye, opposite in (("Left", "Right"), ("Right", "Left")):
+                original = redraw(a, eye)
+                reflected = {(95-u, v): k for (u, v), k in redraw(b, opposite).items()}
+                if original != reflected:
+                    if first is None:
+                        first = i
+                    for pixel in sorted(original.keys() | reflected.keys()):
+                        values = original.get(pixel, 0), reflected.get(pixel, 0)
+                        if values[0] != values[1]:
+                            print("Mirror byte difference", name, x, y, 6*i, eye, pixel, values)
+                            changed += 1
+        for level in (128, 256, 512):
+            series = grid[(name, level), x, y], grid[(mirror, level), x, y]
+            for n, (a, b) in enumerate(zip(series[0]["Readings"], series[1]["Readings"]), 23):
+                left, right = a["Shift"], b["Shift"]
+                exact = (left is None and right is None or left is not None and right is not None and
+                         left["Low"] == -right["High"] and left["High"] == -right["Low"])
+                if first is None or first >= n:
+                    require(exact and a["State"] == b["State"], "identical reflected crops")
+                else:
+                    # At a quantizer boundary, mirrored floating-point coordinates
+                    # may yield distinct bytes. Invert both actual rasters separately.
+                    for history, saved in ((frames, a), (other, b)):
+                        images = [f["Image"] for f in history]
+                        require(infer(images, True, n, level) == saved, "independent mirror inversion")
+                    differences += int(not exact)
+                    flips += int(a["State"] != b["State"])
+            if level == 512:
+                for flight, history, saved in ((name, frames, series[0]), (mirror, other, series[1])):
+                    choice = saved["IfWaiting"]
+                    if choice["State"] == "Uncertain":
+                        fine = refine_deadline([f["Image"] for f in history], choice)
+                        print("Post-hoc refinement", flight, x, y, fine)
+    print(f"Mirror audit: {changed} unequal bytes, {differences} unequal interval pairs, {flips} state changes")
+
+
+def check_grid(path, source, controls):
+    report = json.loads(path.read_bytes())
+    require(report["Format"] == PROTOCOL and report["SummaryHash"] == source and
+            report["LimitPxPerSecond"] == .25, "grid source")
+    baseline = {(r["Flight"], r["Resolution"]): r for r in controls}
+    phases = {i / 8 for i in range(-4, 4)}
+    grid = {}
+    for entry in report["Grid"]:
+        row = entry["Series"]
+        key = row["Flight"], row["Resolution"]
+        x, y = entry["OffsetPx"], entry["VerticalPx"]
+        require(key in baseline and x in phases and y in phases and
+                (key, x, y) not in grid, "grid key")
+        verify_series(row)
+        if x == y == 0:
+            require(row == baseline[key], "grid origin")
+        grid[key, x, y] = row
+    require(len(grid) == len(baseline) * 64, "incomplete grid")
+    check_mirrors(path, source, grid)
+    print(f"PASS v6 phase grid: {len(grid)} histories, {10 * len(grid)} decisions")
+    print("Driver  Layout Resolution  N  Uncertain23  Delayed  DeadlineUncertain  Suppressed  Missing")
+    for driver, layout, level in product(DRIVERS, LAYOUTS, (128, 256, 512)):
+        rows = [r for ((name, res), _, _), r in grid.items()
+                if name.startswith(layout + "-") and driver in name and level == res]
+        decisions = [r["IfWaiting"] for r in rows]
+        print(driver, layout, level, len(rows),
+              sum(r["Readings"][0]["State"] == "Uncertain" for r in rows),
+              sum(d["Window"] > 23 for d in decisions), sum(d["State"] == "Uncertain" for d in decisions),
+              sum(d["Suppressed"] for d in decisions), sum(d["State"] == "Unavailable" for d in decisions))
+
+
+def check_windows(folder, index, path, grid_path):
     report = json.loads(path.read_bytes())
     require(report["Format"] == PROTOCOL and report["LimitPxPerSecond"] == .25 and
             report["SummaryHash"] == sha256((folder / "summary.json").read_bytes()).hexdigest().upper(),
@@ -324,9 +471,11 @@ def check_windows(folder, index, path):
             expected.append(dict(Flight=name, Resolution=resolution, Readings=series, IfWaiting=choice))
     require(report["Rows"] == expected, "waiting windows")
     print(f"PASS v6 waiting controls: {len(expected)} histories, {10 * len(expected)} readings")
+    if grid_path:
+        check_grid(grid_path, report["SummaryHash"], expected)
 
 
-def audit(folder, windows=None):
+def audit(folder, windows=None, grid_path=None):
     index = json.loads((folder / "summary.json").read_bytes())
     plan = json.loads(verified(folder / "plan.json", index["PlanHash"]))
     routes = json.loads(verified(folder / "routes.json", index["RoutesHash"]))
@@ -394,7 +543,7 @@ def audit(folder, windows=None):
     require(directions == routes["Directions"], "direction details")
     require(score(directions) == routes["Scores"] == index["Rate"], "score")
     if windows:
-        check_windows(folder, index, windows)
+        check_windows(folder, index, windows, grid_path)
     print(f"PASS v6 audit: {i} flights, {len(pairs)} pairs, {common_count} common costs, 16 directions, 8 contrasts")
 
 
@@ -402,5 +551,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--windows", type=Path, help="also verify rate-windows.json")
+    parser.add_argument("--grid", type=Path, help="with --windows, check rate-grid.json and print layout totals")
     args = parser.parse_args()
-    audit(args.folder, args.windows)
+    if args.grid and not args.windows:
+        parser.error("--grid requires --windows")
+    audit(args.folder, args.windows, args.grid)
