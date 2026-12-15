@@ -29,6 +29,15 @@ static partial class ExplorationBatch
             crossing.Gap(Vector3.Zero, Vector3.Zero, 1) is { Fraction: .5, Metres: -7, Violation: CoastViolation.Contact });
         Check("full paired matrix is unique", AvoidPlan(true).Select(c => c.Name()).Distinct().Count() == 180 &&
             AvoidPlan(false).Length == 90);
+        var dot = new EyeImage(44, 31, 1, 1, [128]);
+        var bright = dot with { Gray = [255] };
+        var edge = bright with { X = 0 };
+        Check("preview uses the strongest uncut delivered stereo image before loss",
+            VisibleRange([(0, null), (6, new(0, dot, dot)), (12, new(6, bright, dot)),
+                (18, new(12, edge, edge)), (24, new(18, null, null))]) == new VisibleFrames(6, 18, 12));
+        Check("preview handles empty, occluded and single-eye recordings",
+            VisibleRange([(0, null), (6, new(0, null, null))]) == null &&
+            VisibleRange([(0, null), (6, new(0, null, edge))]) == new VisibleFrames(6, 6, 6));
         var temp = Directory.CreateTempSubdirectory("af04-test-");
         try
         {
