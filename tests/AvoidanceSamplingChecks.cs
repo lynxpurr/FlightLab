@@ -72,6 +72,27 @@ static partial class ExplorationBatch
             a.X + b.X + a.Width == VisualSensor.Width && a.Width == b.Width && a.Height == b.Height && a.Y == b.Y &&
             a.Gray.Select((level, i) => level == b.Pixel(b.X + b.Width - 1 - i % a.Width, b.Y + i / a.Width)).All(v => v);
         VerticalChecks(c, trace, times, reflected, opposite, Reflected, check);
+        foreach (var layout in TimingLayouts().Where(l => l.Name is "T07" or "T08"))
+        {
+            var trial = c with { Layout = layout };
+            var flight = Fly(trial);
+            var prefix = SamplePhase(trial, flight, 0);
+            var rows = VerticalWindows(ObservationTimes(trial, flight, null), prefix).ToArray();
+            var prior = BoundWindows(rows, prefix).ToArray();
+            bool consistent = prior[^1] is { Shift: not null, Above: null };
+            EyeBounds[]? previous = null;
+            foreach (int n in new[] { 128, 256, 512 })
+            {
+                var eyes = prefix.Frames.Select(f => EstimateEyes(f.Image, n, out _)).ToArray();
+                var current = BoundWindows(rows, prefix, eyes).ToArray();
+                consistent &= (previous == null || previous.Zip(eyes).All(p => p.First.Contains(p.Second))) &&
+                    (n != 128 || current.SequenceEqual(prior)) &&
+                    prior.Zip(current).All(p => p.Second.Shift != null && Nested(p.First.Shift, p.Second.Shift));
+                prior = current;
+                previous = eyes;
+            }
+            check($"{layout.Name} nested eye, stereo and drift intervals on the same delivered crops", consistent);
+        }
         var shifted = SamplePhase(c, trace, .375m);
         var reversed = SamplePhase(mirror, reflected, .375m);
         check("opposite subpixel offsets exchange the reflected left and right crops",

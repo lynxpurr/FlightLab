@@ -91,14 +91,12 @@ static partial class ExplorationBatch
             ClearOpened = g.Count(r => !r.Conflict && Magnitude(r.WithFallbackPx) <= DriftLimit)
         }).ToArray();
 
-    static void DiagnoseVertical(string root, string summaryHash, string format,
-        Dictionary<AvoidCase, AvoidTrace> traces, Dictionary<AvoidCase, SamplingWindow[]> flights)
+    sealed record VerticalSample(PhaseHistory History, VerticalWindow[] Rows);
+
+    static IEnumerable<VerticalSample> VerticalGrid(decimal[] offsets, Dictionary<AvoidCase, AvoidTrace> traces,
+        Dictionary<AvoidCase, SamplingWindow[]> flights)
     {
         // Both grids are half-open. Run the entire horizontal control first.
-        var offsets = PhaseOffsets.Where(x => x < .5m).ToArray();
-        var windows = new List<VerticalWindow>();
-        var bounds = new List<BoundWindow>();
-        int controls = 0;
         foreach (decimal dy in offsets)
         foreach (decimal dx in offsets)
         foreach (var (c, times) in flights)
@@ -112,8 +110,21 @@ static partial class ExplorationBatch
                 if (!rows.Select(r => r.MomentPx).SequenceEqual(phases.Select(r => r.Synthetic?.SignedPx)) ||
                     !rows.Select(r => r.SymmetryPx).SequenceEqual(spots.Select(r => r.SignedPx)))
                     throw new InvalidDataException($"AF-04 vertical control mismatch {c.Name()} {dx}");
-                controls += rows.Length;
             }
+            yield return new(history, rows);
+        }
+    }
+
+    static void DiagnoseVertical(string root, string summaryHash, string format,
+        Dictionary<AvoidCase, AvoidTrace> traces, Dictionary<AvoidCase, SamplingWindow[]> flights)
+    {
+        var offsets = PhaseOffsets.Where(x => x < .5m).ToArray();
+        var windows = new List<VerticalWindow>();
+        var bounds = new List<BoundWindow>();
+        int controls = 0;
+        foreach (var (history, rows) in VerticalGrid(offsets, traces, flights))
+        {
+            if (history.VerticalPx == 0) controls += rows.Length;
             windows.AddRange(rows);
             bounds.AddRange(BoundWindows(rows, history));
         }

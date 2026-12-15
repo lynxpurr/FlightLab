@@ -71,12 +71,13 @@ static partial class ExplorationBatch
     static void CheckBounds(SamplingWindow[] times, PhaseHistory history, SamplingWindow[] opposite,
         PhaseHistory reflected, Action<string, bool> check)
     {
+        int[] resolutions = [128, 256, 512];
         var single = VisualSensor.Render(38.375, 30.5, .25);
         var same = VisualSensor.Render(38.625, 30.5, .25);
         check("identical single pixels retain both possible centres",
             single != null && SameExposure(new(0, single, single), new(0, same, same)) &&
-            SmallDiscBounds.Estimate(single) is { } ambiguous &&
-            ambiguous.Contains(38.375) && ambiguous.Contains(38.625));
+            resolutions.All(n => SmallDiscBounds.Estimate(single, n, out _) is { } ambiguous &&
+                ambiguous.Contains(38.375) && ambiguous.Contains(38.625)));
 
         // Exercise black neighbours, saturation and unequal rows without
         // assuming any radius, eye separation or projected position at readout.
@@ -87,43 +88,92 @@ static partial class ExplorationBatch
         {
             double x = 38 + i / 8.0;
             var crop = VisualSensor.Render(x, 30 + j / 8.0, radius)!;
-            if (SmallDiscBounds.Estimate(crop) is not { } range || !range.Contains(x))
-                throw new InvalidDataException($"AF-04 bounds missed {i} {j} {radius}");
+            var prior = SmallDiscBounds.Estimate(crop);
+            foreach (int n in resolutions)
+            {
+                var current = SmallDiscBounds.Estimate(crop, n, out int boxes);
+                if (boxes == 0 || !Nested(prior, current) || n == 128 && current != prior ||
+                    current?.Contains(x) != true)
+                    throw new InvalidDataException($"AF-04 bounds missed {i} {j} {radius} at 1/{n}");
+                prior = current;
+            }
             if (crop.Gray.Contains((byte)255)) saturated++;
             if (crop.Height == 2 && !crop.Gray.Take(crop.Width).SequenceEqual(crop.Gray.Skip(crop.Width)))
                 asymmetric++;
             total++;
         }
-        check("pixel bounds contain centres across the two-dimensional grid",
+        check("default and explicit 128 agree and nested pixel bounds contain centres across the two-dimensional grid",
             total == 192 && saturated > 0 && asymmetric > 0);
 
         check("insufficient crop support cannot yield invented bounds",
-            SmallDiscBounds.Estimate(null) == null &&
-            SmallDiscBounds.Estimate(new(0, 30, 1, 1, [1])) == null &&
-            SmallDiscBounds.Estimate(new(30, 30, 1, 1, [0])) == null &&
-            SmallDiscBounds.Estimate(new(30, 30, 4, 1, [1, 2, 3, 4])) == null &&
-            SmallDiscBounds.Estimate(new(30, 30, 3, 1, [255, 0, 255])) == null);
+            resolutions.All(n => SmallDiscBounds.Estimate(null, n, out _) == null &&
+                SmallDiscBounds.Estimate(new(0, 30, 1, 1, [1]), n, out _) == null &&
+                SmallDiscBounds.Estimate(new(30, 30, 1, 1, [0]), n, out _) == null &&
+                SmallDiscBounds.Estimate(new(30, 30, 4, 1, [1, 2, 3, 4]), n, out _) == null &&
+                SmallDiscBounds.Estimate(new(30, 30, 3, 1, [255, 0, 255]), n, out _) == null));
+        bool rejected = false;
+        try { SmallDiscBounds.Estimate(single, 0, out _); }
+        catch (ArgumentOutOfRangeException) { rejected = true; }
+        check("reject unsupported search resolution", rejected);
         check("interval tests distinguish equality, either sign and inconclusive evidence",
+            AboveLimit(new(-.35, -.35)) == false && AboveLimit(new(.35, .35)) == false &&
             AboveLimit(new(-.35, .35)) == false && AboveLimit(new(.35, .351)) == null &&
             AboveLimit(new(-.351, -.35)) == null && AboveLimit(new(-.8, .8)) == null &&
             AboveLimit(new(.351, .36)) == true && AboveLimit(new(-.36, -.351)) == true);
 
-        BoundWindow[] Read(SamplingWindow[] w, PhaseHistory h) =>
-            BoundWindows(VerticalWindows(w, h).ToArray(), h).ToArray();
-        var basis = Read(times, history);
-        check("reflection swaps and negates drift endpoints",
-            basis.Zip(Read(opposite, reflected)).All(p =>
-                p.First.Shift is { } a && p.Second.Shift is { } b &&
-                a.Low == -b.High && a.High == -b.Low && p.First.Above == p.Second.Above));
+        BoundWindow[] Read(SamplingWindow[] w, PhaseHistory h, int n) =>
+            BoundWindows(VerticalWindows(w, h).ToArray(), h,
+                h.Frames.Select(f => EstimateEyes(f.Image, n, out _)).ToArray()).ToArray();
         var frames = history.Frames.ToArray();
         frames[23] = frames[23] with { Image = frames[23].Image with { Right = null } };
-        var partial = Read(times, history with { Frames = frames });
-        var group = JsonSerializer.SerializeToElement(BoundGroups(partial), Json)[8];
-        check("bounds require a full prefix and keep unavailable separate from undecided",
-            partial.Take(8).SequenceEqual(basis.Take(8)) &&
-            partial.Skip(8).All(r => r.Shift == null && r.Above == null) &&
-            group.GetProperty("Unavailable").GetInt32() == 1 &&
-            group.GetProperty("Undecided").GetInt32() == 0 &&
-            group.GetProperty("WorstMidpointBiasPx").ValueKind == JsonValueKind.Null);
+        foreach (int n in resolutions)
+        {
+            var basis = Read(times, history, n);
+            check($"reflection swaps and negates drift endpoints at 1/{n}",
+                basis.Zip(Read(opposite, reflected, n)).All(p =>
+                    p.First.Shift is { } a && p.Second.Shift is { } b &&
+                    a.Low == -b.High && a.High == -b.Low && p.First.Above == p.Second.Above));
+            var partial = Read(times, history with { Frames = frames }, n);
+            var group = JsonSerializer.SerializeToElement(BoundGroups(partial), Json)[8];
+            check($"bounds require a full prefix and separate unavailable from undecided at 1/{n}",
+                partial.Take(8).SequenceEqual(basis.Take(8)) &&
+                partial.Skip(8).All(r => r.Shift == null && r.Above == null) &&
+                group.GetProperty("Unavailable").GetInt32() == 1 &&
+                group.GetProperty("Undecided").GetInt32() == 0 &&
+                group.GetProperty("WorstMidpointBiasPx").ValueKind == JsonValueKind.Null);
+        }
+        CheckPrecisionPairs(Read(times, history, 128), check);
+        frames[11] = frames[11] with { Image = frames[11].Image with { Left = null } };
+        check("even a gap between the two means invalidates the entire later prefix",
+            resolutions.All(n => Read(times, history with { Frames = frames }, n).All(r => r.Shift == null)));
+    }
+
+    static void CheckPrecisionPairs(BoundWindow[] rows, Action<string, bool> check)
+    {
+        var pass = new PrecisionPass("A", 128, 64, 0, 0, 0, rows);
+        var prior = PairPrecision("A", pass, null);
+        bool Reject(PrecisionPass changed)
+        {
+            try { PairPrecision("A", changed, prior); }
+            catch (InvalidDataException) { return true; }
+            return false;
+        }
+        check("precision joins by archive and four keys, independent of row order",
+            !Reject(pass with { Windows = rows.Reverse().ToArray() }) &&
+            Reject(pass with { SummaryHash = "B" }) && Reject(pass with { Windows = rows[1..] }) &&
+            Reject(pass with { Windows = [rows[1], .. rows[1..]] }) &&
+            Reject(pass with { Windows = [rows[0] with { VerticalPx = 1 }, .. rows[1..]] }) &&
+            Reject(pass with { Windows = [rows[0] with { Shift = new(-1, 1) }, .. rows[1..]] }));
+
+        BoundWindow[] coarse = [rows[0] with { Shift = new(.34, .36) }, rows[1] with { Window = rows[0].Window,
+            OffsetPx = 2, Shift = null }];
+        var fine = coarse.ToArray();
+        fine[0] = fine[0] with { Shift = new(.35, .35) };
+        var group = JsonSerializer.SerializeToElement(PrecisionGroups(fine,
+            PairPrecision("A", pass with { Windows = coarse }, null)), Json)[0];
+        check("precision counts transitions only from available uncertain ranges",
+            group.GetProperty("Unavailable").GetInt32() == 1 && group.GetProperty("Undecided").GetInt32() == 0 &&
+            group.GetProperty("FromUndecided").GetProperty("AtOrBelow").GetInt32() == 1 &&
+            group.GetProperty("MeanWidthPx").GetDouble() == 0);
     }
 }

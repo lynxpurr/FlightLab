@@ -20,7 +20,28 @@ static partial class ExplorationBatch
         return null;
     }
 
-    static IEnumerable<BoundWindow> BoundWindows(VerticalWindow[] rows, PhaseHistory history)
+    readonly record struct EyeBounds(Bounds? Left, Bounds? Right)
+    {
+        public Bounds? Centre => Left is Bounds l && Right is Bounds r
+            ? new((l.Low + r.Low) / 2, (l.High + r.High) / 2) : null;
+
+        public bool Contains(EyeBounds finer) =>
+            Nested(Left, finer.Left) && Nested(Right, finer.Right) && Nested(Centre, finer.Centre);
+    }
+
+    static bool Nested(Bounds? outer, Bounds? inner) =>
+        outer is Bounds a ? inner is Bounds b && a.Contains(b) : inner == null;
+
+    static EyeBounds EstimateEyes(Exposure image, int resolution, out int tested)
+    {
+        var left = SmallDiscBounds.Estimate(image.Left, resolution, out int l);
+        var right = SmallDiscBounds.Estimate(image.Right, resolution, out int r);
+        tested = l + r;
+        return new(left, right);
+    }
+
+    static IEnumerable<BoundWindow> BoundWindows(VerticalWindow[] rows, PhaseHistory history,
+        EyeBounds[]? measured = null)
     {
         var centres = new List<Bounds>();
         for (int i = 0; i < history.Frames.Length; i++)
@@ -28,10 +49,11 @@ static partial class ExplorationBatch
             var frame = history.Frames[i];
             // Only pixels enter the estimator. Check the result against
             // the continuous projection afterwards, never trim to it.
-            if (centres.Count == i && SmallDiscBounds.Estimate(frame.Image.Left) is Bounds l &&
-                SmallDiscBounds.Estimate(frame.Image.Right) is Bounds r)
+            var eyes = measured?[i] ?? EstimateEyes(frame.Image, SmallDiscBounds.Resolution, out _);
+            if (eyes.Left?.Contains(frame.LeftX) == false || eyes.Right?.Contains(frame.RightX) == false)
+                throw new InvalidDataException($"AF-04 projected eye outside bounds at {frame.Image.Tick}");
+            if (centres.Count == i && eyes.Centre is Bounds centre)
             {
-                var centre = new Bounds((l.Low + r.Low) / 2, (l.High + r.High) / 2);
                 if (!centre.Contains((double)frame.CentreX))
                     throw new InvalidDataException($"AF-04 projected centre outside bounds at {frame.Image.Tick}");
                 centres.Add(centre);

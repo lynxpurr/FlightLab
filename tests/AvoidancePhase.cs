@@ -5,7 +5,7 @@ static partial class ExplorationBatch
     // One offset in the original direction for both eyes and the whole
     // prefix. Reflect its sign for the mirrored flight's camera coordinates.
     static readonly decimal[] PhaseOffsets = [0, -.125m, .125m, -.25m, .25m, -.375m, .375m, -.5m, .5m];
-    sealed record PhaseFrame(Exposure Image, decimal CentreX, int ClippedEyes);
+    sealed record PhaseFrame(Exposure Image, decimal CentreX, int ClippedEyes, double LeftX, double RightX);
     sealed record PhaseHistory(decimal OffsetPx, decimal CameraOffsetPx, PhaseFrame[] Frames, decimal VerticalPx = 0);
     sealed record PhaseWindow(string Flight, Pilot Driver, bool Conflict, int Window,
         decimal OffsetPx, decimal CameraOffsetPx, int ClippedEyes, int MissingEyes,
@@ -28,15 +28,16 @@ static partial class ExplorationBatch
         double scale = VisualSensor.Focal / (double)-p.Z;
         double y = VisualSensor.Height * .5 - p.Y * scale + (double)vertical, r = radius * scale;
         int clipped = 0;
-        EyeImage? Eye(double eye)
+        double Project(double eye) => VisualSensor.Width * .5 + (p.X - eye) * scale + (double)cameraOffset;
+        double left = Project(-VisualSensor.BaselineM * .5), right = Project(VisualSensor.BaselineM * .5);
+        EyeImage? Eye(double x)
         {
-            double x = VisualSensor.Width * .5 + (p.X - eye) * scale + (double)cameraOffset;
             var crop = VisualSensor.Render(x, y, r);
             if (crop != null && DiscClipped(x, y, r)) clipped++;
             return crop;
         }
-        var image = new Exposure(frame.Aircraft.Tick, Eye(-VisualSensor.BaselineM * .5), Eye(VisualSensor.BaselineM * .5));
-        return new(image, (decimal)(VisualSensor.Width * .5 + p.X * scale) + cameraOffset, clipped);
+        var image = new Exposure(frame.Aircraft.Tick, Eye(left), Eye(right));
+        return new(image, (decimal)(VisualSensor.Width * .5 + p.X * scale) + cameraOffset, clipped, left, right);
     }
 
     static PhaseHistory SamplePhase(AvoidCase c, AvoidTrace trace, decimal offset, decimal vertical = 0)
