@@ -123,6 +123,7 @@ static partial class CompanionBatch
     {
         "signals" => SignalPlan(),
         "roles" => RolePlan(),
+        "dual" => DualPlan(Layout.Development, stage),
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
@@ -147,11 +148,17 @@ static partial class CompanionBatch
                 throw new InvalidDataException("MA-04 study plan, results or inventory mismatch");
         }
         using var pool = compute ? new TwinBatch.Workers(root, model) : null;
+        if (stage == "dual" && saved == null)
+        {
+            pool!.Fault(takeover: true);
+            pool.Fault(takeover: false);
+        }
         var study = new StudyRun(dir, plan, model, saved, pool?.Start(), pool?.Start());
         switch (stage)
         {
             case "signals": Signals(study); break;
             case "roles": Roles(root, study); break;
+            case "dual": Dual(root, study); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");

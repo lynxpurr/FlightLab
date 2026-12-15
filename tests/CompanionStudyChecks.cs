@@ -9,6 +9,46 @@ static partial class CompanionBatch
     static Baseline Fixture() => new(new([.4, 0, -.3, 0, .1], [.48, 0, 0, .05, 0]),
         [], new(), new("synthetic", "", ""), new());
 
+    static void CheckDual(string root, Action<string, bool> check, Action<string, string, Action> reject)
+    {
+        static IEnumerable<(bool, bool)> Views(bool seen, int windows) => Enumerable.Repeat((seen, seen), windows);
+        var gap = Views(true, 1).Concat(Views(false, 20));
+        var positive = gap.Concat(Views(true, 20));
+        check("mutual return needs twenty windows in both phases",
+            ObserveMeeting(positive, OpenEnd.Complete) == new Meeting(0, 6, 126, true) &&
+            ObserveMeeting(gap.Concat(Views(true, 19)), OpenEnd.Complete).Reunited == null &&
+            ObserveMeeting(Views(true, 1).Concat(Views(false, 19)).Concat(Views(true, 20)), OpenEnd.Complete).Separated == null);
+        check("one-sided returns and termination are separate outcomes",
+            !ObserveMeeting(positive, OpenEnd.Contact).CompletedReunion &&
+            ObserveMeeting(gap.Concat(Enumerable.Repeat((true, false), 24)), OpenEnd.Complete).Reunited == null &&
+            ObserveMeeting(Views(false, 30).Concat(Views(true, 25)), OpenEnd.Complete).Separated == null);
+        var plan = DualPlan(Layout.Development, "dual");
+        check("all driver, mask, role and mirror pairs are distinct", plan.Cases.Distinct().Count() == 24);
+        var dir = Directory.CreateTempSubdirectory("flightlab-dual-");
+        try
+        {
+            var layout = Layout.Development[1];
+            var cases = DualCases(layout).Where(c => c.Driver == Driver.Direct).ToArray();
+            var local = plan with { Cases = cases.Select(c => c.Name()).ToArray() };
+            var study = new StudyRun(dir.FullName, local, Fixture(), null, null, null);
+            var runs = cases.Select(c => ClosedLoop(root, study, c)).ToArray();
+            check("masked inputs never create a history", runs[4].Run.Frames.SequenceEqual(runs[5].Run.Frames) &&
+                runs[5].Run.A.Concat(runs[5].Run.B).All(d => d.History == null && d.Request.Sense.Other == default));
+            check("independent slots with both pilots active", runs[1].Run.A.Any(d => d.History?.Age == 20) &&
+                runs[1].Run.B.All(d => d.History == null) && runs[2].Run.B.Any(d => d.History?.Age == 20) &&
+                runs[2].Run.A.All(d => d.History == null));
+            var index = new Index("dual", "", study.Entries.ToArray(), "");
+            var verify = new StudyRun(dir.FullName, local, Fixture(), index, null, null);
+            check("independent physics for every direct dual condition", cases.Select((c, i) =>
+                ClosedLoop(root, verify, c).Run.Frames.SequenceEqual(runs[i].Run.Frames)).All(same => same));
+            var id = index.Runs[0].Id;
+            index.Runs[0] = index.Runs[0] with { Id = id with { B = id.A } };
+            reject("shared dual session", "session", () => ClosedLoop(root,
+                new StudyRun(dir.FullName, local, Fixture(), index, null, null), cases[0]));
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
     static void CheckRoles(string root, Action<string, bool> check, Action<string, string, Action> reject)
     {
         var dir = Directory.CreateTempSubdirectory("flightlab-roles-");
