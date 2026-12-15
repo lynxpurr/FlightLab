@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.39](docs/flybrain-spec.md#sampling)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.40](docs/flybrain-spec.md#symmetry)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -170,7 +170,7 @@ python setup.py
 
 [v5 提前判断](docs/flybrain-timing-v5.md#results)另用 8 组更接近冲突分界的布局。把决策提前 0.45 秒，冲突组相对同批 Drift 多留出 2.97～6.16 米净距，双向恢复保持 4/4。无冲突双向完成且未过度转向从 3/4 降至 1/4，未达登记目标。[回放 T08](docs/guide.md#vision)可对照两次独立试飞，查看第 139 步开始的操纵差异。
 
-[离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。默认 Original 和既有评分保持不变。
+[离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。[两行估计](docs/flybrain-sampling.md#symmetry)在上下两行完全相同的亮斑上减小了最大漂移误差，未接入驾驶。默认 Original 和既有评分保持不变。
 
 ## 双机共享时钟（MA-01）
 

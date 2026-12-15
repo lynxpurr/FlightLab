@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.40](docs/flybrain-spec.md#symmetry)增加[两行亮斑位置估计](docs/flybrain-sampling.md#symmetry)的离线对照，保留单列、不可估计和误差增大的情况。`avoid sampling` 另写 `symmetry.json`，原逐窗表不变。
 - [FlyBrain 规格 0.39](docs/flybrain-spec.md#sampling)加入 [AF-04 观测时长与亚像素诊断](docs/flybrain-sampling.md)。`avoid sampling` 从 v4、v5 归档核对送达时间和原像素，输出有符号漂移、投影误差和偏移后的阈值翻转。未改变默认驾驶和原评分。
 - [FlyBrain 规格 0.38](docs/flybrain-spec.md#sampling)明确观测时长与像素采样的离线复核计划，未变更驾驶或评分。
 - [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 将提前判断、逐窗灰度核验和三个对照的回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。

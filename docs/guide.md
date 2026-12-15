@@ -77,7 +77,7 @@
 
 如需从原始记录核对图像时钟，运行 `.\FlyBrain.cmd avoid prefix "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。它会先做离线复算，再输出逐窗灰度读数与[连续投影对照](flybrain-timing-v5.md#projection)。第 23 窗对应第 132 步采样、第 138 步送达。只有 v5 的 Early 和 Wait23 在此时作出决定。
 
-含[采样诊断](flybrain-sampling.md#run)的源码另支持 `.\FlyBrain.cmd avoid sampling "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。按输出路径打开 `sampling.json`。以 v5 为例，在 `Windows` 找 T04 原向的第 23 窗，在 `Phases` 对照同一航迹下改变像素位置后的漂移。偏移只用于离线复核，不会进入驾驶或回放。
+含[采样诊断](flybrain-sampling.md#run)的源码另支持 `.\FlyBrain.cmd avoid sampling "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。按输出路径打开 `sampling.json`。以 v5 为例，在 `Windows` 找 T04 原向的第 23 窗，在 `Phases` 对照同一航迹下改变像素位置后的漂移。同目录的 [`symmetry.json`](flybrain-sampling.md#symmetry) 可对比两行亮斑的位置估计与原灰度重心。偏移和两行估计只用于离线复核，不会进入驾驶或回放。
 
 这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
 
