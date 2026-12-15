@@ -46,6 +46,30 @@ public partial class AvoidViewer
             $"{flight.End} sim={flight.Tick / 120.0:F3}s active={wall.Elapsed.TotalSeconds:F3}s {digest}");
     }
 
+    // Read the actual framebuffer, including the black area outside the
+    // cropped image. Sample the centre of each enlarged sensor pixel.
+    void VerifyRaster(Image image)
+    {
+        var size = GetViewport().GetVisibleRect().Size;
+        var exposure = Window < 0 ? null : flight.Inputs[Window].Pixels;
+        void CheckEye(int origin, EyeImage? crop)
+        {
+            for (int y = 0; y < VisualSensor.Height; y++)
+            for (int x = 0; x < VisualSensor.Width; x++)
+            {
+                int px = (int)((origin + x * 4 + 2) * image.GetWidth() / size.X);
+                int py = (int)((149 + y * 4 + 2) * image.GetHeight() / size.Y);
+                var actual = image.GetPixel(px, py);
+                int expected = crop?.Pixel(x, y) ?? 0;
+                if (actual.R8 != expected || actual.G8 != expected || actual.B8 != expected)
+                    throw new InvalidDataException($"AF-04 rendered pixel mismatch at step {Tick}, ({px},{py})");
+            }
+        }
+        CheckEye(36, exposure?.Left);
+        CheckEye((int)size.X - 420, exposure?.Right);
+        GD.Print($"PASS AF-04 rendered stereo at step {Tick}");
+    }
+
     async void CheckViewer(bool capture)
     {
         var limit = Stopwatch.StartNew();
@@ -58,16 +82,17 @@ public partial class AvoidViewer
             }
         }
         void Press(Key key) => _Input(new InputEventKey { Keycode = key, Pressed = true });
+        string folder = Path.Combine(root, "captures", $"af04-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
         async Task Picture(string tag)
         {
             if (!capture) return;
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            string folder = Path.Combine(root, "captures");
             Directory.CreateDirectory(folder);
             using var image = GetViewport().GetTexture().GetImage();
             string path = Path.Combine(folder, $"avoid-{(Neural ? "neural" : "teacher")}-{tag}.png");
             Require(image.SavePng(path) == Error.Ok, path);
             GD.Print(path);
+            if (show) VerifyRaster(image);
         }
         try
         {
@@ -127,6 +152,7 @@ public partial class AvoidViewer
             Require(Window == 0 && EyeStatus(null, null) == "等待首帧", "first window");
             Review(6);
             Require(flight.Inputs[Window].Pixels is { Tick: 0, Left: not null, Right: not null }, "delayed first pixels");
+            await Picture("first");
             Review(Neural ? 582 : 540);
             Require(flight.Inputs[Window].Pixels is { Left: not null, Right: not null }, "visible pair");
             await Picture("visible");

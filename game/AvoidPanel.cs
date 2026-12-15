@@ -98,7 +98,8 @@ public partial class AvoidViewer
                 }
             }
             Channels(h - 191, "输入脉冲", input?.Pulses);
-            Channels(h - 151, !Neural ? "无需读出" : decision == null ? "等待读出" : "读出计数", decision?.Brain?.Counts);
+            Channels(h - 151, !Neural ? "无需读出" : input != null && decision == null ? "等待读出" : "读出计数",
+                decision?.Brain?.Counts);
             Text(mid, h - 227, "四轴操纵", 18, Aqua);
             string[] labels = ["滚转", "偏航", "俯仰", "油门"];
             for (int i = 0; i < 4; i++) Text(mid + 182 + i * 126, h - 227, labels[i], 17, Dim);
