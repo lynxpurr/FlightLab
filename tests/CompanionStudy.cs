@@ -92,6 +92,7 @@ static partial class CompanionBatch
     {
         public readonly List<Entry> Entries = [];
         public readonly List<object> Results = [];
+        public Dictionary<string, object>? Tracks { get; init; }
         public readonly LandmarkFit Readout = model.Readout;
         public readonly Layout[] Layouts = plan.Layouts;
         readonly HashSet<Guid> ids = model.Sources.Select(s => s.Session).ToHashSet();
@@ -128,7 +129,8 @@ static partial class CompanionBatch
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
-    static void StudyPass(string root, string stage, string dir, Baseline model, Index? saved, bool compute)
+    static StudyRun StudyPass(string root, string stage, string dir, Baseline model, Index? saved, bool compute,
+        Dictionary<string, object>? tracks = null)
     {
         var plan = StudyProtocol(stage);
         string file = Path.Combine(dir, "plan.json"), output = Path.Combine(dir, "results.json");
@@ -154,7 +156,7 @@ static partial class CompanionBatch
             pool!.Fault(takeover: true);
             pool.Fault(takeover: false);
         }
-        var study = new StudyRun(dir, plan, model, saved, pool?.Start(), pool?.Start());
+        var study = new StudyRun(dir, plan, model, saved, pool?.Start(), pool?.Start()) { Tracks = tracks };
         switch (stage)
         {
             case "signals": Signals(study); break;
@@ -174,6 +176,7 @@ static partial class CompanionBatch
         string method = !compute ? "offline" : saved == null ? "recorded" : "recomputed";
         Console.WriteLine($"PASS MA-04 {stage} {method}: {study.Entries.Count} cases, " +
             $"{study.Entries.Sum(r => r.NeuralWindows)} neural windows, {pool?.Closed ?? 0} workers closed");
+        return study;
     }
 
     public static void Study(string root, string mode, string target, string source)
@@ -189,8 +192,11 @@ static partial class CompanionBatch
             Directory.CreateDirectory(dir);
             StudyPass(root, mode, dir, model, null, true);
         }
-        var saved = JsonSerializer.Deserialize<Index>(File.ReadAllText(Path.Combine(dir, "summary.json")), Json)
-            ?? throw new InvalidDataException("Missing MA-04 study");
+        var saved = ReadIndex(dir);
         StudyPass(root, saved.Stage, dir, model, saved, mode == "recompute");
     }
+
+    static Index ReadIndex(string dir) =>
+        JsonSerializer.Deserialize<Index>(File.ReadAllText(Path.Combine(dir, "summary.json")), Json)
+            ?? throw new InvalidDataException("Missing MA-04 study");
 }
