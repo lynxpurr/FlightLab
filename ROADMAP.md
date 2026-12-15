@@ -85,7 +85,7 @@
 
 **[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在开发分支提供 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
 
-**下一轮重点**　[视线漂移](docs/flybrain-bearing-v4.md#cost)减少了多余转向，等待使冲突组最小净距减少 11.61～14.43 米。第 23 窗在[已见图像](docs/flybrain-bearing-v4.md#prefix)上首次分开两层，最接近阈值的无冲突读数只高出约 0.0194 像素。按[规格 §11.10](docs/flybrain-spec.md#timing)先核验图像和时钟，再另行登记候选、未见几何、净距代价和失败处理。
+**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。先依据[连续投影复核](docs/flybrain-timing-v5.md#projection)分开检查观测时长和亚像素位置的影响，再按[规格 §11.10](docs/flybrain-spec.md#timing)另行登记新候选与未见布局。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
@@ -109,7 +109,8 @@
 | 已集成 · AF-04 v3 | [新几何的分层验证](docs/flybrain-route-v3.md#results) | 288 场。外部辅助使冲突组恢复从 0/4 提至 4/4。无冲突完成且未过度转向仍为 0/4 |
 | 已集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
 | 已集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |
-| P1 · 等待代价 | [提前判断、误判和净距变化](docs/flybrain-spec.md#timing) | G 组事后读数核对完成。提前决策的闭环尚未试飞。新评测须保留等时等待与 32 窗基线 |
+| 已验证 · AF-04 v5 | [提前判断与净距](docs/flybrain-timing-v5.md#cost) | 672 场，132,604 个神经窗。冲突恢复 4/4，相对 Drift 收回 2.97～6.16 米净距。无冲突直行 3/4 降到 1/4，未达标 |
+| P1 · 交会分界 | [对照 T03、T07、T08 的图像与操纵](docs/flybrain-timing-v5.md#clock) | 检查采样误差和方向读数的关系。已见 G、T 组仅用于开发和回归 |
 | P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#stages) 分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |

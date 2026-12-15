@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.37](docs/flybrain-spec.md#timing)增加 [AF-04 v5](docs/flybrain-timing-v5.md) 与逐窗灰度核验。672 场独立闭环完成逐步复算和网络重算。第 23 窗判断改善了冲突净距，无冲突直行未达标。离线报告支持三个对照，默认编码不变。
 - [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将 MA-03～04、AF-03～04 和相关回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过。[规格 0.36](docs/flybrain-spec.md#timing)明确等待代价的评估方法，未引入新的驾驶条件或评分。
 
 - [FlyBrain 规格 0.35](docs/flybrain-spec.md#bearing)加入[固定感觉诊断](docs/flybrain-route-v3.md#probe)和[视线漂移评测](docs/flybrain-bearing-v4.md)。报告可定位第 192 步决策，在等时等待与不等待的航向辅助之间切换。新布局中无冲突过度转向减少，冲突组最小净距也下降。

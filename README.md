@@ -154,7 +154,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.36](docs/flybrain-spec.md#timing)**　单机双眼、双脑共飞和同伴记忆已通过 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入 `develop`。以下实验从开发分支根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.37](docs/flybrain-spec.md#timing)**　单机双眼、双脑共飞和同伴记忆已通过 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入 `develop`。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -166,7 +166,9 @@ python setup.py
 
 [离线报告](docs/flybrain-route-recovery.md#replay)支持逐步查看有符号横偏和横向速度。[v3 航路评测](docs/flybrain-route-v3.md#results)另测 8 组新布局。给宽方向加入外部航向辅助后，4 组冲突场景均恢复航线，4 组无冲突场景仍全部过度转向。同编码直传复现所有神经航迹。
 
-[v4 视线漂移](docs/flybrain-bearing-v4.md#results)用前 32 个送达窗判断是否需要转向。在另 8 组布局中，Drift 保持 4/4 组冲突恢复，4/4 组无冲突双向完成且未过度转向。等待使冲突组最小净距减少 11.61～14.43 米。[回放 G02](docs/guide.md#vision)可在同一步切换两个对照。该判断使用外部视觉记忆，默认仍为原版。[第 23 窗的漂移读数](docs/flybrain-bearing-v4.md#prefix)只用于回看，实际决策仍在第 32 窗。
+[v4 视线漂移](docs/flybrain-bearing-v4.md#results)用前 32 个送达窗判断是否需要转向。在另 8 组布局中，Drift 保持 4/4 组冲突恢复，4/4 组无冲突双向完成且未过度转向。等待使冲突组最小净距减少 11.61～14.43 米。[回放 G02](docs/guide.md#vision)可在同一步切换两个对照。该判断使用外部视觉记忆，默认仍为原版。[第 23 窗的漂移读数](docs/flybrain-bearing-v4.md#prefix)在 v4 中只用于回看，实际决策仍在第 32 窗。
+
+[v5 提前判断](docs/flybrain-timing-v5.md#results)另用 8 组更接近冲突分界的布局。把决策提前 0.45 秒，冲突组相对同批 Drift 多留出 2.97～6.16 米净距，双向恢复保持 4/4。无冲突双向完成且未过度转向从 3/4 降至 1/4，未达登记目标。[回放 T08](docs/guide.md#vision)可对照两次独立试飞，查看第 139 步开始的操纵差异。
 
 ## 双机共享时钟（MA-01）
 
