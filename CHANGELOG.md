@@ -13,6 +13,7 @@
 - 集成[单机无航门探索](docs/flybrain-exploration.md)、[地标方向响应](docs/flybrain-landmarks.md)、[双机共享时钟](docs/flybrain-interaction.md#clock)和[单个神经驾驶员与同伴的对照](docs/flybrain-encounter.md)。
 - 功能分支增加 [MA-03 双神经实例共飞与观察窗口](docs/guide.md#twin)，支持 3.5 秒短测和 60 秒连续观察。长场支持最近点与时间轴回看，待合入开发分支。
 - 功能分支增加 [MA-04 同伴短期方位记忆](docs/flybrain-companion.md#first)，支持无模型试飞、固定观测诊断、预录与实时同伴、双神经与直传对照、镜像布局和单侧视野检查。新增[逐窗神经重算和离线交互报告](docs/flybrain-companion.md#replay)。
+- 功能分支增加 [AF-03 双眼虚拟相机与 AF-04 视觉避让](docs/flybrain-avoidance.md)，支持灰度图、稀疏光流、逐窗回看、脚本交通和固定输入历史诊断。增加 [MA-04 独立布局评测](docs/flybrain-companion.md#holdout)与持续结伴判据。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 

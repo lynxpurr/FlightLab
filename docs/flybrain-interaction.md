@@ -1,6 +1,6 @@
 # FLY-004　多机互动与群体行为
 
-2026-12-15 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 已完成本机开发对照，[MA-04](flybrain-companion.md) 已完成规则、神经与直传开发对照，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
+2026-12-15 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 已完成本机开发对照，[MA-04](flybrain-companion.md) 已完成开发对照及首次独立留出，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
 
 **当前问题**　同伴的反馈已能改变双方操纵。两机在[60 秒试飞](flybrain-twin.md#free)中交错后持续分离。[短期方位记忆](flybrain-companion.md#matrix)改变了本机转向，直传逐帧复现了神经条件的航迹，未观察到重见。[Shallow 追加诊断](flybrain-companion.md#visibility)中，双方接收标记时发生接触。编队、共同探索、避让和信号另设条件。所有试飞局限于本地虚拟场景，不启用道具、积分或重生。
 
@@ -88,7 +88,7 @@
 | MA-01 共享时钟 | [双规则最小实验](#results)已完成。通过回复乱序、参与者交换、冻结、共同提交和故障反例 |
 | MA-02 单脑与 NPC | [首批单脑和直传实验](flybrain-encounter.md#results)已复算。NPC 发起时出现双向操纵差异，神经驾驶员发起时同伴反馈未改变神经刺激 |
 | MA-03 双脑共飞 | [首次无窗口共飞](flybrain-twin.md#results)通过隔离、重置、交换起点和交换进程检查。当前冻结编码无随机流。双向操纵差异可由同编码直传复现。[60 秒连续观察](flybrain-twin.md#free)中双方交错后均未再看见同伴 |
-| MA-04 互动对照 | [规则教师首批](flybrain-companion.md#first)及[分层开发对照](flybrain-companion.md#matrix)已完成。主实验的 152 场闭环中，136 场完成、16 场接触终止。另做 16 场单侧视野诊断。后续单列避让、重聚与持续结伴，正式留出待登记 |
+| MA-04 互动对照 | [规则教师首批](flybrain-companion.md#first)及[分层开发对照](flybrain-companion.md#matrix)已完成。主实验的 152 场闭环中，136 场完成、16 场接触终止。另做 16 场单侧视野诊断。[独立留出](flybrain-companion.md#holdout)中 192 场完成，主比较双方记忆全开与全关均为 0/8 组重聚，未达标 |
 | MA-05 群体与长期观察 | 两机复核通过后逐个增加参与者，另测人机互动。记录群体分布、相遇与离散、资源增长以及任何失效实例。长期生态实验留给 FLY-006 |
 
 **接入单机候选。** [MA-02](flybrain-encounter.md) 先复现空场和仅塔的 AF-02 单机记录，再将同伴的塔标记投影到原感觉分区。驾驶员只获得视野内标记，不获得对方身份和相对速度。若需要新增邻机速度或通信通道，单独登记观测版本、候选和对照，保留原有槽位的含义。
