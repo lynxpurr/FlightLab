@@ -92,6 +92,29 @@ static partial class ExplorationBatch
                 previous = eyes;
             }
             check($"{layout.Name} nested eye, stereo and drift intervals on the same delivered crops", consistent);
+            var images = prefix.Frames.Select(f => f.Image).ToArray();
+            var fits = Reconstruct(images, previous!);
+            check($"{layout.Name} identical complete stereo histories admit both threshold outcomes",
+                fits is { Crosses: true, Low: { } lo, High: { } hi } &&
+                lo.Y == hi.Y && lo.HalfDisparityPerRadius == hi.HalfDisparityPerRadius &&
+                lo.Reproduces(images) && hi.Reproduces(images) && lo.ShiftPx < hi.ShiftPx &&
+                prior[^1].Shift is { } shift && shift.Contains(lo.ShiftPx) && shift.Contains(hi.ShiftPx));
+            var shorter = Reconstruct(images[..23], previous![..23]);
+            check($"{layout.Name} no crossing from two reconstructions below the threshold",
+                shorter is { Crosses: false, Low.Above: false, High.Above: false });
+            var cropped = images[12].Left!;
+            images[12] = images[12] with { Left = cropped with { X = cropped.X + 1 } };
+            bool different = !fits.Low!.Reproduces(images);
+            var changed = cropped.Gray.ToArray();
+            changed[0] ^= 1;
+            images[12] = images[12] with { Left = cropped with { Gray = changed } };
+            check($"{layout.Name} replay checks intervening crops and bytes outside both means",
+                different && !fits.High!.Reproduces(images));
+            images[12] = images[12] with { Right = null };
+            bool gapRejected = false;
+            try { Reconstruct(images, previous!); }
+            catch (InvalidDataException) { gapRejected = true; }
+            check($"{layout.Name} reject a missing intervening eye even with a cached bound", gapRejected);
         }
         var shifted = SamplePhase(c, trace, .375m);
         var reversed = SamplePhase(mirror, reflected, .375m);

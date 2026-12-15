@@ -144,10 +144,22 @@ static partial class ExplorationBatch
             Format = format, SummaryHash = summaryHash, DriftLimit, OffsetsPx = offsets,
             Controls = controls, ZeroEyeChecks = 2 * 32 * flights.Count, Levels = results
         });
+        var search = Stopwatch.StartNew();
+        var checks = CheckAmbiguity(grid, previous!, prior!).ToArray();
+        search.Stop();
+        int reproduced = checks.Count(c => c.Result.Low != null);
+        int crosses = checks.Count(c => c.Result.Crosses);
+        Save("ambiguity", new
+        {
+            Format = format, SummaryHash = summaryHash, DriftLimit, Resolution = 512,
+            Reproduced = reproduced, Crosses = crosses, Unresolved = checks.Length - crosses, Checks = checks
+        });
+        Console.WriteLine($"AF-04 stereo: {reproduced}/{checks.Length} reconstructed, {crosses} across threshold");
         Save("elapsed", new
         {
             SummaryHash = summaryHash, Runtime = Environment.Version.ToString(), Threads = 1, Cache = false,
-            ReplaySeconds = replay.TotalSeconds, WarmupEyesPerLevel = 64, Levels = times
+            ReplaySeconds = replay.TotalSeconds, WarmupEyesPerLevel = 64, Levels = times,
+            ReconstructionSeconds = search.Elapsed.TotalSeconds
         });
         Console.WriteLine($"PASS AF-04 {format} {controls} controls, {baseline!.Count} paired windows per resolution");
     }
