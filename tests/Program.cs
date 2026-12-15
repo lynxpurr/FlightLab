@@ -8,6 +8,12 @@ if (args.FirstOrDefault() == "flybrain")
     {
         if (args is ["flybrain", "vision", "check"])
             Console.WriteLine($"PASS AF-03 {VisionChecks.Run()} camera checks");
+        else if (args is ["flybrain", "avoid", "check"])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "check");
+        else if (args is ["flybrain", "avoid", "verify", var avoidFolder])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "verify", avoidFolder);
+        else if (args is ["flybrain", "avoid", "neural" or "verify" or "recompute", var avoidDir, var avoidSource])
+            ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidDir, avoidSource);
         else if (args is ["flybrain", "companion", "check"])
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
@@ -144,6 +150,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
+            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural <new-dir> <AF-02> | avoid verify <batch> [AF-02] | avoid recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute <batch> <AF-02>");
@@ -347,6 +354,7 @@ passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += VisionChecks.Run();
+passed += ExplorationBatch.AvoidanceChecks(Directory.GetCurrentDirectory());
 passed += PairBatch.Checks(Directory.GetCurrentDirectory());
 passed += EncounterBatch.Checks(Directory.GetCurrentDirectory());
 passed += TwinBatch.Checks(Directory.GetCurrentDirectory());

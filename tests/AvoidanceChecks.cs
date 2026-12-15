@@ -1,0 +1,69 @@
+using FlightLab;
+using System.Numerics;
+
+static partial class ExplorationBatch
+{
+    public static int AvoidanceChecks(string root)
+    {
+        int passed = 0;
+        void Check(string name, bool ok)
+        {
+            if (!ok) throw new InvalidDataException($"AF-04 failed: {name}");
+            Console.WriteLine($"PASS AF-04 {name}");
+            passed++;
+        }
+        var own = OpenSense.Capture(Flight.Level());
+        var right = new VisualReading(0, new(52, 32, 8, new(2, 0), 1), null);
+        var left = right with { Left = null, Right = new(44, 32, 8, new(-2, 0), 1) };
+        var a = VisualAvoidance.Encode(own, right, true);
+        var b = VisualAvoidance.Encode(own, left, true);
+        var noMotion = VisualAvoidance.Encode(own, left, false);
+        Check("reflected image changes signs, not strength", a[0] < 0 && a[1] < 0 && a[0] == -b[0] &&
+            a[1] == -b[1] && a.Skip(2).SequenceEqual(b.Skip(2)));
+        Check("single-frame control excludes motion and expansion", noMotion[0] == b[0] &&
+            noMotion[1] == 0 && noMotion[6] == 0 && noMotion[8] == 0 && b[6] == 1 && b[8] > 0);
+        Check("occluded sensor and empty sky have identical stimuli",
+            VisualAvoidance.Encode(own, null, true).SequenceEqual(VisualAvoidance.Encode(own, new(6, null, null), true)));
+        var crossing = new VisualObstacle("test", new(-12, 0, 0), new(2880, 0, 0), 1);
+        Check("scripted traffic sweep detects between-step contact",
+            crossing.Gap(Vector3.Zero, Vector3.Zero, 1) is { Fraction: .5, Metres: -7, Violation: CoastViolation.Contact });
+        Check("full paired matrix is unique", AvoidPlan(true).Select(c => c.Name()).Distinct().Count() == 180 &&
+            AvoidPlan(false).Length == 90);
+        var temp = Directory.CreateTempSubdirectory("af04-test-");
+        try
+        {
+            var trial = new AvoidCase(new("fixture", 5, 152, 0, 0, 11), 15, Pilot.Zero, ViewMode.Full);
+            var first = AvoidFlight(root, temp.FullName, trial, null, null, null);
+            var replay = AvoidFlight(root, temp.FullName, trial, first.Run, null, null);
+            Check("independent replay includes partial last window and contact", replay.World.SequenceEqual(first.World)
+                && first.Run.End == OpenEnd.Contact && first.Run.Steps % 6 != 0 &&
+                first.Run.Windows == (first.Run.Steps + 5) / 6);
+            var blind = AvoidFlight(root, temp.FullName, trial with { View = ViewMode.Blind }, null, null, null);
+            Check("delayed exposure changes pulses without changing the zero pilot",
+                CompareAvoid(first, blind) is { FirstPulse: 6, FirstAction: null, SameWorld: true } &&
+                first.Inputs[0].Delivered == null && blind.Run.Seen == 0 && first.Run.Seen > 0);
+            var file = Path.Combine(temp.FullName, trial.Name() + ".jsonl");
+            var original = File.ReadAllLines(file);
+            void Reject(string label, string[] rows)
+            {
+                File.WriteAllLines(file, rows);
+                try { AvoidFlight(root, temp.FullName, trial, first.Run with { Hash = Hash(file) }, null, null); }
+                catch (InvalidDataException e) when (e.Message.Contains("replay mismatch"))
+                {
+                    Check(label, true);
+                    return;
+                }
+                throw new InvalidDataException("Accepted " + label);
+            }
+            var fake = original.ToArray();
+            var sample = first.Inputs[0];
+            sample.Captured.Left!.Gray[0] ^= 1;
+            fake[1] = Encode(sample);
+            Reject("rehashed modified pixel", fake);
+            Reject("rehashed missing decision", original.Where((_, i) => i != 1).ToArray());
+            Reject("rehashed duplicate time step", original.Take(3).Concat(original.Skip(2)).ToArray());
+        }
+        finally { temp.Delete(recursive: true); }
+        return passed;
+    }
+}
