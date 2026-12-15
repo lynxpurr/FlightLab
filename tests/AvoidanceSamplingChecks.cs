@@ -117,5 +117,36 @@ static partial class ExplorationBatch
             DiscClipped(3.5, 63.9, .75) && DiscClipped(95.9, 3.5, .75) &&
             Edge(0) is { ClippedEyes: 1, Image.Right: not null, Image.Left: not null } &&
             Edge(-.5m) is { ClippedEyes: 0, Image.Right: null, Image.Left: not null });
+
+        Exposure Ambiguous(float x) => VisualSensor.Capture(0, pose.Position, pose.Attitude,
+            new(x, -.5f, -48), .25f, false);
+        var small = Ambiguous(.375f);
+        check("a quarter-pixel centre difference can be invisible to both eyes",
+            small is { Left.Width: 1, Right.Width: 1 } && SameExposure(small, Ambiguous(.625f)));
+        var single = new EyeImage(31, 28, 1, 2, [50, 50]);
+        var pair = new EyeImage(30, 28, 2, 2, [40, 120, 40, 120]);
+        var reflectedPair = pair with { X = 64, Gray = [120, 40, 120, 40] };
+        check("two-row estimate uses only the intensity difference and reflects horizontally",
+            SymmetricSpot.Estimate(pair) is double x && x > 31 && x < 31.5 &&
+            SymmetricSpot.Estimate(pair with { Gray = [100, 180, 100, 180] }) == x &&
+            Math.Abs(SymmetricSpot.Estimate(reflectedPair)!.Value + x - 96) < 1e-10 &&
+            SymmetricSpot.Estimate(single) == 31.5);
+        check("saturation, asymmetry, missing images and border contact have no symmetric estimate",
+            SymmetricSpot.Estimate(null) == null && SymmetricSpot.Estimate(pair with { X = 0 }) == null &&
+            SymmetricSpot.Estimate(pair with { Gray = [255, 10, 255, 10] }) == null &&
+            SymmetricSpot.Estimate(pair with { Gray = [40, 120, 41, 120] }) == null);
+        var spot = SpotWindows(times, zero).ToArray();
+        var modified = zero.Frames.ToArray();
+        modified[23] = modified[23] with { Image = modified[23].Image with { Right = null } };
+        var interrupted = SpotWindows(times, zero with { Frames = modified }).ToArray();
+        check("pixel probe retains the baseline and excludes later missing inputs",
+            spot.Zip(times).All(p => p.First.MomentBiasPx == p.Second.BiasPx) &&
+            spot[7] is { Above: false, SingleColumnEyes: 0, UnsupportedEyes: 0 } &&
+            interrupted.Take(8).SequenceEqual(spot.Take(8)) &&
+            interrupted.Skip(8).All(r => r is { UnsupportedEyes: 1, SignedPx: null, Above: null }));
+        modified[23] = modified[23] with { Image = modified[23].Image with { Right = single } };
+        check("single-column fallback remains visible in the prefix count",
+            SpotWindows(times, zero with { Frames = modified }).Last() is
+                { SingleColumnEyes: 1, UnsupportedEyes: 0, SignedPx: not null });
     }
 }

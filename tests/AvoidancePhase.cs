@@ -49,7 +49,8 @@ static partial class ExplorationBatch
             var frame = RasterizePhase(trace.World[tick], c.Layout.Radius, cameraOffset);
             if (frame.Image.Tick != tick || cameraOffset == 0 && !SameExposure(frame.Image, trace.Inputs[i].Captured))
                 throw new InvalidDataException($"AF-04 sampling mismatch {c.Name()} exposure {tick}");
-            frames[i] = frame;
+            // Use the actual delivered crop downstream once the zero render passes.
+            frames[i] = cameraOffset == 0 ? frame with { Image = trace.Inputs[i].Captured } : frame;
         }
         return new(offset, cameraOffset, frames);
     }

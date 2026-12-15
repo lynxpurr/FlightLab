@@ -62,6 +62,7 @@ static partial class ExplorationBatch
         var windows = flights.Values.SelectMany(rows => rows).ToArray();
         int zeroEyeChecks = 0;
         var phases = new List<PhaseWindow>();
+        var spots = new List<SpotWindow>();
         // Complete the byte check on every flight before perturbing any image.
         foreach (decimal offset in PhaseOffsets)
         foreach (var (c, rows) in flights)
@@ -69,6 +70,8 @@ static partial class ExplorationBatch
             var history = SamplePhase(c, traces[c], offset);
             if (offset == 0) zeroEyeChecks += 2 * history.Frames.Length;
             phases.AddRange(PhaseWindows(rows, history));
+            // Omit the duplicate half-pixel endpoint from the symmetry study.
+            if (offset < .5m) spots.AddRange(SpotWindows(rows, history));
         }
         var report = new
         {
@@ -82,8 +85,16 @@ static partial class ExplorationBatch
         var path = Path.Combine(dir.FullName, "sampling.json");
         using (var stream = File.Open(path, FileMode.CreateNew))
             JsonSerializer.Serialize(stream, report, Json);
+        var spotPath = Path.Combine(dir.FullName, "symmetry.json");
+        using (var stream = File.Open(spotPath, FileMode.CreateNew))
+            JsonSerializer.Serialize(stream, new
+            {
+                batch.Format, SummaryHash = summaryHash, DriftLimit, Windows = spots,
+                OriginalGroups = SpotGroups(spots.Where(r => r.OffsetPx == 0)), GridGroups = SpotGroups(spots)
+            }, Json);
+        Console.WriteLine($"AF-04 symmetry: {spotPath}");
         Console.WriteLine($"AF-04 sampling: {path}");
         Console.WriteLine($"PASS AF-04 {batch.Format} {windows.Length} Drift windows, " +
-            $"{zeroEyeChecks} zero-offset eyes, {phases.Count} phase windows");
+            $"{zeroEyeChecks} zero-offset eyes, {phases.Count} phase windows, {spots.Count} symmetry windows");
     }
 }
