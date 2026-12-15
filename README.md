@@ -168,6 +168,8 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 当前实现在 `feature/flybrain-twin`，尚未合入 `develop`。两架飞机在固定场景中交错后持续分离，60 秒内均未再次看见同伴。
 
+两个独立神经实例通过单机复现、重置和故障回收检查。互相可见时，两架飞机都根据同伴的回应改变了操纵。同编码直传复现了该场双机状态与操纵。
+
 用 `.\FlyBrain.cmd twin free "<原 AF-02 批次>"` 打开 [60 秒自由共飞](docs/flybrain-twin.md#free)。空格开始，C 定位最近点，拖动时间轴回看。已配置 `.local\brain-af02.txt` 时可省略目录。没有模型时可使用 `.\FlyBrain.cmd twin free --teacher`。
 
 用 `.\FlyBrain.cmd twin demo "<原 AF-02 批次>"` 运行 3.5 秒 [Godot 实时短测](docs/flybrain-twin.md#viewer)。无神经模型时可用 `.\FlyBrain.cmd twin demo --teacher` 观看规则教师试飞。空格开始或暂停，1～4 切换双机、跟随 A、跟随 B 和自由视角，T 变速，R 重飞，Esc 退出。
@@ -176,9 +178,9 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 ## 同伴短期方位记忆（MA-04）
 
-在 `feature/flybrain-companion` 分支执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。神经模型的响应仍待验证。
+在 `feature/flybrain-companion` 分支执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。
 
-两个独立神经实例通过单机复现、重置和故障回收检查。互相可见时，两架飞机都根据同伴的回应改变了操纵。同编码直传复现了该场双机状态与操纵。
+有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。主实验中 76 对双机状态逐帧一致，未观察到重聚。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
 
 ## 参与开发
 

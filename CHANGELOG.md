@@ -12,7 +12,7 @@
 - 完成[平飞归因及留出复核](docs/flybrain-spec.md#next-suite)，补充[海岸模型与对照](docs/flybrain-coast-controls.md)和 [Godot 海岸驾驶](docs/flybrain-coast-godot.md)。保留脉冲直传可复现相关操纵的结果。
 - 集成[单机无航门探索](docs/flybrain-exploration.md)、[地标方向响应](docs/flybrain-landmarks.md)、[双机共享时钟](docs/flybrain-interaction.md#clock)和[单个神经驾驶员与同伴的对照](docs/flybrain-encounter.md)。
 - 功能分支增加 [MA-03 双神经实例共飞与观察窗口](docs/guide.md#twin)，支持 3.5 秒短测和 60 秒连续观察。长场支持最近点与时间轴回看，待合入开发分支。
-- 功能分支增加 [MA-04 同伴短期方位记忆](docs/flybrain-companion.md#first)的无模型对照，支持四种开关组合、逐窗历史记录与独立复算。
+- 功能分支增加 [MA-04 同伴短期方位记忆](docs/flybrain-companion.md#first)，支持无模型试飞、固定观测诊断、预录与实时同伴、双神经与直传对照、镜像布局和单侧视野检查。新增[逐窗神经重算和离线交互报告](docs/flybrain-companion.md#replay)。
 
 ## [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · 2026-12-13
 
