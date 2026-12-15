@@ -56,10 +56,10 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div class="row" id="visibleTools" hidden><small id="range"></small><button id="jump">定位可见帧</button><button id="play">播放可见段</button></div>
 <div class="readings" id="readings"></div>
 <div id="bearing" hidden>
-<div class="row"><b id="bearingState"></b><button id="decision">定位第 192 步</button></div>
+<div class="row"><b id="bearingState"></b><button id="decision">定位决策步</button></div>
 <p id="drift"></p><p id="raw"></p>
 <details id="prefix" hidden><summary>逐窗查看漂移 · 事后诊断</summary>
-<p>点击窗号定位。数值为前 8 窗与截至该窗的最近 8 窗重心差绝对值（像素）。实际只在第 32 窗决策，双眼不全时停止列值。</p>
+<p>点击窗号定位。数值为前 8 窗与截至该窗的最近 8 窗重心差绝对值（像素）。<span id="decisionNote"></span>双眼不全时停止列值。</p>
 <div id="samples"></div></details>
 </div>
 <p id="command"></p><p id="motion"></p>
@@ -102,28 +102,38 @@ const routeSuite=!!flights[0].Metrics;
 names.Return="宽方向＋航向辅助";
 names.Wait="等时等待";
 names.Drift="视线漂移";
-const bearingSuite=!!data.Bearing;
+const timing=!!data.Timing,bearingSuite=!!data.Bearing;
+if(timing){
+ names.Wait="等待 32 窗";names.Drift="漂移 32 窗";
+ names.Wait23="等待 23 窗";names.Early="漂移 23 窗";
+}
 const variants=new Set(flights.map(f=>f.Variant)).size>1;
 $("variantBox").hidden=!variants;
-init("variant","Variant","Original");
+init("variant","Variant",timing?"Early":"Original");
 init("layout","Layout",held||routeSuite?flights[0].Layout:"Post");init("driver","Driver",data.Neural?"Neural":"Rule");init("view","View","Full");
-$("meta").textContent=(bearingSuite?"视线漂移 v4":routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
-if(bearingSuite){
+$("meta").textContent=(timing?"提前判断 v5":bearingSuite?"视线漂移 v4":routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
+if(bearingSuite||timing){
  $("scores").hidden=false;
- const score=data.Bearing;
- $("scores").innerHTML='<div class="row"><h2>视线漂移 · 神经计数 · 完整视觉</h2><b class="'+(score.MeetsTarget?'':'warn')+'">'+
+ const score=data.Timing??data.Bearing,candidate=timing?"Early":"Drift";
+ $("scores").innerHTML='<div class="row"><h2>'+names[candidate]+' · 神经计数 · 完整视觉</h2><b class="'+(score.MeetsTarget?'':'warn')+'">'+
   (score.MeetsTarget?'达到登记目标':'未达到登记目标')+'</b></div><div class="strata">'+[true,false].map(conflict=>{
-    const cases=flights.filter(f=>f.Metrics.Conflict===conflict&&f.Variant==="Drift"&&f.Driver==="Neural"&&f.View==="Full");
+    const cases=flights.filter(f=>f.Metrics.Conflict===conflict&&f.Variant===candidate&&f.Driver==="Neural"&&f.View==="Full");
     const gaps=cases.map(f=>f.ReturnContrast.Pair.MinimumChangeM);
     const pairs=score.Pairs.filter(p=>p.Conflict===conflict);
-    return '<div><strong>'+(conflict?'冲突 · 双向恢复':'无冲突 · 双向完成且未过度转向')+'　'+pairs[0].DriftPass+'/4</strong><p>'+
+    const drift=timing?cases.map(f=>f.DriftContrast.Pair.MinimumChangeM):[];
+    const detail=!timing?"":'<p>相对 32 窗漂移，最小净距变化 '+signed(Math.min(...drift))+' ～ '+signed(Math.max(...drift))+' m。</p>'+
+     (conflict?'<p>误屏蔽 '+score.ConflictSuppressed+'/8 个方向。双向增加至少 2 m 的布局 '+score.ImprovedGroups+
+      '/4，净距下降 '+score.DriftLosses+' 个方向。相对不等待损失超过 12 m 的方向有 '+score.ReturnLossesOver12M+' 个。'+
+      '<b class="'+(score.ClearancePass?'':'warn')+'">'+(score.ClearancePass?'净距达标':'净距未达标')+'</b></p>':
+      '<p>开放 '+score.ClearOpened+'/8 个方向，实际过度转向 '+score.ClearExcessTurns+'/8 个方向。</p>');
+    return '<div><strong>'+(conflict?'冲突 · 双向恢复':'无冲突 · 双向完成且未过度转向')+'　'+(pairs[0].EarlyPass??pairs[0].DriftPass)+'/4</strong><p>'+
      cases.filter(f=>f.Heading>0).map(f=>'<button data-layout="'+f.Layout+'">'+f.Layout+'</button>').join("")+'</p>'+
      '<p>相对不等待的航向辅助，双向各场最小净距变化 '+signed(Math.min(...gaps))+' ～ '+signed(Math.max(...gaps))+' m。</p>'+
-     pairs.map(p=>'<p>对照 '+names[p.Control]+' '+p.ControlPass+'/4　新增 '+p.Gained+' 组　失去 '+p.Lost+
+     detail+pairs.map(p=>'<p>对照 '+names[p.Control]+' '+p.ControlPass+'/4　新增 '+p.Gained+' 组　失去 '+p.Lost+
       ' 组　新增失败 '+p.AddedFailures+' 个方向</p>').join("")+'</div>';
-  }).join("")+'</div><p>点布局查看视线漂移与等时等待的对照。两者均保留外部航向辅助。单帧不使用跨帧判断。正式判定另需网络重算。</p>';
+  }).join("")+'</div><p>点布局查看与等时等待的对照。可切换下方粉线，比较各自全程净距和共同时间内的操纵。各对照保留外部航向辅助。单帧不使用跨帧判断。正式判定另需网络重算。</p>';
  for(const button of $("scores").querySelectorAll("button"))button.onclick=()=>{
-  $("layout").value=button.dataset.layout;$("variant").value="Drift";$("driver").value="Neural";$("view").value="Full";choose()
+  $("layout").value=button.dataset.layout;$("variant").value=candidate;$("driver").value="Neural";$("view").value="Full";choose()
  };
 }else if(routeSuite){
  $("scores").hidden=false;
@@ -241,21 +251,25 @@ function routeCursor(p){
  $("speedBase").textContent=b?baseName+" "+signed(b.VelocityMps):reference?baseName+"已结束":"";
  moveOffset(p);moveSpeed(p);
 }
-function choose(useReturn=false){
+function choose(contrast=0){
  stop();
  const list=flights.filter(f=>f.Layout===$("layout").value&&f.Heading===+$("heading").value);
  group=list.filter(f=>f.Driver===$("driver").value&&f.Variant===$("variant").value);
  active=group.find(f=>f.View===$("view").value);
  const r=active.Run;
- const alternate=useReturn&&active.ReturnContrast;
- const baseVariant=alternate?"Return":active.Control??"Original";
+ const choices=[active.Control??"Original"];
+ if(active.DriftContrast)choices.push("Drift");
+ if(active.ReturnContrast)choices.push("Return");
+ const baseVariant=choices[contrast],next=(contrast+1)%choices.length;
+ const alternate=contrast===0?null:baseVariant==="Drift"?active.DriftContrast:active.ReturnContrast;
  comparison=alternate?alternate.Pair:active.Comparison;
  commonCost=alternate?alternate.Cost:active.Metrics?.Comparison;
  $("swap").hidden=!active.ReturnContrast;
- $("swap").textContent=alternate?"切换对照为等时等待":"切换对照为不等待的航向辅助";
+ $("swap").textContent=timing?"切换对照为"+names[choices[next]]:
+  alternate?"切换对照为等时等待":"切换对照为不等待的航向辅助";
  $("swap").onclick=()=>{
   const t=+$("scrub").value;
-  choose(!alternate);
+  choose(next);
   seek(t);
  };
  baseName=names[baseVariant];
@@ -289,8 +303,13 @@ function choose(useReturn=false){
  $("samples").innerHTML=(active.Preview??[]).map(m=>'<button data-tick="'+m.Tick+'">'+
    m.Tick/6+' 窗<br>'+m.ChangePx.toFixed(4)+'</button>').join("");
  for(const button of $("samples").children)button.onclick=()=>{stop();seek(+button.dataset.tick)};
- $("decision").disabled=r.Steps<=192;
- $("decision").onclick=()=>{stop();seek(192)};
+ const decision=active.DecisionTick;
+ $("decision").disabled=decision==null||r.Steps<=decision;
+ if(decision!=null){
+  $("decision").textContent="定位第 "+decision+" 步";
+  $("decisionNote").textContent="仅在第 "+decision/6+" 窗决策，最早影响第 "+(decision+1)+" 步。";
+  $("decision").onclick=()=>{stop();seek(decision)};
+ }
  $("delta").hidden=!r.CountDifferences;
  $("scrub").max=active.Path.length-1;
  const v=active.Visible;
@@ -323,12 +342,13 @@ function draw(){
  const path=active.Path,p=path[+$("scrub").value],tick=p.T;
  const n=Math.min(Math.floor(tick/6),active.Inputs.length-1),d=active.Inputs[n];
  if(active.Bearings){
-  const m=active.Bearings[n],drift=active.Variant==="Drift"&&active.View==="Full";
+  const m=active.Bearings[n],last=active.DecisionTick/6;
+  const drift=["Early","Drift"].includes(active.Variant)&&active.View==="Full";
   for(const button of $("samples").children)button.setAttribute("aria-current",+button.dataset.tick===m.Tick?"true":"false");
-  $("bearingState").textContent=m.Waiting?"等待第 32 个送达窗":m.Suppressed?"保持屏蔽":"开放两项视觉编码";
+  $("bearingState").textContent=m.Waiting?"等待第 "+last+" 个送达窗":m.Suppressed?"保持屏蔽":"开放两项视觉编码";
   $("drift").textContent=!drift?"按等时等待执行，不使用跨帧判断。":
    !m.StereoHistory?"双眼记录不完整，按等时等待执行。":
-   m.Waiting?"已送达 "+n+" / 32 窗。比较第 1～8 窗和第 25～32 窗的水平重心。":
+   m.Waiting?"已送达 "+n+" / "+last+" 窗。比较第 1～8 窗和第 "+(last-7)+"～"+last+" 窗的水平重心。":
    "两段重心差 "+m.ChangePx.toFixed(4)+" 像素"+(m.Suppressed?"，大于":"，未超过")+" 0.35 像素。";
   $("raw").textContent="屏蔽前　方向 "+m.RawDirection.toFixed(3)+"　水平运动 "+m.RawMotion.toFixed(3);
  }

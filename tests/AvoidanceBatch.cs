@@ -78,14 +78,14 @@ static partial class ExplorationBatch
             throw new InvalidDataException("Use the original AF-04 archive for v1 diagnostics");
         if (mode == "onset" && saved.Format != RouteProtocol)
             throw new InvalidDataException("Use the AF-04 v3 archive for onset diagnostics");
-        if (mode == "prefix" && saved.Format != BearingProtocol)
-            throw new InvalidDataException("Use the AF-04 v4 archive for prefix diagnostics");
+        if (mode == "prefix" && saved.Format is not (BearingProtocol or TimingProtocol))
+            throw new InvalidDataException("Use an AF-04 v4 or v5 archive for prefix diagnostics");
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var diagnostic = mode is "onset" or "prefix" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
-        if (mode == "prefix") DiagnosePrefixes(diagnostic!);
+        if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
         else if (diagnostic != null) DiagnoseOnset(root, saved, model!, diagnostic);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);

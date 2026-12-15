@@ -53,11 +53,32 @@ static partial class ExplorationBatch
                 continue;
             }
             var points = PreviewBearing(c, replay)!;
+            var later = replay.World.ToList();
+            later[138] = later[138] with { Centre = null };
+            check("observer uses exposures through 132 only at delivery 138",
+                ProjectedChange(replay, 23) == ProjectedChange(replay with { World = later }, 23));
             check("Early decision uses exposure 132 and the aircraft first turns at 139",
                 points.Length == 8 && points[^1].ChangePx == replay.Bearings![23].ChangePx &&
                 replay.Inputs[23].Delivered!.Tick == 132 && replay.Inputs[23].Pulses.Take(4).Any(p => p > 0) &&
                 replay.World.First(f => f.Aircraft.Applied.Roll != 0 || f.Aircraft.Applied.Yaw != 0).Aircraft.Tick == 139);
         }
+
+        var origin = Exploration.Start(15);
+        var pose = OpenState.Snapshot(0, origin, null);
+        double Project(float side) => ProjectedCentre(new(pose,
+            pose.Position + 96 * origin.Nose + side * origin.Right, null));
+        check("observer projection respects camera yaw and cancels stereo baseline",
+            Math.Abs(Project(0) - 48) < .0001 && Math.Abs(Project(-6) - 45) < .0001 &&
+            Math.Abs(Project(6) - 51) < .0001);
+
+        var left = new EyeImage(20, 30, 3, 1, [1, 2, 1]);
+        var frame = new Exposure(132, left, left);
+        var changed = left with { Gray = [2, 0, 2] };
+        check("paired exposure audit distinguishes equal-centre crops, eye loss and shifted time",
+            PixelCentre(left) == PixelCentre(changed) &&
+            SameExposure(frame, frame with { Left = left with { Gray = [1, 2, 1] } }) &&
+            !SameExposure(frame, frame with { Left = changed }) &&
+            !SameExposure(frame, frame with { Right = null }) && !SameExposure(frame, frame with { Tick = 138 }));
 
         var rows = (from l in layouts from h in new[] { 15, -15 }
                     select new TimingDirection(l.Name, h, Conflict(l), !Conflict(l), Conflict(l) ? null : false,
@@ -80,6 +101,17 @@ static partial class ExplorationBatch
             !Change(4, rows[4].Early with { Pass = false }).MeetsTarget);
         check("early failure cannot count as a clearance improvement",
             Change(1, new(OpenEnd.Boundary, 30, false)) is { ImprovedGroups: 3, MeetsTarget: false });
+        var partial = rows.ToArray();
+        partial[0] = partial[0] with { Drift = partial[0].Drift with { MinimumM = 18.001 } };
+        check("three paired gains suffice when no direction loses clearance",
+            ScoreTiming(partial) is { ImprovedGroups: 3, ClearancePass: true, MeetsTarget: true });
+        partial[2] = partial[2] with { Drift = partial[2].Drift with { MinimumM = 18.001 } };
+        check("six individual gains across two full groups do not suffice",
+            ScoreTiming(partial) is { ImprovedGroups: 2, ClearancePass: false, MeetsTarget: false });
+        var noGain = rows.Select(r => r.Conflict ? r : r with { Wait23 = r.Early }).ToArray();
+        check("matching equal wait cannot establish a visual benefit",
+            !ScoreTiming(noGain).MeetsTarget && ScoreTiming(noGain).Pairs.Single(p =>
+                p.Control == "Drift" && !p.Conflict).MeetsTarget);
         bool rejected = false;
         try { ScoreTiming(rows.Skip(1).Append(rows[1]).ToArray()); }
         catch (InvalidDataException) { rejected = true; }
