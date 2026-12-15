@@ -1,6 +1,6 @@
 using FlightLab;
 
-// Offline, image-only inverse of the soft disc edge for tiny isolated crops.
+// Image-only inverse of the soft disc edge for tiny isolated crops.
 // These are outer bounds: surviving boxes can still contain impossible points.
 static class SmallDiscBounds
 {

@@ -102,19 +102,19 @@ const routeSuite=!!flights[0].Metrics;
 names.Return="宽方向＋航向辅助";
 names.Wait="等时等待";
 names.Drift="视线漂移";
-const timing=!!data.Timing,bearingSuite=!!data.Bearing;
+const rate=!!data.Rate,timing=rate||!!data.Timing,bearingSuite=!!data.Bearing;
 if(timing){
  names.Wait="等待 32 窗";names.Drift="漂移 32 窗";
- names.Wait23="等待 23 窗";names.Early="漂移 23 窗";
+ names.Wait23="等待 23 窗";names.Early="漂移 23 窗";names.Rate="区间速率 23 窗";
 }
 const variants=new Set(flights.map(f=>f.Variant)).size>1;
 $("variantBox").hidden=!variants;
-init("variant","Variant",timing?"Early":"Original");
+init("variant","Variant",rate?"Rate":timing?"Early":"Original");
 init("layout","Layout",held||routeSuite?flights[0].Layout:"Post");init("driver","Driver",data.Neural?"Neural":"Rule");init("view","View","Full");
-$("meta").textContent=(timing?"提前判断 v5":bearingSuite?"视线漂移 v4":routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
+$("meta").textContent=(rate?"区间速率 v6":timing?"提前判断 v5":bearingSuite?"视线漂移 v4":routeSuite?"航路恢复 v3":held?"留出评测":variants?"开发回归":"原开发批次")+"　·　Native　·　120 Hz　·　"+flights.length+" 场离线复算";
 if(bearingSuite||timing){
  $("scores").hidden=false;
- const score=data.Timing??data.Bearing,candidate=timing?"Early":"Drift";
+ const score=data.Rate??data.Timing??data.Bearing,candidate=rate?"Rate":timing?"Early":"Drift";
  $("scores").innerHTML='<div class="row"><h2>'+names[candidate]+' · 神经计数 · 完整视觉</h2><b class="'+(score.MeetsTarget?'':'warn')+'">'+
   (score.MeetsTarget?'达到登记目标':'未达到登记目标')+'</b></div><div class="strata">'+[true,false].map(conflict=>{
     const cases=flights.filter(f=>f.Metrics.Conflict===conflict&&f.Variant===candidate&&f.Driver==="Neural"&&f.View==="Full");
@@ -126,7 +126,7 @@ if(bearingSuite||timing){
       '/4，净距下降 '+score.DriftLosses+' 个方向。相对不等待损失超过 12 m 的方向有 '+score.ReturnLossesOver12M+' 个。'+
       '<b class="'+(score.ClearancePass?'':'warn')+'">'+(score.ClearancePass?'净距达标':'净距未达标')+'</b></p>':
       '<p>开放 '+score.ClearOpened+'/8 个方向，实际过度转向 '+score.ClearExcessTurns+'/8 个方向。</p>');
-    return '<div><strong>'+(conflict?'冲突 · 双向恢复':'无冲突 · 双向完成且未过度转向')+'　'+(pairs[0].EarlyPass??pairs[0].DriftPass)+'/4</strong><p>'+
+    return '<div><strong>'+(conflict?'冲突 · 双向恢复':'无冲突 · 双向完成且未过度转向')+'　'+(pairs[0].RatePass??pairs[0].EarlyPass??pairs[0].DriftPass)+'/4</strong><p>'+
      cases.filter(f=>f.Heading>0).map(f=>'<button data-layout="'+f.Layout+'">'+f.Layout+'</button>').join("")+'</p>'+
      '<p>相对不等待的航向辅助，双向各场最小净距变化 '+signed(Math.min(...gaps))+' ～ '+signed(Math.max(...gaps))+' m。</p>'+
      detail+pairs.map(p=>'<p>对照 '+names[p.Control]+' '+p.ControlPass+'/4　新增 '+p.Gained+' 组　失去 '+p.Lost+
@@ -258,10 +258,11 @@ function choose(contrast=0){
  active=group.find(f=>f.View===$("view").value);
  const r=active.Run;
  const choices=[active.Control??"Original"];
+ if(active.EarlyContrast)choices.push("Early");
  if(active.DriftContrast)choices.push("Drift");
  if(active.ReturnContrast)choices.push("Return");
  const baseVariant=choices[contrast],next=(contrast+1)%choices.length;
- const alternate=contrast===0?null:baseVariant==="Drift"?active.DriftContrast:active.ReturnContrast;
+ const alternate=contrast===0?null:baseVariant==="Early"?active.EarlyContrast:baseVariant==="Drift"?active.DriftContrast:active.ReturnContrast;
  comparison=alternate?alternate.Pair:active.Comparison;
  commonCost=alternate?alternate.Cost:active.Metrics?.Comparison;
  $("swap").hidden=!active.ReturnContrast;
@@ -346,7 +347,13 @@ function draw(){
   const drift=["Early","Drift"].includes(active.Variant)&&active.View==="Full";
   for(const button of $("samples").children)button.setAttribute("aria-current",+button.dataset.tick===m.Tick?"true":"false");
   $("bearingState").textContent=m.Waiting?"等待第 "+last+" 个送达窗":m.Suppressed?"保持屏蔽":"开放两项视觉编码";
-  $("drift").textContent=!drift?"按等时等待执行，不使用跨帧判断。":
+  const shift=m.Rate?.Shift;
+  $("drift").textContent=active.Variant==="Rate"&&active.View==="Full"?
+   !m.StereoHistory?"双眼区间不可用，按等时等待执行。":
+   m.Waiting?"已送达 "+n+" / "+last+" 窗。比较第 1～8 窗和第 16～23 窗的双眼区间。":
+   "有符号漂移 ["+shift.Low.toFixed(6)+", "+shift.High.toFixed(6)+"] 像素。"+
+   (m.Suppressed?"绝对值均大于":m.Rate.State==="Uncertain"?"未定，开放。判据为":"绝对值均未超过")+" 0.1875 像素。":
+   !drift?"按等时等待执行，不使用跨帧判断。":
    !m.StereoHistory?"双眼记录不完整，按等时等待执行。":
    m.Waiting?"已送达 "+n+" / "+last+" 窗。比较第 1～8 窗和第 "+(last-7)+"～"+last+" 窗的水平重心。":
    "两段重心差 "+m.ChangePx.toFixed(4)+" 像素"+(m.Suppressed?"，大于":"，未超过")+" 0.35 像素。";

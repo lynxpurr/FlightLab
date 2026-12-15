@@ -12,7 +12,7 @@ if (args.FirstOrDefault() == "flybrain")
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "check");
         else if (args is ["flybrain", "avoid", "verify" or "report", var avoidFolder])
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidFolder);
-        else if (args is ["flybrain", "avoid", "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "verify" or "recompute" or "report" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" or "vertical" or "precision" or "rates", var avoidDir, var avoidSource])
+        else if (args is ["flybrain", "avoid", "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "rate" or "verify" or "recompute" or "report" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" or "vertical" or "precision" or "rates", var avoidDir, var avoidSource])
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidDir, avoidSource);
         else if (args is ["flybrain", "companion", "check"])
             CompanionBatch.Run(Directory.GetCurrentDirectory());
@@ -152,7 +152,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
-            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates <batch> <AF-02> | avoid demo|smoke|capture [--teacher|<AF-02>]");
+            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates <batch> <AF-02> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
