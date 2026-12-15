@@ -45,7 +45,7 @@
 
 **0.41～0.45 本地审查。** 从与 PR #13 合并结果同树的 `02740e1` 起，先看至 `894edb5` 的纵移和区间，再看至 `d160040` 的三档细化与重绘、至 `6752da3` 的时长诊断。0.45 按 `43cb1c2` 筛选条件、`f8daeda` 开发比较、`6caeaec` 独立登记、`ddb015f` 闭环与 `67dfcfd` 独立复核的顺序审查。四份纵移、四份精度和反例、时长清单及两份速率表的摘要均与记录一致。
 
-**0.45 本地回归。** Native 773 项、相机 17 项、Python 两组 28 和 34 项、模拟协议、Godot 常规与模拟接管、海岸教师 S5 及五项常规试飞通过。v1～v5 六批共 2,088 场重新离线复算。v6 完成[独立复核](docs/flybrain-rate-v6.md#run)，Edge 无头检查遍历 16 个方向与四个对照。未执行可选 PyChrono、带界面耐久或远端 CI，未推送。
+**0.45 本地回归。** Native 773 项、相机 17 项、Python 两组 28 和 34 项、模拟协议、Godot 常规与模拟接管、海岸教师 S5 及五项常规试飞通过。v1～v5 六批共 2,088 场重新离线复算。v6 完成[独立复核](docs/flybrain-rate-v6.md#run)，Edge 无头检查遍历 16 个方向与四个对照。后续 `44083b8` 与 `7ccab2f` 加入原位及网格复核，Native 775 项、Python 标准库 32 项通过。未执行可选 PyChrono、带界面耐久或远端 CI，未推送。
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -86,7 +86,7 @@
 - [x] **先登记再采集。** [独立登记](docs/flybrain-rate-v6-plan.md)冻结 Rate、Q01～Q08 及镜像、等时对照、失败处理和判据。
 - [x] **验证实际收益。** [768 场复算和网络重算](docs/flybrain-rate-v6.md#run)通过，冲突层达标，无冲突层未达标。同编码直传复现全部实际操纵和航迹。
 - [x] **复核未定回退。** [已见等待历史](docs/flybrain-rate-v6.md#waiting)显示，1/256 原位下 Q07、Q08 分别需要再等 6、8 窗。
-- [ ] **检查相位影响。** 按[§11.19](docs/flybrain-spec.md#rate-followup)分别核对冲突延迟和无冲突回退，检查是否依赖原位。
+- [x] **检查相位影响。** [Q 组 61,440 个读数](docs/flybrain-rate-v6.md#grid)中，各档冲突均未延迟。1/256 仍有一对镜像到截止窗未定。已重绘复核取整差异。
 
 ### 海岸、互动与探索
 
