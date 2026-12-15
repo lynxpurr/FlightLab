@@ -55,6 +55,12 @@ static partial class ExplorationBatch
         var plot = System.Text.Json.JsonSerializer.SerializeToElement(
             AvoidPlot(fixture, replay, wait, alternate: new(pair, cost)), Json);
         var alternate = plot.GetProperty("ReturnContrast");
+        var preview = plot.GetProperty("Preview");
+        check("bearing preview is confined to delivered windows 16 to 32 and ends at the recorded shift",
+            preview.GetArrayLength() == 17 &&
+            preview.EnumerateArray().Select((v, i) => v.GetProperty("Tick").GetInt32() == (16 + i) * 6).All(v => v) &&
+            preview[16].GetProperty("ChangePx").GetDecimal() == replay.Bearings[32].ChangePx &&
+            PreviewBearing(fixture.Baseline(), wait) == null);
         check("bearing report compares the same flight with Return over the shared horizon",
             alternate.GetProperty("Pair").GetProperty("Control").GetString() == unfiltered.Run.Name &&
             alternate.GetProperty("Cost").GetProperty("Step").GetInt32() == common &&
@@ -66,7 +72,8 @@ static partial class ExplorationBatch
         var sample = fixture with { View = ViewMode.Image };
         var image = AvoidFlight(root, dir, sample, null, null, null, RouteSteps);
         var imageWait = AvoidFlight(root, dir, sample.Baseline(), null, null, null, RouteSteps);
-        check("single frame ignores bearing history", image.Bearings!.All(w => w.ChangePx == null) &&
+        check("single frame ignores bearing history", PreviewBearing(sample, image) == null &&
+            image.Bearings!.All(w => w.ChangePx == null) &&
             CompareAvoid(image, imageWait) is { FirstPulse: null, FirstAction: null, SameWorld: true });
 
         var rows = plan.Where(c => c.Assisted && c.Driver == Pilot.Neural && c.View == ViewMode.Full)

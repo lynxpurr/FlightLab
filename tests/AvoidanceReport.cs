@@ -62,6 +62,25 @@ static partial class ExplorationBatch
 
     sealed record ReturnContrast(AvoidPair Pair, CommonCost Cost);
 
+    // Observer only. Compare the first eight delivered windows with every
+    // non-overlapping eight-window suffix, without moving the actual decision.
+    sealed record BearingPreview(int Tick, decimal ChangePx);
+    static BearingPreview[]? PreviewBearing(AvoidCase c, AvoidTrace trace)
+    {
+        if (c.Bearing != BearingMode.Drift || c.View != ViewMode.Full) return null;
+        var centres = new List<decimal>();
+        var points = new List<BearingPreview>();
+        foreach (var d in trace.Inputs.Skip(1))
+        {
+            if (d.Request.Tick > BearingDecision || d.Delivered is not { Left: { } left, Right: { } right }) break;
+            centres.Add(((decimal)left.X + (decimal)right.X) / 2);
+            if (centres.Count < 16) continue;
+            decimal change = Math.Abs(centres.Take(8).Average() - centres.TakeLast(8).Average());
+            points.Add(new(d.Request.Tick, change));
+        }
+        return points.ToArray();
+    }
+
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
     static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? control, RouteResult? metrics = null,
@@ -107,7 +126,7 @@ static partial class ExplorationBatch
         });
         return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading,
             Variant = c.Label(), Control = control == null ? null : c.Baseline().Label(),
-            c.Driver, c.View, trace.Run, trace.Bearings, ReturnContrast = alternate,
+            c.Driver, c.View, trace.Run, trace.Bearings, Preview = PreviewBearing(c, trace), ReturnContrast = alternate,
             Comparison = comparison, Visible = VisibleRange(frames), Route = RouteSummary(trace, route), Metrics = metrics,
             Path = path.ToArray(), Inputs = inputs.ToArray() };
     }

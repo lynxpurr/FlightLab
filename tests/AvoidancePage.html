@@ -27,6 +27,8 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 #onsets button{font-size:13px;padding:4px 7px;margin:4px 0}
 #bearing{background:#f1f6f7;margin:10px 0;padding:10px 12px;border-radius:6px}
 #bearing button{font-size:13px;padding:4px 8px}#bearing b{color:#07584d}
+#prefix summary{cursor:pointer}#samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px}
+#samples button[aria-current=true]{background:#07584d;color:white}
 #scores .strata{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin:12px 0}
 .strata>div{border-top:1px solid #dae4e7;padding-top:10px}
 #route strong{color:#066d61;font-size:18px}#route .base{color:#a63366}#route button{padding:3px 9px}
@@ -56,6 +58,9 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div id="bearing" hidden>
 <div class="row"><b id="bearingState"></b><button id="decision">定位第 192 步</button></div>
 <p id="drift"></p><p id="raw"></p>
+<details id="prefix" hidden><summary>逐窗查看漂移 · 事后诊断</summary>
+<p>点击窗号定位。数值为前 8 窗与截至该窗的最近 8 窗重心差绝对值（像素）。实际只在第 32 窗决策，双眼不全时停止列值。</p>
+<div id="samples"></div></details>
 </div>
 <p id="command"></p><p id="motion"></p>
 <div id="onsets"><button id="directionPulse"></button> <button id="motionPulse"></button> <button id="turn"></button></div>
@@ -280,6 +285,10 @@ function choose(useReturn=false){
  $("end").className=r.End==="Complete"?"":"warn";
  $("closest").disabled=r.ClosestStep==null;
  $("bearing").hidden=!active.Bearings;
+ $("prefix").hidden=!active.Preview?.length;
+ $("samples").innerHTML=(active.Preview??[]).map(m=>'<button data-tick="'+m.Tick+'">'+
+   m.Tick/6+' 窗<br>'+m.ChangePx.toFixed(4)+'</button>').join("");
+ for(const button of $("samples").children)button.onclick=()=>{stop();seek(+button.dataset.tick)};
  $("decision").disabled=r.Steps<=192;
  $("decision").onclick=()=>{stop();seek(192)};
  $("delta").hidden=!r.CountDifferences;
@@ -315,6 +324,7 @@ function draw(){
  const n=Math.min(Math.floor(tick/6),active.Inputs.length-1),d=active.Inputs[n];
  if(active.Bearings){
   const m=active.Bearings[n],drift=active.Variant==="Drift"&&active.View==="Full";
+  for(const button of $("samples").children)button.setAttribute("aria-current",+button.dataset.tick===m.Tick?"true":"false");
   $("bearingState").textContent=m.Waiting?"等待第 32 个送达窗":m.Suppressed?"保持屏蔽":"开放两项视觉编码";
   $("drift").textContent=!drift?"按等时等待执行，不使用跨帧判断。":
    !m.StereoHistory?"双眼记录不完整，按等时等待执行。":
