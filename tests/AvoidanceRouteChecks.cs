@@ -2,6 +2,43 @@ using FlightLab;
 
 static partial class ExplorationBatch
 {
+    static void OnsetChecks(AvoidTrace template, Action<string, bool> check)
+    {
+        var fit = new LandmarkFit([1, 0, 0, 0, 0], [0, 1, 0, 0, 0]);
+        LandmarkBrain.Response Echo(int n, int[] pulses) =>
+            new("reset", n, 500 * (n + 1), pulses, pulses.Sum(), new string('0', 64));
+        var inputs = template.Inputs.Take(2).Select((d, n) =>
+        {
+            var pulses = new int[18];
+            if (n == 1) { pulses[1] = 2; pulses[2] = 3; pulses[6] = 1; }
+            var command = fit.FromCounts(pulses);
+            return d with { Pulses = pulses, Brain = Echo(n, pulses) with { Session = "saved" },
+                Applied = LandmarkControl.Combine(d.Request.Sense, command with { Yaw = command.Yaw + .25 }).Applied };
+        }).ToList();
+        var trace = template with { Run = template.Run with { Steps = 7, Windows = 2 }, Inputs = inputs,
+            Headings = [new(0, 0, 0, true, 10, default, .25), new(0, 0, 0, true, 11, default, .25)] };
+        var before = Encode(trace);
+        var rows = new List<OnsetRow>();
+        var reference = OnsetPass(trace, OnsetProbe.Reference, fit, Echo, rows.Add);
+        var direction = OnsetPass(trace, OnsetProbe.Direction, fit, Echo, rows.Add);
+        var motion = OnsetPass(trace, OnsetProbe.Motion, fit, Echo, rows.Add);
+        check("fixed pulse probes leave feedback, archived correction and source intact",
+            reference is { ChangedCommands: 0, FirstChangedStep: null } && Encode(trace) == before &&
+            rows[3].Neural is { Roll: 0, Yaw: .625f } && rows[5].Neural is { Roll: -.25f, Yaw: .25f } &&
+            rows[3].Pulses[6] == 1 && rows[5].Pulses[6] == 1);
+        check("probe distinguishes decision from applied partial window", new[] { direction, motion }.All(r =>
+            r is { FirstInput: 6, FirstChangedStep: 7, LastChangedStep: 7, ChangedInputs: 1, DirectDifferences: 0 }));
+        try
+        {
+            OnsetPass(trace, OnsetProbe.Motion, fit, (n, p) => Echo(n, p) with { Spikes = 41 }, _ => { });
+            throw new InvalidDataException("accepted changed onset prefix");
+        }
+        catch (InvalidDataException e) when (e.Message.Contains("onset reference mismatch"))
+        {
+            check("reject altered neural evidence even before first modified pulse", true);
+        }
+    }
+
     static void RouteChecks(string root, string dir, Action<string, bool> check)
     {
         var plan = RoutePlan();

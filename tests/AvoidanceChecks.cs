@@ -192,6 +192,7 @@ static partial class ExplorationBatch
                 CompareAvoid(first, blind) is { FirstPulse: 6, FirstAction: null, SameWorld: true } &&
                 first.Inputs[0].Delivered == null && blind.Run.Seen == 0 && first.Run.Seen > 0);
             var timing = CrossingWindows(first);
+            OnsetChecks(first, Check);
             Check("diagnostic starts with no exposure and clips the final action to contact",
                 timing[0] is { Sample: null, Delivery: 0, Left.Status: "Waiting" } &&
                 timing[1] is { Sample: 0, Delivery: 6, FirstStep: 7, Right.Status: "NoPrior" } &&

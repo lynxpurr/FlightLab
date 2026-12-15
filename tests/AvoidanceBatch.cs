@@ -41,7 +41,7 @@ static partial class ExplorationBatch
     public static void Avoidance(string root, string mode, string? folder = null, string? source = null)
     {
         bool record = mode is "neural" or "check" or "regression" or "holdout" or "route";
-        if (mode is "neural" or "regression" or "holdout" or "route" or "recompute" or "history" or "crossing" or "optics" && source == null) throw new InvalidDataException("Missing AF-02 source");
+        if (mode is "neural" or "regression" or "holdout" or "route" or "recompute" or "history" or "crossing" or "optics" or "onset" && source == null) throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-{Guid.NewGuid():N}"));
         bool neural = source != null;
@@ -70,10 +70,14 @@ static partial class ExplorationBatch
             ?? throw new InvalidDataException("Missing AF-04 manifest");
         if (saved.Format != AvoidProtocol && mode is "optics" or "crossing" or "history")
             throw new InvalidDataException("Use the original AF-04 archive for v1 diagnostics");
+        if (mode == "onset" && saved.Format != RouteProtocol)
+            throw new InvalidDataException("Use the AF-04 v3 archive for onset diagnostics");
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
-        var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing);
+        var onset = mode == "onset" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
+        var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, onset);
+        if (onset != null) DiagnoseOnset(root, saved, model!, onset);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);
         if (plots != null) AvoidReport(root, saved, plots, routeScores);
@@ -82,7 +86,7 @@ static partial class ExplorationBatch
 
     static RouteScore[]? AvoidPass(string root, string dir, LandmarkCandidate? model, AvoidIndex? saved, bool compute, string format,
         List<object>? plots = null, List<AvoidTrace>? probes = null,
-        Dictionary<AvoidCase, AvoidTrace>? crossing = null)
+        Dictionary<AvoidCase, AvoidTrace>? crossing = null, Dictionary<AvoidCase, AvoidTrace>? onset = null)
     {
         bool neural = model != null;
         bool variants = format != AvoidProtocol;
@@ -139,6 +143,7 @@ static partial class ExplorationBatch
             plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null));
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
+            if (c.Driver == Pilot.Neural && c.View == ViewMode.Full) onset?.Add(c, trace);
             if (trace.Run.CountDifferences > 0) probes?.Add(trace);
             if (c.View != ViewMode.Blind)
             {
