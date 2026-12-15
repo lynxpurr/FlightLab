@@ -30,6 +30,48 @@ static partial class ExplorationBatch
             VisualSensor.Read(moved, disc).Left!, 3);
         Check("paired textured edges recover translation when the center is flat",
             probe is { PairedX: 3, Center.Status: VisualSensor.MatchStatus.Flat, TouchesBorder: false });
+        var rimReading = VisualSensor.Read(moved, disc, true);
+        var rimInput = VisualAvoidance.Encode(own, rimReading, true, VisualVariant.Rim);
+        Check("Rim recovers horizontal motion without inventing vertical flow",
+            rimReading.Left is { EdgeX: 3, Flow: null } && rimReading.Right is { EdgeX: 3, Flow: null } &&
+            rimInput[1] == -1 && rimInput[6] == 1 && VisualAvoidance.Encode(own, rimReading, false, VisualVariant.Rim)[1] == 0);
+        var clipped = VisualSensor.Capture(0, Vector3.Zero, Quaternion.Identity, new(-39, 0, -48), 9, false);
+        Check("Rim requires both search regions and a prior",
+            VisualSensor.Read(clipped with { Tick = 6 }, clipped, true).Left is { EdgeX: null, Flow: null } &&
+            VisualSensor.Read(moved, null, true).Left?.EdgeX == null);
+        var offAxis = right with { Left = right.Left! with { X = 72 } };
+        var wide = VisualAvoidance.Encode(own, offAxis, true, VisualVariant.Wide);
+        var narrow = VisualAvoidance.Encode(own, offAxis, true);
+        Check("Wide changes only the directional taper", narrow[0] == 0 && wide[0] == -.5 &&
+            narrow.Skip(1).SequenceEqual(wide.Skip(1)) &&
+            VisualAvoidance.Encode(own, null, true, VisualVariant.Wide).SequenceEqual(VisualAvoidance.Encode(own, null, true)));
+        var held = VariantPlan(HoldoutProtocol);
+        var layouts = CrossingHoldout();
+        Check("disjoint v2 geometries, controls, mirrors and pilots",
+            held.Select(c => c.Name()).Distinct().Count() == 288 && VariantPlan(RegressionProtocol).Length == 180 &&
+            layouts.Select(l => l with { Name = "" }).Distinct().Count() == 8 &&
+            layouts.All(l => !AvoidLayout.All.Any(old => old == l with { Name = old.Name })));
+        var ends = held.ToDictionary(c => c, c => c.Variant == VisualVariant.Wide && c.Layout.Name is "X01" or "X02"
+            ? OpenEnd.Complete : OpenEnd.Contact);
+        Check("two mirrored gains meet the registered floor",
+            ScoreVariant(VisualVariant.Wide, ends) is { MeetsTarget: true, Gained: 2, Neither: 6 });
+        var primary = new AvoidCase(layouts[0], -15, Pilot.Neural, ViewMode.Full) { Variant = VisualVariant.Wide };
+        ends[primary] = OpenEnd.Contact;
+        Check("one-way gain cannot pass", !ScoreVariant(VisualVariant.Wide, ends).MeetsTarget);
+        ends[primary] = OpenEnd.Complete;
+        ends[primary with { Layout = layouts[2], Variant = VisualVariant.Original }] = OpenEnd.Complete;
+        Check("new contact vetoes gains even if the other direction failed",
+            ScoreVariant(VisualVariant.Wide, ends) is { Gained: 2, AddedFailures: 1, MeetsTarget: false });
+        ends.Remove(primary);
+        try
+        {
+            ScoreVariant(VisualVariant.Wide, ends);
+            throw new InvalidDataException("accepted incomplete score");
+        }
+        catch (InvalidDataException ex) when (ex.Message.Contains("missing or invalid primary"))
+        {
+            Check("reject missing mirrored result", true);
+        }
         var crossing = new VisualObstacle("test", new(-12, 0, 0), new(2880, 0, 0), 1);
         Check("scripted traffic sweep detects between-step contact",
             crossing.Gap(Vector3.Zero, Vector3.Zero, 1) is { Fraction: .5, Metres: -7, Violation: CoastViolation.Contact });

@@ -7,7 +7,10 @@ static partial class ExplorationBatch
 {
     sealed record AvoidCase(AvoidLayout Layout, int Heading, Pilot Driver, ViewMode View)
     {
-        public string Name() => $"{Layout.Name}-{(Heading > 0 ? "R" : "L")}-{Driver}-{View}";
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public VisualVariant Variant { get; init; }
+        public string Name() => $"{Layout.Name}-{(Heading > 0 ? "R" : "L")}-{Driver}-{View}" +
+            (Variant == VisualVariant.Original ? "" : $"-{Variant}");
     }
 
     sealed record AvoidRun(string Name, Guid Session, string Hash, int Steps, int Windows, OpenEnd End,
@@ -27,7 +30,8 @@ static partial class ExplorationBatch
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;
         var id = session.ToString("N");
-        var camera = new DelayedVision();
+        bool rim = trial.Variant == VisualVariant.Rim && trial.View == ViewMode.Full;
+        var camera = new DelayedVision(rim);
         var decisions = new List<AvoidDecision>();
         var world = new List<AvoidFrame>();
         int tick = 0;
@@ -53,14 +57,14 @@ static partial class ExplorationBatch
                 live.Request() ?? throw new InvalidDataException("Missing AF-04 request");
             // Replay independently indexes the preceding exposures.
             AvoidInput input;
-            if (live != null) input = AvoidInput.Capture(request, plane, obstacle, trial.View, camera);
+            if (live != null) input = AvoidInput.Capture(request, plane, obstacle, trial.View, camera, trial.Variant);
             else
             {
                 var image = VisualSensor.Capture(tick, plane.Pos, plane.Att, obstacle?.At(tick), trial.Layout.Radius,
                     trial.View == ViewMode.Blind);
                 var prior = n == 0 ? null : decisions[n - 1].Captured;
-                var reading = prior == null ? null : VisualSensor.Read(prior, n < 2 ? null : decisions[n - 2].Captured);
-                var encoded = VisualAvoidance.Encode(request.Sense, reading, trial.View == ViewMode.Full);
+                var reading = prior == null ? null : VisualSensor.Read(prior, n < 2 ? null : decisions[n - 2].Captured, rim);
+                var encoded = VisualAvoidance.Encode(request.Sense, reading, trial.View == ViewMode.Full, trial.Variant);
                 input = new(request, image, prior, reading, encoded, Stimulus(encoded));
             }
             var delivered = input.Delivered;

@@ -42,13 +42,13 @@ internal sealed record AvoidInput(OpenRequest Request, Exposure Captured, Exposu
     VisualReading? Delivered, double[] Signal, int[] Pulses)
 {
     public static AvoidInput Capture(OpenRequest request, Flight plane, VisualObstacle? obstacle,
-        ViewMode view, DelayedVision camera)
+        ViewMode view, DelayedVision camera, VisualVariant variant = VisualVariant.Original)
     {
         var tick = request.Tick;
         var image = VisualSensor.Capture(tick, plane.Pos, plane.Att, obstacle?.At(tick),
             obstacle?.Radius ?? 0, view == ViewMode.Blind);
         var delivered = camera.Push(image);
-        var signal = VisualAvoidance.Encode(request.Sense, delivered, view == ViewMode.Full);
+        var signal = VisualAvoidance.Encode(request.Sense, delivered, view == ViewMode.Full, variant);
         return new(request, image, camera.DeliveredImage, delivered, signal, LandmarkControl.Stimulus(signal));
     }
 

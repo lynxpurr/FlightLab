@@ -12,7 +12,13 @@ internal sealed record EyeImage(int X, int Y, int Width, int Height, byte[] Gray
 
 internal sealed record Exposure(int Tick, EyeImage? Left, EyeImage? Right);
 internal readonly record struct PixelShift(int X, int Y);
-internal sealed record EyeReading(double X, double Y, double Area, PixelShift? Flow, double? AreaChange);
+internal sealed record EyeReading(double X, double Y, double Area, PixelShift? Flow, double? AreaChange)
+{
+    // Omit the extension entirely in v1 records. Paired horizontal edges
+    // do not supply a vertical component and can give a half-pixel mean.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? EdgeX { get; init; }
+}
 internal sealed record VisualReading(int Tick, EyeReading? Left, EyeReading? Right);
 
 internal static class VisualSensor
@@ -67,14 +73,14 @@ internal static class VisualSensor
     }
 
     // Image-only interface. No object pose, identifier, distance or movement.
-    public static VisualReading Read(Exposure current, Exposure? previous)
+    public static VisualReading Read(Exposure current, Exposure? previous, bool rim = false)
     {
         if (previous != null && previous.Tick + Period != current.Tick)
             throw new InvalidDataException("Nonconsecutive AF-03 exposures");
-        return new(current.Tick, Observe(current.Left, previous?.Left), Observe(current.Right, previous?.Right));
+        return new(current.Tick, Observe(current.Left, previous?.Left, rim), Observe(current.Right, previous?.Right, rim));
     }
 
-    static EyeReading? Observe(EyeImage? frame, EyeImage? prior)
+    static EyeReading? Observe(EyeImage? frame, EyeImage? prior, bool rim)
     {
         if (frame == null) return null;
         static (double X, double Y, double Area) Moments(EyeImage img)
@@ -94,8 +100,12 @@ internal static class VisualSensor
         var at = Moments(frame);
         if (prior == null) return new(at.X, at.Y, at.Area, null, null);
         var before = Moments(prior);
-        var flow = Match(prior, frame, (int)before.X, (int)before.Y).Shift;
-        return new(at.X, at.Y, at.Area, flow, at.Area - before.Area);
+        var center = Match(prior, frame, (int)before.X, (int)before.Y);
+        var reading = new EyeReading(at.X, at.Y, at.Area, center.Shift, at.Area - before.Area);
+        if (!rim || center.Status != MatchStatus.Flat || prior.Width < 2) return reading;
+        var left = Match(prior, frame, prior.X, (int)before.Y);
+        var right = Match(prior, frame, prior.X + prior.Width - 1, (int)before.Y);
+        return reading with { EdgeX = (left.Shift?.X + right.Shift?.X) / 2.0 };
     }
 
     // Sparse integer optical flow. Reject a flat template, out-of-field
@@ -137,7 +147,7 @@ internal static class VisualSensor
 
 // One full decision window of sensor latency. No repeated frames while
 // awaiting a neural response. Each flight owns its own unprimed camera.
-internal sealed class DelayedVision
+internal sealed class DelayedVision(bool rim = false)
 {
     Exposure? last;
     VisualReading? ready;
@@ -149,7 +159,7 @@ internal sealed class DelayedVision
             throw new InvalidDataException("Invalid AF-03 camera clock");
         DeliveredImage = last;
         var delivered = ready;
-        ready = VisualSensor.Read(next, last);
+        ready = VisualSensor.Read(next, last, rim);
         last = next;
         return delivered;
     }
