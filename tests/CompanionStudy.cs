@@ -13,7 +13,7 @@ static partial class CompanionBatch
         public static readonly Layout[] Development = [Original, Original with { Name = "Mirror", Mirror = true }];
     }
 
-    sealed record Scene(Layout Layout, bool Masked = false) : IPairScene
+    sealed record Scene(Layout Layout, bool SeeA = true, bool SeeB = true) : IPairScene
     {
         public Flight Start(Seat seat)
         {
@@ -26,7 +26,7 @@ static partial class CompanionBatch
             return plane;
         }
 
-        readonly TwinScene sensor = new(!Masked, !Masked, false);
+        readonly TwinScene sensor = new(SeeA, SeeB, false);
         public PairSense Observe(Seat seat, PairPose self, PairPose other) => sensor.Observe(seat, self, other);
     }
 
@@ -126,6 +126,7 @@ static partial class CompanionBatch
         "roles" => RolePlan(),
         "dual" => DualPlan(Layout.Development, stage),
         "layouts" => DualPlan(ExtraLayouts(), stage),
+        "visibility" => VisibilityPlan(),
         _ => throw new InvalidDataException("Unknown MA-04 study")
     };
 
@@ -162,6 +163,7 @@ static partial class CompanionBatch
             case "signals": Signals(study); break;
             case "roles": Roles(root, study); break;
             case "dual" or "layouts": Dual(root, study); break;
+            case "visibility": Visibility(root, study); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");

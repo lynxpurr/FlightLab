@@ -55,9 +55,9 @@ input{accent-color:#03786e;min-width:90px;flex:1}output{font-weight:650;min-widt
 "use strict";
 const data=__MA04__;
 const $=id=>document.getElementById(id);
-const stages={dual:"双脑共飞",layouts:"扩展布局",roles:"同伴角色",signals:"固定观测"};
+const stages={dual:"双脑共飞",layouts:"扩展布局",visibility:"单侧视野",roles:"同伴角色",signals:"固定观测"};
 const layouts={Original:"原场",Mirror:"原场镜像",Near:"近距",Far:"远距",Staggered:"错位",Shallow:"浅角"};
-const terms={Neural:"神经",Direct:"直传",Live:"实时规则",Replay:"预录",Dual:"互见",Blind:"遮蔽",Off:"全关",Both:"全开",AOnly:"仅 A",BOnly:"仅 B",Keep:"保留",Clear:"清空",Permute:"置换"};
+const terms={Neural:"神经",Direct:"直传",Live:"实时规则",Replay:"预录",Dual:"双侧视野",ASees:"仅 A 有视野",BSees:"仅 B 有视野",Blind:"遮蔽",Off:"全关",Both:"全开",AOnly:"仅 A",BOnly:"仅 B",Keep:"保留",Clear:"清空",Permute:"置换"};
 const ends={Complete:"完成",Contact:"接触",Boundary:"越界",Fault:"故障"};
 const title=name=>name.split("-").slice(1).filter(s=>s!=="Pair").map(s=>terms[s]||s).join(" · ");
 const option=(v,s)=>`<option value="${v}">${s}</option>`;
@@ -99,7 +99,7 @@ function changeLayout(){
  }
  pairs=Array.from(groups.values());
  $("pair").innerHTML=pairs.map(([r],i)=>option(i,title(r.Test)+"　/　"+title(r.Control))).join("");
- $("pair").selectedIndex=Math.max(0,pairs.findIndex(([r])=>r.Test.includes("-Neural-")&&r.Control.includes("-Neural-")&&r.Control.endsWith("-Off")&&(r.Test.endsWith("-Both")||r.Test.endsWith("-AOnly"))));
+ $("pair").selectedIndex=Math.max(0,pairs.findIndex(([r])=>r.Test.includes("-Neural-")&&r.Control.includes("-Neural-")&&r.Control.endsWith("-Off")&&(active==="visibility"?r.Test.includes("-Dual-")&&r.Control.includes("-Blind-"):r.Test.endsWith("-Both")||r.Test.endsWith("-AOnly"))));
  changePair();
 }
 function changePair(){
@@ -109,14 +109,16 @@ function changePair(){
  const events=[["同伴观测","Perception"],["连续编码","Encoding"],["输入脉冲","Pulses"],["放电序列","Spikes"],["读出计数","Counts"],["横向读出","Steering"],["实际操纵","FirstAction"],["三维位置","FirstPosition"]];
  $("events").innerHTML=table(["比较项",...list.map(r=>r.Seat+" 机")],events.map(([name,k])=>row([name,...list.map(r=>r[k]===null&&k==="Spikes"?"不适用":fmt(r[k]?.FirstTick??(typeof r[k]==="number"?r[k]:null)))]))
  .concat(row(["最大位置差",...list.map(r=>metres(r.PeakOffsetM))])));
- $("detail").textContent=(SameWorld?"两机逐帧状态一致。":"至少一架飞机的状态发生变化。")+(active==="roles"?"差异表只比较观察机。":"")+"神经与直传配对时，读出计数与直传脉冲比较。";
+ $("detail").textContent=(SameWorld?"两机逐帧状态一致。":"至少一架飞机的状态发生变化。")+(active==="roles"?"差异表只比较观察机。":"")+(active==="visibility"?`比较至第 ${list[0].LastCommonStep} 步。`:"")+"神经与直传配对时，读出计数与直传脉冲比较。";
  const sight=(r,s)=>!r[s]?"预录":r[s].Sight.LostTick==null?"—":(r[s].Sight.LostTick/120).toFixed(2);
  $("flights").innerHTML=table(["条件","步数","结果","最近净距 m","末步净距 m","失去 A / B（秒）","重见 A / B","双方重聚"],cases.map(r=>{
   const m=stage.Results.find(x=>x.Flight===r.Case)?.Meeting;
   const status=!m?"不评":m.CompletedReunion?"是":r.End!=="Complete"?"提前结束":m.FirstMutual==null?"未互见":m.Separated==null?"未分离":"否";
   return row([title(r.Case),fmt(r.Steps),ends[r.End]||r.End,r.MinimumM.toFixed(4),r.FinalM.toFixed(2),sight(r,"A")+" / "+sight(r,"B"),(r.A?.Sight.Returns??"—")+" / "+(r.B?.Sight.Returns??"—"),status],(r.Case===Test?"active":r.Case===Control?"reference":"")+(r.End==="Contact"?" alert":""));
  }));
- $("legend").textContent=active==="roles"?"A 或 B 为观察机。预录同伴沿相同驾驶方式、关闭记忆时的基线轨迹飞行。":"双方曾同时可见，连续 20 个完整窗均不可见，随后再连续 20 个完整窗同时可见且完成全场，才计重聚。";
+ $("legend").textContent=
+  active==="visibility"?"Shallow 追加诊断，全程关闭记忆。两机按各自视野接收同伴标记，重聚不计分。两场只比较到共同末步，净距和终止原因按各自全程统计。":
+  active==="roles"?"A 或 B 为观察机。预录同伴沿相同驾驶方式、关闭记忆时的基线轨迹飞行。":"双方曾同时可见，连续 20 个完整窗均不可见，随后再连续 20 个完整窗同时可见且完成全场，才计重聚。";
  local=false;$("scrub").max=stage.Tracks[Test].length-1;$("scrub").value=$("scrub").max;
  draw();
 }

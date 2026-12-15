@@ -84,7 +84,8 @@ static partial class CompanionBatch
             steering.FirstTick is int steer && !(counts.FirstTick <= steer) ||
             action.FirstTick is int act && !(steering.FirstTick <= act))
             throw new InvalidDataException("MA-04 action or position precedes readout");
-        if (test.Case.Driver == control.Case.Driver && Enabled(test.Case.Memory, seat) == Enabled(control.Case.Memory, seat))
+        if (test.Case.Driver == control.Case.Driver && test.Case.Sees(seat) == control.Case.Sees(seat) &&
+            Enabled(test.Case.Memory, seat) == Enabled(control.Case.Memory, seat))
         {
             // The only potential cause is the companion's response.
             if (encoding.FirstTick is int k && !(perception.FirstTick <= k) ||

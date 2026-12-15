@@ -5,12 +5,13 @@ using static FlightLab.Exploration;
 static partial class CompanionBatch
 {
     enum Driver { Direct, Neural }
-    enum Mode { Live, Replay, Dual, Blind }
+    enum Mode { Live, Replay, Dual, Blind, ASees, BSees }
     sealed record Condition(Layout Layout, Driver Driver, Mode Mode, Seat? Observer, Trial Memory)
     {
         public string Name() => $"{Layout.Name}-{Driver}-{Mode}-{Observer?.ToString() ?? "Pair"}-{Memory}";
         public bool Pilot(Seat seat) => Observer == null || Observer == seat;
         public bool Neural(Seat seat) => Driver == Driver.Neural && Pilot(seat);
+        public bool Sees(Seat seat) => Mode != Mode.Blind && Mode != (seat == Seat.A ? Mode.BSees : Mode.ASees);
         public Seat? Script() => Mode == Mode.Replay ? Peer(Observer!.Value) : null;
     }
 
@@ -25,7 +26,7 @@ static partial class CompanionBatch
     // peer supplies poses only; it never receives a request or ages a cache.
     static Episode ClosedLoop(string root, StudyRun study, Condition c, Episode? baseline = null)
     {
-        var scene = new Scene(c.Layout, c.Mode == Mode.Blind);
+        var scene = new Scene(c.Layout, c.Sees(Seat.A), c.Sees(Seat.B));
         var script = c.Script();
         if (script != null && (baseline?.Case != (c with { Mode = Mode.Live, Memory = Trial.Off }) ||
             baseline.Run.Frames[^1].End != OpenEnd.Complete))
@@ -59,7 +60,7 @@ static partial class CompanionBatch
 
                 var frame = run.Frames[^1];
                 var pose = frame.At(seat);
-                var marker = c.Mode == Mode.Blind ? default :
+                var marker = !c.Sees(seat) ? default :
                     LandmarkScene.Project(pose.Position, pose.Attitude, frame.At(Peer(seat)).Position);
                 var sense = new PairSense(pose.Local, new(marker.Visible, marker.Azimuth, marker.Elevation, 0), PairSignal.None);
                 var request = new PairRequest(id.Run, seat, seat == Seat.A ? id.A : id.B,

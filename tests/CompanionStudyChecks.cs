@@ -33,6 +33,28 @@ static partial class CompanionBatch
         var dir = Directory.CreateTempSubdirectory("flightlab-dual-");
         try
         {
+            var visibility = VisibilityPlan();
+            var masks = VisibilityCases(visibility.Layouts[0]).Where(c => c.Driver == Driver.Direct).ToArray();
+            check("post-hoc visibility matrix keeps memory off and controls each seat",
+                visibility.Cases.Distinct().Count() == 16 && masks.All(c => c.Memory == Trial.Off) &&
+                masks.Select(c => (c.Sees(A), c.Sees(B))).SequenceEqual(
+                    new[] { (false, false), (true, false), (false, true), (true, true) }));
+            var views = visibility with { Cases = masks.Select(c => c.Name()).ToArray() };
+            var input = new StudyRun(dir.FullName, views, Fixture(), null, null, null);
+            var recorded = masks.Select(c => ClosedLoop(root, input, c)).ToArray();
+            var receipt = new Index("visibility", "", input.Entries.ToArray(), "");
+            var replay = new StudyRun(dir.FullName, views, Fixture(), receipt, null, null);
+            check("visibility changes only the selected local sensor and reproduces through termination",
+                masks.Select((c, i) =>
+                {
+                    var trace = ClosedLoop(root, replay, c).Run;
+                    var masked = recorded[0].Run;
+                    return trace.Frames.SequenceEqual(recorded[i].Run.Frames) &&
+                        trace.A.Any(d => d.Request.Sense.Other.Visible) == c.Sees(A) &&
+                        trace.B.Any(d => d.Request.Sense.Other.Visible) == c.Sees(B) &&
+                        trace.Frames.Zip(masked.Frames).All(p =>
+                            (c.Sees(A) || p.First.A == p.Second.A) && (c.Sees(B) || p.First.B == p.Second.B));
+                }).All(ok => ok));
             var layout = Layout.Development[1];
             var cases = DualCases(layout).Where(c => c.Driver == Driver.Direct).ToArray();
             var local = plan with { Cases = cases.Select(c => c.Name()).ToArray() };
