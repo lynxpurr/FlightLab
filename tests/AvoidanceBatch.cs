@@ -121,7 +121,8 @@ static partial class ExplorationBatch
             if (!sessions.Add(trace.Run.Session)) throw new InvalidDataException("AF-04 repeated session");
             runs.Add(trace.Run);
             block.Add(c, trace);
-            plots?.Add(AvoidPlot(c, trace));
+            plots?.Add(AvoidPlot(c, trace, c.Variant == VisualVariant.Original ? null :
+                block[c with { Variant = VisualVariant.Original }]));
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
             if (trace.Run.CountDifferences > 0) probes?.Add(trace);

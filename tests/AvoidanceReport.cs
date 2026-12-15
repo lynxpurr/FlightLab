@@ -30,12 +30,23 @@ static partial class ExplorationBatch
 
     // Observer coordinates are for plotting only. The two eye panels show
     // the previously captured pixels actually delivered at this decision.
-    static object AvoidPlot(AvoidCase c, AvoidTrace trace)
+    static object AvoidPlot(AvoidCase c, AvoidTrace trace, AvoidTrace? original)
     {
         var origin = Start(c.Heading);
         float[] Point(Vector3 p) => [Vector3.Dot(p - origin.Pos, origin.Nose), Vector3.Dot(p - origin.Pos, origin.Right)];
+        // Compare at exactly the last common physics step, including partial
+        // terminal windows. A completed run can be longer than its baseline.
+        var pair = original == null ? null : CompareAvoid(trace, original);
+        float Offset(AvoidTrace run, int step) =>
+            Math.Abs(Vector3.Dot(run.World[step].Aircraft.Position - origin.Pos, origin.Right));
+        var comparison = pair == null ? null : new
+        {
+            pair.FirstPulse, pair.FirstAction, pair.LastCommonStep,
+            CurrentM = Offset(trace, pair.LastCommonStep),
+            OriginalM = Offset(original!, pair.LastCommonStep)
+        };
         var path = trace.World.Where(f => f.Aircraft.Tick % WindowSteps == 0 ||
-            f.Aircraft.Tick == trace.Run.ClosestStep || f.Aircraft.End != null).Select(f =>
+            f.Aircraft.Tick == trace.Run.ClosestStep || f.Aircraft.Tick == pair?.LastCommonStep || f.Aircraft.End != null).Select(f =>
                 new { T = f.Aircraft.Tick, P = Point(f.Aircraft.Position), O = f.Centre == null ? null : Point(f.Centre.Value) });
         static int[]? Flow(EyeReading? reading) => reading?.Flow is PixelShift shift ? [shift.X, shift.Y] : null;
         var frames = trace.Inputs.Select((d, n) =>
@@ -54,7 +65,7 @@ static partial class ExplorationBatch
             };
         });
         return new { Layout = c.Layout.Name, c.Layout.Radius, c.Heading, c.Variant, c.Driver, c.View, trace.Run,
-            Visible = VisibleRange(frames), Path = path.ToArray(), Inputs = inputs.ToArray() };
+            Comparison = comparison, Visible = VisibleRange(frames), Path = path.ToArray(), Inputs = inputs.ToArray() };
     }
 
     static void AvoidReport(string root, AvoidIndex batch, List<object> flights)

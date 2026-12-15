@@ -35,7 +35,8 @@ td button{border:none;background:transparent;color:inherit;text-align:left;paddi
 <div class="legend"><i style="color:#47c9af"></i>完整视觉<i style="color:#849ee4"></i>单帧<i style="color:#91a2b1"></i>遮蔽<i style="color:#e29452"></i>障碍或交通</div>
 <svg id="plot" viewBox="0 0 664 316" aria-label="三组输入的水平航迹，向右为初始前方"></svg>
 <div class="row"><output id="time"></output><input id="scrub" aria-label="物理步号" type="range" min="0"><button id="closest">最近步</button><button id="finish">终帧</button></div>
-<p id="note"></p><p id="comparison" hidden></p></section>
+<p id="note"></p><div id="comparison" hidden><p id="clearance"></p><p id="offset"></p><p id="change"></p>
+<button id="firstPulse">首次脉冲差异</button> <button id="firstAction">首次操纵差异窗</button> <button id="common">共同末步</button></div></section>
 <section><div class="row"><h2>已送达的双眼图像</h2><small id="latency"></small></div>
 <div class="eyes">
 <div><div class="eye"><canvas id="left" width="96" height="64" aria-label="左眼灰度图"></canvas><span id="leftStatus"></span></div><small id="lf"></small></div>
@@ -103,8 +104,17 @@ function choose(){
  $("comparison").hidden=!reference;
  if(reference){
   const base=reference.Run;
-  $("comparison").textContent="粉色虚线为同驾驶方式和视觉模式的原版航迹。原版"+names[base.End]+
+  $("clearance").textContent="粉色虚线为同驾驶方式和视觉模式的原版航迹。原版"+names[base.End]+
     (base.MinimumM==null?"。":"，净距 "+base.MinimumM.toFixed(4)+" m。当前编码最小净距变化 "+(r.MinimumM-base.MinimumM).toFixed(4)+" m。");
+  const c=active.Comparison;
+  $("offset").textContent="共同末步 "+c.LastCommonStep+"，相对初始直线的横偏绝对值　原版 "+c.OriginalM.toFixed(2)+" m，当前 "+c.CurrentM.toFixed(2)+" m。";
+  $("change").textContent=(c.FirstPulse==null?"共同段内脉冲一致":"脉冲从第 "+c.FirstPulse+" 步的控制窗开始不同")+
+    (c.FirstAction==null?"，操纵一致。":"，实际操纵从第 "+c.FirstAction+" 步开始不同。");
+  $("firstPulse").disabled=c.FirstPulse==null;
+  $("firstAction").disabled=c.FirstAction==null;
+  $("firstPulse").onclick=()=>{stop();seek(c.FirstPulse)};
+  $("firstAction").onclick=()=>{stop();seek(c.FirstAction-1)};
+  $("common").onclick=()=>{stop();seek(c.LastCommonStep)};
  }
  $("rows").innerHTML=list.map((f,i)=>{
   const m=f.Run;
