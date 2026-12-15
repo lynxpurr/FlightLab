@@ -132,7 +132,7 @@ static partial class CompanionBatch
     };
 
     static StudyRun StudyPass(string root, string stage, string dir, Baseline model, Index? saved, bool compute,
-        Dictionary<string, object>? tracks = null)
+        Dictionary<string, object>? tracks = null, List<SightRow>? sight = null)
     {
         var plan = StudyProtocol(stage);
         string file = Path.Combine(dir, "plan.json"), output = Path.Combine(dir, "results.json");
@@ -163,9 +163,9 @@ static partial class CompanionBatch
         {
             case "signals": Signals(study); break;
             case "roles": Roles(root, study); break;
-            case "dual" or "layouts": Dual(root, study); break;
+            case "dual" or "layouts": Dual(root, study, sight: sight); break;
             case "visibility": Visibility(root, study); break;
-            case "holdout": Dual(root, study, holdout: true); break;
+            case "holdout": Dual(root, study, holdout: true, sight: sight); break;
         }
         pool?.Finish(force: false);
         if (study.Entries.Count != plan.Cases.Length) throw new InvalidDataException("Incomplete MA-04 study");

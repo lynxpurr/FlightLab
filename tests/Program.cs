@@ -18,6 +18,8 @@ if (args.FirstOrDefault() == "flybrain")
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
+        else if (args is ["flybrain", "companion", "sight", var sightDir, var sightSource])
+            CompanionBatch.SightReport(Directory.GetCurrentDirectory(), sightDir, sightSource);
         else if (args is ["flybrain", "companion", "report", var reportModel, .. var studies] && studies.Length is >= 1 and <= 6)
             CompanionBatch.Report(Directory.GetCurrentDirectory(), reportModel, studies);
         else if (args is ["flybrain", "companion", "signals" or "roles" or "dual" or "layouts" or "visibility" or "holdout" or "verify" or "recompute", var memoryDir, var memorySource])
@@ -153,7 +155,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing <batch> <AF-02> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
-            Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute <batch> <AF-02>");
+            Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");
             Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");

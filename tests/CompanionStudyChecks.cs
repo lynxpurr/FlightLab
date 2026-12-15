@@ -35,6 +35,13 @@ static partial class CompanionBatch
         reject("missing held-out orientation", "incomplete holdout", () => PairedScore(scores.Skip(1).ToList()));
         var own = PairPose.Capture(Flight.Level());
         var peer = own with { Position = own.Position + System.Numerics.Vector3.UnitX * NearM };
+        var ahead = own with { Position = own.Position - System.Numerics.Vector3.UnitZ * 850 };
+        check("sight diagnostic separates masking, distance and angular limits",
+            InspectMarker(own, ahead, false).Status == Sight.Masked &&
+            InspectMarker(own, ahead, true).Status == Sight.Visible &&
+            InspectMarker(own, ahead with { Position = ahead.Position - System.Numerics.Vector3.UnitZ }, true).Status == Sight.Distant &&
+            InspectMarker(own, peer, true).Status == Sight.Behind &&
+            InspectMarker(own, peer with { Position = peer.Position - System.Numerics.Vector3.UnitZ }, true).Status == Sight.Azimuth);
         var frames = Enumerable.Range(0, 601).Select(i => new PairFrame(i, own, peer, default, null)).ToArray();
         check("together counts complete intervals and uninterrupted positions",
             Together(frames, OpenEnd.Complete) == new Duration(600, true) &&
@@ -82,6 +89,10 @@ static partial class CompanionBatch
             check("independent slots with both pilots active", runs[1].Run.A.Any(d => d.History?.Age == 20) &&
                 runs[1].Run.B.All(d => d.History == null) && runs[2].Run.B.Any(d => d.History?.Age == 20) &&
                 runs[2].Run.A.All(d => d.History == null));
+            var hidden = InspectSight(runs[5], new(null, null, null, false));
+            check("masked sight report preserves every complete window and no bearings",
+                hidden is { Outcome: "Masked", SeenA: 0, SeenB: 0, RecallA: 0, RecallB: 0,
+                    SmallestMaximumAngle: null, Intervals: [{ Start: 0, Windows: 1200, A: Sight.Masked, B: Sight.Masked }] });
             var index = new Index("dual", "", study.Entries.ToArray(), "");
             var verify = new StudyRun(dir.FullName, local, Fixture(), index, null, null);
             check("independent physics for every direct dual condition", cases.Select((c, i) =>

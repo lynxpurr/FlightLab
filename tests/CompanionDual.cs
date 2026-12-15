@@ -74,7 +74,7 @@ static partial class CompanionBatch
             throw new InvalidDataException("MA-04 failed to reproduce MA-03 free neural reference");
     }
 
-    static void Dual(string root, StudyRun study, bool holdout = false)
+    static void Dual(string root, StudyRun study, bool holdout = false, List<SightRow>? sight = null)
     {
         var rows = new List<Orientation>();
         foreach (var layout in study.Layouts)
@@ -91,6 +91,7 @@ static partial class CompanionBatch
                 var last = run.Frames[^1];
                 var views = run.A.Zip(run.B, (a, b) => (a.Request.Sense.Other.Visible, b.Request.Sense.Other.Visible));
                 var meeting = ObserveMeeting(views.Take(last.Tick / WindowSteps), last.End!.Value);
+                sight?.Add(InspectSight(episode, meeting));
                 study.Results.Add(Outcome(episode));
                 study.Results.Add(new { Flight = c.Name(), Meeting = meeting });
                 if (holdout)
