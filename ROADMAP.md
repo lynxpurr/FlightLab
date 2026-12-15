@@ -6,7 +6,7 @@
 
 <a id="integration"></a>
 
-## 代码与发布状态（2026-12-15）
+## 代码与发布状态（2026-12-16）
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -17,7 +17,8 @@
 | 开发基线 | `develop` · [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
 | 本地诊断 · 0.41 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
 | 本地诊断 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
-| 本地诊断 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响。v6 尚未登记 |
+| 本地诊断 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
+| 本地评测 · 0.45 | [第 23 窗判断](docs/flybrain-rates.md)与[v6 登记](docs/flybrain-rate-v6-plan.md) | `f8daeda` 开发筛选、`6caeaec` 独立登记、`ddb015f` 实现闭环 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) | 各批独立计分。v5 冲突净距改善，无冲突直行未达标。原版仍为默认。MA-04 留出未改善重聚 |
 
 **PR #11 审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
@@ -62,7 +63,7 @@
 
 2026-12-16 · [规格 0.45](docs/flybrain-spec.md#rate-dev) · [开发依据](docs/flybrain-precision.md#rate) · [集成状态](#integration)
 
-**先比较同一时刻的判断，再决定是否提前响应。** v5 提早决策收回了部分净距，却失去两组无冲突直行。0.43 发现 T07、T08 在第 32 窗即使整段双眼灰度相同，漂移也能分处原阈值两侧。[时长诊断](docs/flybrain-duration.md#decision)已完成。下一步优先在第 23 窗比较位置估计与判据，再评估是否需要自适应等待。保留每种驾驶的 574 项未解记录，暂缓更细的单眼搜索。
+**先比较同一时刻的判断，再决定是否提前响应。** v5 提早决策收回了部分净距，却失去两组无冲突直行。0.43 发现 T07、T08 在第 32 窗即使整段双眼灰度相同，漂移也能分处原阈值两侧。[时长诊断](docs/flybrain-duration.md#decision)已完成。[开发筛选](docs/flybrain-rates.md)选定固定第 23 窗的速率判断，独立闭环按[§11.18](docs/flybrain-spec.md#rate-trial)执行。保留每种驾驶的 574 项未解记录，暂缓更细的单眼搜索。
 
 0.45 为当前研究规格，按验收证据逐项勾选。0.46～0.50 是拟议顺序，可按结果调整。游戏版本另列，尚未承诺发布日期。海岸计时与构图可独立启动，均不依赖 v6 得出正面结果。
 
@@ -78,7 +79,7 @@
 ### P1 · 0.45　AF-04 判据筛选与 v6 独立闭环
 
 - [x] **决定是否进入闭环。** [73,728 条开发判断](docs/flybrain-rates.md#run)均已复核。按事先列出的顺序选第 23 窗、1/256、每秒 1/4 像素，保留四项未定回退。
-- [ ] **先登记再采集。** 按[§11.16](docs/flybrain-spec.md#v6)独立提交登记，冻结候选、未见布局及镜像、等时对照、失败处理和判据。当前清单不构成登记。
+- [x] **先登记再采集。** [独立登记](docs/flybrain-rate-v6-plan.md)冻结 Rate、Q01～Q08 及镜像、等时对照、失败处理和判据。
 - [ ] **验证实际收益。** 各驾驶独立闭环，逐步复算并重算真实神经回复。分方向报告净距与失败，分布局双向判定恢复和直行，单列同编码直传能否复现。
 
 ### 海岸、互动与探索
@@ -142,7 +143,7 @@
 
 **[AF-01 单机短测](docs/flybrain-exploration.md#first)和 [AF-02 地标对照](docs/flybrain-landmarks.md)已合入开发分支。** [MA-01](docs/flybrain-interaction.md#results) 已验证两架规则飞机同帧决策并合入开发分支。[MA-02](docs/flybrain-encounter.md#results) 已合入开发分支，完成神经驾驶员与预录同伴、规则 NPC 的对照。[MA-03](docs/flybrain-twin.md#results) 已在开发分支提供 Native 双脑共飞，支持 [Godot 实时观察](docs/flybrain-twin.md#viewer)。[60 秒延长观察](docs/flybrain-twin.md#free)里双方交错后均未再看见同伴。[MA-04](docs/flybrain-companion.md#matrix) 中，短期方位记忆改变了本机转向，主实验 76 对神经和直传双机状态逐帧相同，未见重聚。
 
-**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。[亚像素复核](docs/flybrain-sampling.md#phase)显示，按原灰度重心计算，T 组每个受测窗都存在跨相位重叠。[两行灰度估计](docs/flybrain-sampling.md#symmetry)减小了最大误差，但只覆盖两行对称的亮斑。[纵移复核](docs/flybrain-vertical.md#bounds)给出了不要求上下对称的漂移区间。[六个未定窗](docs/flybrain-vertical.md#inventory)中，T 组第 27、32 窗各有 256 项未定，连续投影却分别在阈值两侧。[完整重绘](docs/flybrain-precision.md#stereo)在这两个窗分别找到 4、256 项同图跨阈值反例。[0.44 时长诊断](docs/flybrain-duration.md#start)显示，在全网格以速率比较时，三档能与后续窗共用分界的最早起点为第 20、19、18 窗。新的驾驶候选和布局尚未登记。
+**下一轮重点**　[v5 提前判断](docs/flybrain-timing-v5.md#results)收回部分冲突净距，但失去两组无冲突直行。T01、T07 的[第 32 窗读数](docs/flybrain-timing-v5.md#clock)表明，延长观察也可能使两层读数重叠。[亚像素复核](docs/flybrain-sampling.md#phase)显示，按原灰度重心计算，T 组每个受测窗都存在跨相位重叠。[两行灰度估计](docs/flybrain-sampling.md#symmetry)减小了最大误差，但只覆盖两行对称的亮斑。[纵移复核](docs/flybrain-vertical.md#bounds)给出了不要求上下对称的漂移区间。[六个未定窗](docs/flybrain-vertical.md#inventory)中，T 组第 27、32 窗各有 256 项未定，连续投影却分别在阈值两侧。[完整重绘](docs/flybrain-precision.md#stereo)在这两个窗分别找到 4、256 项同图跨阈值反例。[0.44 时长诊断](docs/flybrain-duration.md#start)显示，在全网格以速率比较时，三档能与后续窗共用分界的最早起点为第 20、19、18 窗。[v6](docs/flybrain-rate-v6-plan.md)已登记固定第 23 窗的区间判据和 Q 组。
 
 | 顺序 | 工作与依赖 | 如何验收 |
 |---|---|---|
