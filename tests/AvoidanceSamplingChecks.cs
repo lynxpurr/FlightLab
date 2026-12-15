@@ -71,6 +71,7 @@ static partial class ExplorationBatch
         static bool Reflected(EyeImage a, EyeImage b) =>
             a.X + b.X + a.Width == VisualSensor.Width && a.Width == b.Width && a.Height == b.Height && a.Y == b.Y &&
             a.Gray.Select((level, i) => level == b.Pixel(b.X + b.Width - 1 - i % a.Width, b.Y + i / a.Width)).All(v => v);
+        VerticalChecks(c, trace, times, reflected, opposite, Reflected, check);
         var shifted = SamplePhase(c, trace, .375m);
         var reversed = SamplePhase(mirror, reflected, .375m);
         check("opposite subpixel offsets exchange the reflected left and right crops",
