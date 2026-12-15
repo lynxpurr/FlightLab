@@ -11,15 +11,23 @@ static partial class ExplorationBatch
         public VisualVariant Variant { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public bool Assisted { get; init; }
-        public AvoidCase Baseline() => Assisted ? this with { Assisted = false } : this with { Variant = VisualVariant.Original };
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public BearingMode Bearing { get; init; }
+        public AvoidCase Baseline() => Bearing switch
+        {
+            BearingMode.Drift => this with { Bearing = BearingMode.Wait },
+            BearingMode.Wait => this with { Bearing = BearingMode.Off },
+            _ => Assisted ? this with { Assisted = false } : this with { Variant = VisualVariant.Original }
+        };
+        public string Label() => Bearing != BearingMode.Off ? Bearing.ToString() : Assisted ? "Return" : Variant.ToString();
         public string Name() => $"{Layout.Name}-{(Heading > 0 ? "R" : "L")}-{Driver}-{View}" +
-            (Assisted ? "-Return" : Variant == VisualVariant.Original ? "" : $"-{Variant}");
+            (Variant == VisualVariant.Original ? "" : $"-{Label()}");
     }
 
     sealed record AvoidRun(string Name, Guid Session, string Hash, int Steps, int Windows, OpenEnd End,
         int? ClosestStep, double? MinimumM, int Seen, int Flow, int CountDifferences);
     sealed record AvoidTrace(AvoidRun Run, List<AvoidFrame> World, List<AvoidDecision> Inputs,
-        List<HeadingSample>? Headings = null);
+        List<HeadingSample>? Headings = null, List<BearingSample>? Bearings = null);
 
     static AvoidTrace AvoidFlight(string root, string dir, AvoidCase trial, AvoidRun? saved,
         LandmarkCandidate? model, LandmarkBrain? worker, int horizon = AvoidLayout.Steps)
@@ -33,6 +41,9 @@ static partial class ExplorationBatch
         using var live = saved == null ? new Exploration(root, trial.Heading, horizon) : null;
         var assist = trial.Assisted ? new HeadingMemory() : null;
         var headings = trial.Assisted ? new List<HeadingSample>() : null;
+        var filter = trial.Bearing == BearingMode.Off ? null :
+            new BearingHistory(trial.Bearing == BearingMode.Drift && trial.View == ViewMode.Full);
+        var bearings = filter == null ? null : new List<BearingSample>();
         var plane = live?.Plane ?? Start(trial.Heading);
         Guid session = saved?.Session ?? live!.Session;
         var id = session.ToString("N");
@@ -76,6 +87,11 @@ static partial class ExplorationBatch
             var delivered = input.Delivered;
             if (delivered?.Tick != (tick == 0 ? (int?)null : tick - VisualSensor.Delay))
                 throw new InvalidDataException("AF-04 camera latency");
+            if (filter != null)
+            {
+                input = filter.Filter(input, out var sample);
+                bearings!.Add(sample);
+            }
             var pulses = input.Pulses;
             string? line = reader?.ReadLine();
             LandmarkBrain.Response? brain = null;
@@ -102,6 +118,7 @@ static partial class ExplorationBatch
                 Match(heading, reader?.ReadLine());
                 headings!.Add(heading);
             }
+            if (bearings != null) Match(bearings[^1], reader?.ReadLine());
             decisions.Add(decision);
             if (live != null && !live.Reply(request, applied)) throw new InvalidDataException("AF-04 reply");
             for (int i = 0; i < WindowSteps && end == null; i++)
@@ -127,6 +144,6 @@ static partial class ExplorationBatch
             decisions.Count(d => d.Signal[6] > 0),
             decisions.Count(d => d.Brain != null && !d.Brain.Counts.SequenceEqual(d.Pulses)));
         if (saved != null && run != saved) throw new InvalidDataException("AF-04 result mismatch");
-        return new(run, world, decisions, headings);
+        return new(run, world, decisions, headings, bearings);
     }
 }
