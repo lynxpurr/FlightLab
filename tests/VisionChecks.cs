@@ -46,6 +46,16 @@ static class VisionChecks
         Check("no displacement inferred from a flat image or lost patch",
             Read(Frame(6, depth: 2), Frame(0, depth: 2)).Left?.Flow == null &&
             Read(Frame(6, 21), start).Left is { Flow: null });
+        var solid = Frame(0, depth: 2).Left!;
+        var point = new EyeImage(48, 32, 1, 1, [255]);
+        Check("separate flat templates, lost patches and search outside the raster",
+            Match(solid, solid, 48, 32).Status == MatchStatus.Flat &&
+            Match(point, point with { X = 70 }, 48, 32).Status == MatchStatus.ExcessCost &&
+            Match(point, point, 7, 32).Status == MatchStatus.Outside);
+        var repeated = new EyeImage(43, 32, 11, 1, [255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255]);
+        Check("two exact matches are ambiguous, a unique stationary match is measured",
+            Match(point, repeated, 48, 32) == (null, MatchStatus.Ambiguous) &&
+            Match(point, point, 48, 32) == (new PixelShift(0, 0), MatchStatus.Measured));
         var sensor = new DelayedVision();
         Check("first exposure not delivered early", sensor.Push(start) == null);
         Reject("skipped exposure", () => sensor.Push(Frame(12)));

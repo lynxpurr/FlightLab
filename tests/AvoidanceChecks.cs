@@ -74,6 +74,12 @@ static partial class ExplorationBatch
             Check("delayed exposure changes pulses without changing the zero pilot",
                 CompareAvoid(first, blind) is { FirstPulse: 6, FirstAction: null, SameWorld: true } &&
                 first.Inputs[0].Delivered == null && blind.Run.Seen == 0 && first.Run.Seen > 0);
+            var timing = CrossingWindows(first);
+            Check("diagnostic starts with no exposure and clips the final action to contact",
+                timing[0] is { Sample: null, Delivery: 0, Left.Status: "Waiting" } &&
+                timing[1] is { Sample: 0, Delivery: 6, FirstStep: 7, Right.Status: "NoPrior" } &&
+                timing[^1].LastStep == first.Run.Steps && timing[^1].LastStep < timing[^1].Delivery + 6 &&
+                CrossingWindows(blind).Skip(1).All(w => w.Left.Status == "Black" && w.Offset == null));
             var file = Path.Combine(temp.FullName, trial.Name() + ".jsonl");
             var original = File.ReadAllLines(file);
             void Reject(string label, string[] rows)

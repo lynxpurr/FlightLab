@@ -94,16 +94,18 @@ internal static class VisualSensor
         var at = Moments(frame);
         if (prior == null) return new(at.X, at.Y, at.Area, null, null);
         var before = Moments(prior);
-        var flow = Match(prior, frame, (int)before.X, (int)before.Y);
+        var flow = Match(prior, frame, (int)before.X, (int)before.Y).Shift;
         return new(at.X, at.Y, at.Area, flow, at.Area - before.Area);
     }
 
     // Sparse integer optical flow. Reject a flat template, out-of-field
     // search or ambiguous minimum rather than inventing a zero displacement.
-    static PixelShift? Match(EyeImage from, EyeImage to, int x, int y)
+    internal enum MatchStatus { Measured, Outside, Flat, ExcessCost, Ambiguous }
+    internal static (PixelShift? Shift, MatchStatus Status) Match(EyeImage from, EyeImage to, int x, int y)
     {
         const int margin = HalfPatch + Search;
-        if (x < margin || y < margin || x >= Width - margin || y >= Height - margin) return null;
+        if (x < margin || y < margin || x >= Width - margin || y >= Height - margin)
+            return (null, MatchStatus.Outside);
         int best = int.MaxValue, energy = 0, min = 255, max = 0;
         PixelShift? shift = null;
         for (int dy = -Search; dy <= Search; dy++)
@@ -127,7 +129,9 @@ internal static class VisualSensor
             best = cost;
             shift = new(dx, dy);
         }
-        return max == min || best * 2 >= energy ? null : shift;
+        if (max == min) return (null, MatchStatus.Flat);
+        if (best * 2 >= energy) return (null, MatchStatus.ExcessCost);
+        return shift == null ? (null, MatchStatus.Ambiguous) : (shift, MatchStatus.Measured);
     }
 }
 
