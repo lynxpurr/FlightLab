@@ -112,7 +112,8 @@
 | AF-04 自主避让 | 原版开发横穿两方向均接触。[实时面板](guide.md#vision)复现无窗口记录。[横穿诊断](flybrain-avoidance.md#crossing)显示，双眼位移在图像触边前已缺测。[v2 留出](flybrain-avoidance-v2.md#cost)中宽方向改善了完成数，横偏也更大 |
 | AF-04 航路与无冲突对照 | [v3](flybrain-route-v3.md#results)与 [v4](flybrain-bearing-v4.md#results)均完成逐步复算和神经重算。辅助和外部视觉记忆的权限单列 |
 | AF-04 提前判断 | [v5](flybrain-timing-v5.md#results)通过冲突净距与恢复要求。无冲突直行未达标，保留原版默认编码 |
-| AF-04 待验证 | [观测时长与像素采样](flybrain-spec.md#sampling)分别对照。先核对 G、T 组的原始灰度和投影，再检查固定亚像素偏移下的误差。后续闭环另行登记 |
+| AF-04 采样复核 | [固定 Drift 历史](flybrain-sampling.md#phase)分开检验观测时长和像素位置。T 组原图第 23 窗两层读数有间隔，加入水平偏移后重叠 |
+| AF-04 待验证 | [送达图像上的位置估计](flybrain-spec.md#sampling)。按最坏相位和不可辨识情况与灰度重心对照。后续闭环另行登记 |
 | AF-05 探索驱动 | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |

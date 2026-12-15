@@ -2,6 +2,7 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.39](docs/flybrain-spec.md#sampling)加入 [AF-04 观测时长与亚像素诊断](docs/flybrain-sampling.md)。`avoid sampling` 从 v4、v5 归档核对送达时间和原像素，输出有符号漂移、投影误差和偏移后的阈值翻转。未改变默认驾驶和原评分。
 - [FlyBrain 规格 0.38](docs/flybrain-spec.md#sampling)明确观测时长与像素采样的离线复核计划，未变更驾驶或评分。
 - [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 将提前判断、逐窗灰度核验和三个对照的回放合入 `develop`。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。
 - [FlyBrain 规格 0.37](docs/flybrain-spec.md#timing)增加 [AF-04 v5](docs/flybrain-timing-v5.md) 与逐窗灰度核验。672 场独立闭环完成逐步复算和网络重算。第 23 窗判断改善了冲突净距，无冲突直行未达标。离线报告支持三个对照，默认编码不变。
