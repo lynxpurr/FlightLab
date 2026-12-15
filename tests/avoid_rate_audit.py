@@ -1,0 +1,374 @@
+"""Independent, read-only AF-04 v6 cross-check. Run after C# replay and recompute."""
+import argparse
+from base64 import b64decode
+from dataclasses import dataclass
+from functools import lru_cache
+from hashlib import sha256
+from itertools import product
+import json
+from math import hypot, isclose
+from pathlib import Path
+from struct import pack, unpack
+
+PROTOCOL = "FLY-003/af-04-rate-v6"
+REGISTRATION = "959FF4B9B98E704034664C7A42406EFF65A02EB08D5FE968D6CAD2ABA85A164B"
+MODES = ("Original", "Wide", "Return", "Wait", "Drift", "Wait23", "Early", "Rate")
+BASE = {"Wide": "Original", "Return": "Wide", "Wait": "Return", "Drift": "Wait",
+        "Wait23": "Return", "Early": "Wait23", "Rate": "Wait23"}
+CONTRASTS = {"Drift": ("Return",), "Early": ("Return", "Drift"), "Rate": ("Return", "Drift", "Early")}
+DRIVERS = ("Direct", "Neural")
+VIEWS = ("Blind", "Image", "Full")
+LAYOUTS = tuple(f"Q{i:02}" for i in range(1, 9))
+CONFLICT = {"Q01", "Q02", "Q05", "Q06"}
+
+
+def require(test, where):
+    if not test:
+        raise ValueError(f"v6 audit mismatch: {where}")
+
+
+def verified(path, expected):
+    data = path.read_bytes()
+    require(sha256(data).hexdigest().upper() == expected, path)
+    return data
+
+
+@lru_cache(maxsize=4096)
+def bounds(width, height, gray):
+    """Intersect allowed edge-radius ranges on boxes, without horizontal pruning."""
+    pixels = []
+    for y, x in product(range(-1, height + 1), range(-1, width + 1)):
+        level = gray[y * width + x] if 0 <= y < height and 0 <= x < width else 0
+        pixels.append((level, x + .5, y + .5))
+    pixels.sort(reverse=True)
+    if not pixels[0][0]:
+        return None
+    boxes = [(0, width, 0, height)]
+    low, high = width, 0
+    while boxes:
+        l, r, t, b = boxes.pop()
+        small, large = .5, float("inf")
+        for level, x, y in pixels:
+            if level:
+                near = hypot(max(0, l - x, x - r), max(0, t - y, y - b))
+                small = max(small, near + (level - .5) / 255)
+            if level != 255:
+                far = hypot(max(abs(l - x), abs(r - x)), max(abs(t - y), abs(b - y)))
+                large = min(large, far + (level + .5) / 255)
+            if small > large + 1e-10:
+                break
+        else:
+            if max(r - l, b - t) <= 1 / 256:
+                low, high = min(low, l), max(high, r)
+            else:
+                u, v = (l + r) / 2, (t + b) / 2
+                boxes.extend((a, c, d, e) for a, c in ((l, u), (u, r)) for d, e in ((t, v), (v, b)))
+    return None if high < low else (low, high)
+
+
+def infer(frames, full):
+    """Read only the first 23 exposures, the last taken at step 132."""
+    unavailable = dict(Window=23, Shift=None, State="Unavailable", Suppressed=False)
+    if not full:
+        return unavailable
+    sums = [0.0, 0.0]
+    for i in range(23):
+        require(frames[i]["Tick"] == i * 6, "exposure clock")
+        for side in ("Left", "Right"):
+            eye = frames[i][side]
+            if not eye:
+                return unavailable
+            x, y, w, h = (eye[k] for k in ("X", "Y", "Width", "Height"))
+            if not (1 <= w <= 3 and 1 <= h <= 3 and 0 < x < 96 - w and 0 < y < 64 - h):
+                return unavailable
+            gray = b64decode(eye["Gray"], validate=True)
+            require(len(gray) == w * h, "crop length")
+            edges = bounds(w, h, gray)
+            if edges is None:
+                return unavailable
+            for j in range(2):
+                if i < 8:
+                    sums[j] -= x + edges[1 - j]
+                elif i >= 15:
+                    sums[j] += x + edges[j]
+    low, high = (s / 16 for s in sums)
+    above = max(low, -high) > 3 / 16
+    state = "Above" if above else "Uncertain" if max(-low, high) > 3 / 16 else "BelowOrEqual"
+    return dict(Window=23, Shift=dict(Low=low, High=high), State=state, Suppressed=above)
+
+
+def single(x):
+    # System.Text.Json writes shortest round-trippable single-precision coordinates.
+    return unpack("<f", pack("<f", x))[0]
+
+
+def recovery(inside, nearest):
+    # Count backwards from each possible final applied step. The first step
+    # inside the run must follow both the minimum gap and a complete window boundary.
+    streak = 0
+    for i in range(nearest + 1, len(inside)):
+        streak = streak + 1 if inside[i] else 0
+        if i % 6 == 0 and streak >= 120:
+            return i
+    return None
+
+
+@dataclass
+class Flight:
+    name: str
+    end: str
+    gap: float
+    world: bytes
+    positions: list
+    actions: list
+    pulses: list
+    costs: list
+    speed: float
+    recovered: int | None
+    decision: dict | None
+
+
+def read_flight(folder, run, mode, driver, view):
+    name = run["Name"]
+    data = verified(folder / (name + ".jsonl"), run["Hash"])
+    world = sha256()
+    positions, actions, pulses, costs, inside = [], [], [], [], []
+    frames, bearings = [], []
+    effort = peak = 0
+    gap = float("inf")
+    nearest = None
+    speed = None
+    differences = 0
+    for line in data.splitlines():
+        row = json.loads(line)
+        if "Request" in row:
+            n = len(actions)
+            request = row["Request"]
+            require(request["Tick"] == 6 * n == len(positions) - 1 and request["Window"] == n and
+                    request["Session"] == run["Session"] and row["Captured"]["Tick"] == 6 * n and
+                    (row["Delivered"]["Tick"] == 6 * (n - 1) if n else row["Delivered"] is None), name)
+            actions.append(row["Applied"])
+            pulses.append(row["Pulses"])
+            frames.append(row["Captured"])
+            brain = row["Brain"]
+            require((brain is not None) == (driver == "Neural"), name)
+            differences += int(brain is not None and brain["Counts"] != pulses[-1])
+        elif "Aircraft" in row:
+            world.update(line)
+            plane = row["Aircraft"]
+            step = len(positions)
+            require(step == plane["Tick"] and (not step or plane["Applied"] == actions[(step - 1) // 6]), name)
+            p = plane["Position"]
+            positions.append((p["X"], p["Y"], p["Z"]))
+            v = plane["Velocity"]
+            x, z = single(v["X"]), single(v["Z"])
+            if not step:
+                require(positions[0] == (0, 600, 0), name)
+                vx, vz = x, z
+                length = hypot(x, z)
+            else:
+                if row["Gap"]["Metres"] < gap:
+                    gap, nearest = row["Gap"]["Metres"], step
+                a = plane["Applied"]
+                effort += abs(single(a["Roll"])) + abs(single(a["Yaw"]))
+            speed = abs((vx * z - vz * x) / length)
+            offset = abs((vx * single(p["Z"]) - vz * single(p["X"])) / length)
+            peak = max(peak, offset)
+            costs.append((peak, effort / 120))
+            inside.append(offset <= 10 and speed <= 1)
+        elif "Waiting" in row:
+            bearings.append(row)
+        else:
+            require("Compass" in row, name)
+    end = plane["End"]
+    require(len(positions) - 1 == run["Steps"] <= 2880 and
+            len(actions) == run["Windows"] == (run["Steps"] + 5) // 6 and
+            end == run["End"] and end in ("Complete", "Contact", "Boundary") and
+            (end != "Complete" or run["Steps"] == 2880) and differences == run["CountDifferences"] and
+            (gap, nearest) == (run["MinimumM"], run["ClosestStep"]), name)
+    decision = None
+    if mode == "Rate":
+        require(len(bearings) == len(actions), name)
+        if len(actions) > 23:
+            decision = infer(frames, view == "Full")
+        for i, sample in enumerate(bearings):
+            require(sample["Tick"] == 6 * i and sample["Waiting"] == (i < 23) and
+                    sample.get("Rate") == (decision if i >= 23 else None) and
+                    sample["Suppressed"] == (i < 23 or decision["Suppressed"]) and
+                    (not sample["Suppressed"] or pulses[i][:4] == [0] * 4), name)
+    recovered = recovery(inside, nearest) if end == "Complete" else None
+    return Flight(name, end, gap, world.digest(), positions, actions, pulses, costs, speed, recovered, decision)
+
+
+def comparison(a, b):
+    def first(x, y, scale, delay):
+        return next((i * scale + delay for i, (u, v) in enumerate(zip(x, y)) if u != v), None)
+
+    return dict(Test=a.name, Control=b.name, LastCommonStep=min(len(a.positions), len(b.positions)) - 1,
+                FirstPulse=first(a.pulses, b.pulses, 6, 0), FirstAction=first(a.actions, b.actions, 6, 1),
+                FirstPosition=first(a.positions, b.positions, 1, 0), MinimumChangeM=a.gap - b.gap,
+                SameWorld=a.world == b.world)
+
+
+def cost(actual, expected, where):
+    for value, key in zip(actual, ("PeakM", "Effort")):
+        require(isclose(value, expected[key], abs_tol=1e-9, rel_tol=1e-12), where)
+
+
+def common(a, b, saved):
+    through = min(len(a.costs), len(b.costs)) - 1
+    require(saved["Control"] == b.name and saved["Step"] == through, a.name)
+    cost(a.costs[through], saved["Current"], a.name)
+    cost(b.costs[through], saved["Baseline"], b.name)
+
+
+def result(flight, reference, row):
+    conflict = reference.end == "Contact"
+    complete = flight.end == "Complete"
+    peak, effort = flight.costs[-1]
+    change = flight.gap - reference.gap
+    excess = None
+    if complete and not conflict:
+        excess = effort > 0 and (peak > 14 or flight.speed > 1 or change < -5)
+    cost((peak, effort), row["Actual"], flight.name)
+    require(row["Name"] == flight.name and row["Conflict"] == conflict and
+            row["ReferenceM"] == reference.gap and row["MinimumChangeM"] == change and
+            row["RecoveredStep"] == flight.recovered and row["ExcessTurn"] == excess and
+            (isclose(flight.speed, row["FinalSpeedMps"], abs_tol=1e-9) if complete
+             else row["FinalSpeedMps"] is None), flight.name)
+    passed = complete and (flight.recovered is not None if conflict else not excess)
+    return dict(End=flight.end, MinimumM=flight.gap, Pass=passed)
+
+
+def score(directions):
+    """Use sets of passing layouts, independent of the collector's pair counters."""
+    require(len(directions) == 16 and {(r["Layout"], r["Heading"], r["Conflict"]) for r in directions} ==
+            {(l, h, l in CONFLICT) for l, h in product(LAYOUTS, (15, -15))}, "direction matrix")
+    comparisons = []
+    for conflict in (True, False):
+        layer = [r for r in directions if r["Conflict"] == conflict]
+        layouts = {r["Layout"] for r in layer}
+
+        def both(mode, passing):
+            return layouts - {r["Layout"] for r in layer if not passing(r[mode])}
+
+        def complete(t):
+            return t["End"] == "Complete"
+
+        for mode in ("Drift", "Early", "Return", "Wait23"):
+            a, b = (both(m, lambda t: t["Pass"]) for m in (mode, "Rate"))
+            ca, cb = (both(m, complete) for m in (mode, "Rate"))
+            failures = sum(not complete(r["Rate"]) and r["Rate"]["End"] != r[mode]["End"] for r in layer)
+            benefit = a <= b if conflict or mode == "Drift" else len(b) - len(a) >= (1 if mode == "Early" else 2)
+            meets = benefit and len(b) >= 3 and ca <= cb and not failures
+            comparisons.append(dict(Conflict=conflict, Control=mode, ControlComplete=len(ca), RateComplete=len(cb),
+                                    ControlPass=len(a), RatePass=len(b), Gained=len(b - a), Lost=len(a - b),
+                                    LostCompletions=len(ca - cb), AddedFailures=failures, MeetsTarget=meets))
+    hazards = [r for r in directions if r["Conflict"]]
+    improved = CONFLICT - {r["Layout"] for r in hazards if r["Rate"]["End"] != "Complete" or
+                           r["Drift"]["End"] != "Complete" or r["Rate"]["MinimumM"] - r["Drift"]["MinimumM"] < 2}
+
+    def loss(mode, tolerance=0):
+        return sum(r["Rate"]["MinimumM"] - r[mode]["MinimumM"] < -tolerance for r in hazards)
+
+    clearance = len(improved) >= 3 and not (loss("Drift") or loss("Early") or loss("Wait23") or loss("Return", 12))
+    decided = [r for r in directions if r["Decision"]]
+    states = [r["Decision"]["State"] for r in decided]
+    return dict(Pairs=comparisons, ImprovedGroups=len(improved), DriftLosses=loss("Drift"),
+                EarlyLosses=loss("Early"), Wait23Losses=loss("Wait23"), ReturnLossesOver12M=loss("Return", 12),
+                ConflictSuppressed=sum(r["Conflict"] and r["Decision"]["Suppressed"] for r in decided),
+                ClearOpened=sum(not r["Conflict"] and not r["Decision"]["Suppressed"] for r in decided),
+                ClearExcessTurns=sum(r["ExcessTurn"] is True for r in directions),
+                Uncertain=states.count("Uncertain"), Unavailable=states.count("Unavailable"), NoDecision=16 - len(decided),
+                ClearancePass=clearance, MeetsTarget=clearance and all(c["MeetsTarget"] for c in comparisons))
+
+
+def registered_case(layout, sign, mode, driver, view):
+    block, offset = divmod(LAYOUTS.index(layout), 4)
+    forward = (565, 665)[block]
+    right = (-12, 12, -19, 19)[offset] - .35 * forward
+    geometry = dict(Name=layout, Right=round(right, 2), Forward=forward, Drift=35, Speed=0, Radius=8)
+    case = dict(Layout=geometry, Heading=15 if sign == "R" else -15, Driver=driver, View=view)
+    if mode != "Original":
+        case["Variant"] = "Wide"
+    if mode not in ("Original", "Wide"):
+        case["Assisted"] = True
+    if mode in ("Wait", "Wait23", "Drift", "Early", "Rate"):
+        case["Bearing"] = mode
+    return case
+
+
+def audit(folder):
+    index = json.loads((folder / "summary.json").read_bytes())
+    plan = json.loads(verified(folder / "plan.json", index["PlanHash"]))
+    routes = json.loads(verified(folder / "routes.json", index["RoutesHash"]))
+    pairs = json.loads(verified(folder / "pairs.json", index["PairsHash"]))
+    require(index["Format"] == plan["Format"] == PROTOCOL and index["Neural"] and
+            plan["Encoding"].endswith(REGISTRATION) and plan["Solver"] == "Native" and
+            plan["Candidate"] == "6048CE74FCF806D25F2F8E9356478652D714CB9F2CBE37CEA9561920C3AA8DD8" and
+            plan["SourcePlan"] == "098BE802FC4484059D110C78AE5A26ADE1E8E584000EEAD101C4761221D32974" and
+            plan["Camera"] == dict(Width=96, Height=64, Focal=48, BaselineM=2, Period=6, Delay=6, Search=5, HalfPatch=3) and
+            (plan["Hz"], plan["WindowSteps"], plan["Steps"], plan["AircraftRadius"]) == (120, 6, 2880, 6), "plan")
+    require(len(index["Runs"]) == len(routes["Runs"]) == len(plan["Cases"]) == 768 and
+            len({r["Session"] for r in index["Runs"]}) == 768, "inventory")
+    comparisons = []
+    directions = []
+    extras = {k: iter(routes[k]) for k in ("DriftVsReturn", "EarlyContrasts", "RateContrasts")}
+    i = common_count = 0
+    for layout, sign in product(LAYOUTS, ("R", "L")):
+        block = {}
+        main = dict(Layout=layout, Heading=15 if sign == "R" else -15, Conflict=layout in CONFLICT)
+        for mode, driver, view in product(MODES, DRIVERS, VIEWS):
+            run, row, case = index["Runs"][i], routes["Runs"][i], plan["Cases"][i]
+            name = f"{layout}-{sign}-{driver}-{view}" + ("" if mode == "Original" else "-" + mode)
+            require(run["Name"] == name and case == registered_case(layout, sign, mode, driver, view), name)
+            i += 1
+            f = read_flight(folder, run, mode, driver, view)
+            block[mode, driver, view] = f
+            ref = block["Original", "Direct", "Blind"]
+            require(ref.end == ("Contact" if main["Conflict"] else "Complete"), ref.name)
+            trial = result(f, ref, row)
+            if view == "Blind":
+                require(f.world == ref.world, name)
+            else:
+                comparisons.append(comparison(f, block[mode, driver, "Blind"]))
+                if view == "Full":
+                    comparisons.append(comparison(f, block[mode, driver, "Image"]))
+            if mode in BASE:
+                base = block[BASE[mode], driver, view]
+                pair = comparison(f, base)
+                comparisons.append(pair)
+                common(f, base, row["Comparison"])
+                common_count += 1
+                if mode in CONTRASTS:
+                    tick = 192 if mode == "Drift" else 138
+                    require((pair["FirstPulse"] is None or pair["FirstPulse"] >= tick) and
+                            (pair["FirstAction"] is None or pair["FirstAction"] > tick) and
+                            (view == "Full" or (pair["SameWorld"] and pair["FirstPulse"] is None and
+                                                pair["FirstAction"] is None)), name)
+                    key = "DriftVsReturn" if mode == "Drift" else mode + "Contrasts"
+                    for other in CONTRASTS[mode]:
+                        control = block[other, driver, view]
+                        comparisons.append(comparison(f, control))
+                        extra = next(extras[key], None)
+                        require(extra is not None, name)
+                        common(f, control, extra)
+                        common_count += 1
+            if driver == "Neural":
+                comparisons.append(comparison(f, block[mode, "Direct", view]))
+                if view == "Full" and mode in ("Rate", "Early", "Wait23", "Drift", "Return"):
+                    main[mode] = trial
+                    if mode == "Rate":
+                        main.update(Decision=f.decision, ExcessTurn=row["ExcessTurn"])
+        directions.append(main)
+    require(all(next(v, None) is None for v in extras.values()), "extra costs")
+    require(comparisons == pairs, "pulse, action, position or trajectory pairs")
+    require(directions == routes["Directions"], "direction details")
+    require(score(directions) == routes["Scores"] == index["Rate"], "score")
+    print(f"PASS v6 audit: {i} flights, {len(pairs)} pairs, {common_count} common costs, 16 directions, 8 contrasts")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    audit(parser.parse_args().folder)
