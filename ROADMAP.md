@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-16）
 
-**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[交还控制、停搜和延迟撤除对照](docs/flybrain-companion-release.md#delayed)。[下一阶段任务](#flybrain-tasks)关注各观测通道对单侧跟随的贡献。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[交还控制、停搜和延迟撤除对照](docs/flybrain-companion-release.md#delayed)。[下一阶段任务](#flybrain-tasks)关注方位输入短时中断后能否保持末段距离。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -33,6 +33,7 @@
 | 本地验证 · 0.49 | [MA-04 已见条件搜索](docs/flybrain-companion-search.md#results) | `ebb0889` 完成 780 场规则和直传对照。H02～H08 双方按最后方位搜索时各重聚 14/14 个方向，无持续结伴。Native 892 项、含 PyChrono 1,090 项、Python 标准库 61 项及[独立交叉检查](docs/flybrain-companion-search.md#independent)通过 |
 | 本地验证 · 0.49 补充 | [重见后转向与反馈](docs/flybrain-companion-turns.md#matrix) | `397ce35` 比较五档时长，`6e64234` 完成 1,160 场矩阵，`5edcf93` 核对持续区间与实际可见位，`b7c0f04` 完成 224 场撤除标记对照。Native 913 项、含 PyChrono 1,111 项、Python 单测 67 项通过 |
 | 本地验证 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
+| 本地验证 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 
 <details>
 <summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
@@ -99,7 +100,7 @@
 
 ### P2 · 0.49　MA-04 的下一步
 
-**[七批试飞盘点](docs/flybrain-companion-release.md#inventory)。** 3,344 场包含重复参照，七个子命令共 23,380,216 个共同物理步。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 4,380 场包含重复参照，八批闭环共 30,839,416 个共同物理步。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
 
 **持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 
@@ -112,7 +113,9 @@
 - [x] **[撤除标记检查](docs/flybrain-companion-turns.md#feedback)。** 原搜索 84 场均改变航迹。反向转弯接管后，撤除标记会改变原驾驶指令，84 场实际操纵和航迹均未变。
 - [x] **[交还横向控制](docs/flybrain-companion-release.md#normal)。** 最后方位组交还后继续搜索，教师和直传各 0/14 个方向维持达标。[交还时停止失联搜索](docs/flybrain-companion-release.md#stop-search)后，两种驾驶各升至 10/14，均为 H04～H08 及其镜像。
 - [x] **[延迟撤除同伴标记](docs/flybrain-companion-release.md#delayed)。** 交还 5 秒或 15 秒后撤除双方标记，两种驾驶末段合格数均从 10/14 降至 0/14。成功方向只有单侧可见。原留出结果不变。
-- [ ] **观测通道的作用。** 按[规格 §11.24.4](docs/flybrain-spec.md#companion-channels)先用同一份观测验证方位、仰角对编码、量化和实际操纵的影响。再做保留可见位的闭环对照，核对 280 个已有条件和 756 个通道干预。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
+- [x] **[观测通道的作用](docs/flybrain-companion-channels.md#results)。** 完成 96 项固定对照、280 个已有条件和 756 个通道干预。交还并停搜后，仅清方位即复现撤除航迹。仅清仰角未改变实际操纵。
+- [ ] **[短时中断后恢复方位](docs/flybrain-spec.md#companion-gaps)。** 核对 84 个参照，比较 1、20、100 窗中断的实际响应与末段结果。
+- [ ] **独立评测暂缓。** 若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
 ### 0.50 提案与暂缓项
 

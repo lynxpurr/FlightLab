@@ -6,7 +6,7 @@
 
 **原开发结果**　失去同伴后保留最后方位 1 秒，能改变规则教师和冻结神经驾驶员的转向。没有观察到重见。同编码直传逐帧复现了神经条件下的双机状态。[Shallow 单侧视野诊断](#visibility)在记忆全关时复现接触，仅一侧接收同伴标记时完成全场。
 
-[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages) · [七批操纵与反馈对照](flybrain-companion-release.md#inventory) · [下一轮通道检查](flybrain-spec.md#companion-channels)
+[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages) · [操纵与反馈对照](flybrain-companion-release.md#inventory) · [方位与仰角对照](flybrain-companion-channels.md)
 
 <a id="first"></a>
 
