@@ -12,6 +12,16 @@ if /i "%~1"=="report" (
     "%FLIGHTLAB_BRAIN_PYTHON%" -I -B -u flybrain\free_report.py "%~3\."
     goto done
 )
+if /i "%~1"=="coast" if /i "%~2"=="graphs" (
+    if not defined FLIGHTLAB_BRAIN_PYTHON exit /b 2
+    if "%~3"=="" exit /b 2
+    if "%~4"=="" exit /b 2
+    if not "%~6"=="" exit /b 2
+    if not "%~5"=="" if not "%~5"=="--verify" exit /b 2
+    set "OPENBLAS_NUM_THREADS=1"
+    "%FLIGHTLAB_BRAIN_PYTHON%" -I -B -u flybrain\coast_graphs.py "%~3\." "%~4\." %5
+    goto done
+)
 if /i "%~1"=="prepare" goto probe
 if /i "%~1"=="probe" goto probe
 set "TOOLS=%LOCALAPPDATA%\FlightLab\tools"
