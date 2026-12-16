@@ -22,8 +22,7 @@ def group(row):
     return row["Driver"], row["Conflict"], row["Window"]
 
 
-def check_levels(vertical, bounds, precision):
-    projected = index(vertical["Windows"])
+def check_levels(projected, bounds, precision):
     base = previous = index(bounds["Windows"])
     assert [p["Resolution"] for p in precision["Levels"]] == [128, 256, 512]
     for level in precision["Levels"]:
@@ -89,6 +88,27 @@ def render(cx, cy, radius):
     return dict(X=left, Y=top, Width=width, Height=height, Gray=base64.b64encode(gray).decode("ascii"))
 
 
+def check_input_history(k, images, projected):
+    """Cross-check the keyed phase against all available stereo moments."""
+    flight, window, x, y = k
+    assert len(images) == window and 16 <= window <= 32, k
+
+    def centre(eye):
+        gray = base64.b64decode(eye["Gray"], validate=True)
+        width = eye["Width"]
+        assert width > 0 and len(gray) == width * eye["Height"] and sum(gray) > 0, k
+        return eye["X"] + .5 + sum(i % width * g for i, g in enumerate(gray)) / sum(gray)
+
+    centres = []
+    for i, image in enumerate(images):
+        assert image["Tick"] == i * 6, k
+        centres.append((centre(image["Left"]) + centre(image["Right"])) / 2)
+        if i >= 15:
+            expected = projected[flight, i + 1, x, y]["MomentPx"]
+            shift = (sum(centres[-8:]) - sum(centres[:8])) / 8
+            assert abs(shift - expected) < 1e-10, ("stereo moment", k, i + 1)
+
+
 def replay(images, fit, interval):
     ratio = fit["HalfDisparityPerRadius"]
     assert ratio in (1/32, 1/16, 1/8, 1/4, 1/2) and len(fit["Frames"]) == len(images)
@@ -119,13 +139,14 @@ def verify(vertical_dir, precision_dir):
         assert doc["SummaryHash"] == vertical["SummaryHash"] and doc["Format"] == vertical["Format"]
         assert doc["DriftLimit"] == vertical["DriftLimit"] == .35
     assert bounds["Resolution"] == 128 and ambiguity["Resolution"] == 512
-    pending = check_levels(vertical, bounds, precision)
+    projected = index(vertical["Windows"])
+    pending = check_levels(projected, bounds, precision)
     matched = crossings = eyes = 0
     for check in ambiguity["Checks"]:
         k = key(check["Key"])
         interval = pending.pop(k)
         images, result = check["Inputs"], check["Result"]
-        assert len(images) == k[1]
+        check_input_history(k, images, projected)
         low, high = result["Low"], result["High"]
         if low is None:
             assert high is None and result["Crosses"] is False

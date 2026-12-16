@@ -106,7 +106,7 @@ python -B tests/verify_precision.py "<vertical 报告目录>" "<precision 报告
 - [`precision.json`](../tests/AvoidancePrecision.cs) 按 `SummaryHash` 确认批次，再按 `Flight`、`Window`、`OffsetPx`、`VerticalPx` 唯一配对。`Levels` 各档的 `Windows` 保留有符号区间和判断。`Groups` 按驾驶、分层和窗汇总，`FromUndecided` 始终相对 1/128。缺眼和不支持的眼帧分列。没有区间的窗计入不可用，不进入未定分母。
 - `ambiguity.json` 的 `Checks` 只包含 1/512 有区间但未定的键。`Inputs` 保存完整输入，`Gray` 为逐行字节的 Base64 编码。`Result.Low` 和 `High` 是两套重绘参数，含 y、q 和逐帧 x、r。它们只表示找到的实例，漂移区间仍以 `precision.json` 为准。`Crosses` 标记两种判断，`Trials` 计尝试的组合数。
 - `elapsed.json` 单列运行条件和耗时。前两份报告在本机重复生成，分别逐字节一致。原 [vertical 与 bounds 四个文件](flybrain-vertical.md#run)的哈希不变。
-- [独立程序](../tests/verify_precision.py)仅用 Python 标准库，按本批完整网格检查键、原 1/128 结果、逐项投影覆盖、嵌套、分组和转移，输出各窗间距。用另一套光栅化计算重绘全部参数，G 核对 80,800 份单眼图，T 核对 119,536 份。两种驾驶合计，G 批有 332 个反例，T 批有 520 个。
+- [独立程序](../tests/verify_precision.py)仅用 Python 标准库，按本批完整网格检查键、原 1/128 结果、逐项投影覆盖、嵌套、分组和转移，输出各窗间距。对每份未定历史，从输入灰度重算第 16 窗至当前窗的双眼重心漂移，和同一键的 `vertical.json` 逐窗比对。该检查能识别漂移不符的相位错配，不能仅凭重心证明图像唯一。用另一套光栅化计算重绘全部参数，G 核对 80,800 份单眼图，T 核对 119,536 份。两种驾驶合计，G 批有 332 个反例，T 批有 520 个。
 - 另在本地从原相机坐标复核了全部 100,168 份反例搜索输入，核对镜像和直传。独立按层细分矩形抽查两批各 6 条偏移历史 × 17 窗 × 3 档，共 612 个区间，两端均一致。镜像和重复图像不增加独立样本量。
 
 | 批次 | precision.json SHA-256 | ambiguity.json SHA-256 |

@@ -121,8 +121,10 @@ if(bearingSuite||timing){
     const gaps=cases.map(f=>f.ReturnContrast.Pair.MinimumChangeM);
     const pairs=score.Pairs.filter(p=>p.Conflict===conflict);
     const drift=timing?cases.map(f=>f.DriftContrast.Pair.MinimumChangeM):[];
-    const detail=!timing?"":'<p>相对 32 窗漂移，最小净距变化 '+signed(Math.min(...drift))+' ～ '+signed(Math.max(...drift))+' m。</p>'+
-     (conflict?'<p>误屏蔽 '+score.ConflictSuppressed+'/8 个方向。双向增加至少 2 m 的布局 '+score.ImprovedGroups+
+    const scope=rate&&conflict?"（含对照早停的方向）":"";
+    const gain=rate?"双方均完成且双向净距各增加至少 2 m 的布局":"双向增加至少 2 m 的布局";
+    const detail=!timing?"":'<p>相对 32 窗漂移，最小净距变化'+scope+' '+signed(Math.min(...drift))+' ～ '+signed(Math.max(...drift))+' m。</p>'+
+     (conflict?'<p>误屏蔽 '+score.ConflictSuppressed+'/8 个方向。'+gain+' '+score.ImprovedGroups+
       '/4，净距下降 '+score.DriftLosses+' 个方向。相对不等待损失超过 12 m 的方向有 '+score.ReturnLossesOver12M+' 个。'+
       '<b class="'+(score.ClearancePass?'':'warn')+'">'+(score.ClearancePass?'净距达标':'净距未达标')+'</b></p>':
       '<p>开放 '+score.ClearOpened+'/8 个方向，实际过度转向 '+score.ClearExcessTurns+'/8 个方向。</p>');

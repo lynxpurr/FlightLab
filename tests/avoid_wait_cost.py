@@ -34,7 +34,7 @@ def audit(source, folder):
         require(row["Window"] == n and run["Name"] == name and run["Session"] not in sessions,
                 f"fixed wait identity {n} {name}")
         sessions.add(run["Session"])
-        flight = read_flight(folder / f"W{n}", run, "Wait", "Direct", "Full")
+        flight = read_flight(folder / f"W{n}", run, "Wait", "Direct", "Full", wait_window=n)
         early, late = endpoints[name + "23"], endpoints[name]
         require(flight.pulses[:n] == late.pulses[:n] and flight.actions[:n] == late.actions[:n] and
                 flight.positions[:6*n+1] == late.positions[:6*n+1], f"fixed wait prefix {n} {name}")

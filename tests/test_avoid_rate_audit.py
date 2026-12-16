@@ -106,6 +106,41 @@ class RateAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "recovered missing eye"):
             audit.verify_series(row)
 
+    def test_grid_refinement_checks_both_edges_and_support_after_decision(self):
+        def series(width):
+            return dict(Readings=[dict(Window=n, Shift=dict(Low=-width, High=width)) for n in range(23, 33)])
+        grid = {(("Q03", level), .125, 0): series(width)
+                for level, width in [(512, .02), (128, .04), (256, .03)]}
+        audit.verify_refinements(grid)
+        for level in (256, 512):
+            for span in (dict(Low=-.05, High=.02), dict(Low=-.02, High=.05), None):
+                with self.subTest(level=level, span=span):
+                    bad = deepcopy(grid)
+                    bad[("Q03", level), .125, 0]["Readings"][-1]["Shift"] = span
+                    with self.assertRaisesRegex(ValueError, "grid refinement .*window 32"):
+                        audit.verify_refinements(bad)
+        for row in grid.values():
+            row["Readings"][-1]["Shift"] = None
+        audit.verify_refinements(grid)
+
+    def test_fixed_wait_requires_exact_release_even_when_pulses_stay_zero(self):
+        pulses = [[0] * 18 for _ in range(33)]
+        rows = [dict(Tick=i * 6, Waiting=i < 24, Suppressed=i < 24) for i in range(33)]
+        audit.check_fixed_wait("Q01", rows, pulses, 24)
+        for release in (23, 25):
+            with self.assertRaisesRegex(ValueError, "fixed wait clock"):
+                audit.check_fixed_wait("Q01", rows, pulses, release)
+        for field, value in (("Tick", 150), ("Waiting", True), ("Suppressed", True)):
+            corrupted = deepcopy(rows)
+            corrupted[24][field] = value
+            with self.assertRaisesRegex(ValueError, "tick 144"):
+                audit.check_fixed_wait("Q01", corrupted, pulses, 24)
+        with self.assertRaisesRegex(ValueError, "fixed wait length"):
+            audit.check_fixed_wait("Q01", rows[:-1], pulses, 24)
+        pulses[23][0] = 1
+        with self.assertRaisesRegex(ValueError, "tick 138"):
+            audit.check_fixed_wait("Q01", rows, pulses, 24)
+
     def test_partial_common_cost_does_not_include_later_steps(self):
         a = audit.Flight("a", "Complete", 2, b"", [], [], [], [(0, 0), (3, .1), (8, .2)], 0, None, None)
         b = audit.Flight("b", "Contact", 0, b"", [], [], [], [(0, 0), (2, .2)], 0, None, None)

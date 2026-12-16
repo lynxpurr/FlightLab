@@ -130,7 +130,16 @@ class Flight:
     decision: dict | None
 
 
-def read_flight(folder, run, mode, driver, view):
+def check_fixed_wait(name, bearings, pulses, release):
+    require(23 <= release <= 32 and len(bearings) == len(pulses), f"fixed wait length {name}")
+    for i, (sample, pulse) in enumerate(zip(bearings, pulses)):
+        waiting = i < release
+        require(sample["Tick"] == 6 * i and sample["Waiting"] is waiting and
+                sample["Suppressed"] is waiting and (not waiting or pulse[:4] == [0] * 4),
+                f"fixed wait clock {name} W{release} tick {6 * i}")
+
+
+def read_flight(folder, run, mode, driver, view, *, wait_window=32):
     name = run["Name"]
     data = verified(folder / (name + ".jsonl"), run["Hash"])
     world = sha256()
@@ -189,7 +198,9 @@ def read_flight(folder, run, mode, driver, view):
             (end != "Complete" or run["Steps"] == 2880) and differences == run["CountDifferences"] and
             (gap, nearest) == (run["MinimumM"], run["ClosestStep"]), name)
     decision = None
-    if mode == "Rate":
+    if mode in ("Wait", "Wait23"):
+        check_fixed_wait(name, bearings, pulses, 23 if mode == "Wait23" else wait_window)
+    elif mode == "Rate":
         require(len(bearings) == len(actions), name)
         if len(actions) > 23:
             decision = infer(frames, view == "Full")
@@ -416,6 +427,19 @@ def check_mirrors(path, source, grid):
     print(f"Mirror audit: {changed} unequal bytes, {differences} unequal interval pairs, {flips} state changes")
 
 
+def verify_refinements(grid):
+    # Compare every delivered window, including readings after the first decision.
+    for ((name, level), x, y), row in grid.items():
+        if level == 128:
+            continue
+        coarse = grid[(name, level // 2), x, y]["Readings"]
+        for outer, inner in zip(coarse, row["Readings"], strict=True):
+            a, b = outer["Shift"], inner["Shift"]
+            nested = (a is None and b is None or a is not None and b is not None and
+                      a["Low"] <= b["Low"] <= b["High"] <= a["High"])
+            require(nested, f"grid refinement {name} ({x}, {y}) 1/{level} window {inner['Window']}")
+
+
 def check_grid(path, source, controls):
     report = json.loads(path.read_bytes())
     require(report["Format"] == PROTOCOL and report["SummaryHash"] == source and
@@ -434,6 +458,7 @@ def check_grid(path, source, controls):
             require(row == baseline[key], "grid origin")
         grid[key, x, y] = row
     require(len(grid) == len(baseline) * 64, "incomplete grid")
+    verify_refinements(grid)
     check_mirrors(path, source, grid)
     print(f"PASS v6 phase grid: {len(grid)} histories, {10 * len(grid)} decisions")
     print("Driver  Layout Resolution  N  Uncertain23  Delayed  DeadlineUncertain  Suppressed  Missing")
