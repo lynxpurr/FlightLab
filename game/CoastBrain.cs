@@ -4,7 +4,7 @@ namespace FlightLab;
 
 public partial class Field
 {
-    bool coastDemo;
+    bool coastDemo, coastAfterCommit;
     string? coastModel;
     Solver coastSolver;
     CoastGameRun? coastRun;
@@ -17,6 +17,7 @@ public partial class Field
     void LaunchCoast(bool smoke, bool matrix, bool capture)
     {
         coastDemo = true;
+        coastAfterCommit = OS.GetCmdlineUserArgs().Contains("--after-commit");
         var path = System.Environment.GetEnvironmentVariable("FLIGHTLAB_COAST_MODEL");
         coastModel = path == "--teacher" ? null : path ?? "";
         coastSolver = System.Environment.GetEnvironmentVariable("FLIGHTLAB_COAST_ENGINE") switch
@@ -41,7 +42,8 @@ public partial class Field
         try
         {
             physics.Select(coastSolver);
-            run = new CoastGameRun(ProjectSettings.GlobalizePath("res://"), physics, judge, coastModel, coastDecisionProbe, coastTiming?.Clock);
+            run = new CoastGameRun(ProjectSettings.GlobalizePath("res://"), physics, judge, coastModel,
+                coastDecisionProbe, coastTiming?.Clock) { AfterCommit = coastAfterCommit };
             LoadFlight(run.Session.Plane, bound: true, course: judge);
             coastRun = run;
             coastLabel = run.Policy == "R" ? "规则教师 R" : run.Registered ? "Coast-B0" : "Coast-B0 · 复现";
@@ -151,6 +153,7 @@ public partial class Field
                 if (!run.TryStep()) break;
                 history.Add(Snapshot());
                 if (coast!.Termination != null) break;
+                if (run.AfterCommit) run.Session.DispatchAfterCommit();
             }
         }
         catch (Exception error)

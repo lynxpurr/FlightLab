@@ -128,7 +128,7 @@ public partial class Field
                     record.Session, record.Solver, record.Policy, record.ModelHash, record.Case, record.Seed, record.Tick,
                     Launch = launch, probe.Start, probe.Finish, Closed = closed, Key = key, Confirmed = confirmed,
                     GameBefore = gameBefore, GameAfter = ProcessBytes(System.Environment.ProcessId),
-                    WorkerBefore = workerBefore, Retired = retiredCoast.Count, probe.Clock.Windows, probe.Calls, probe.Frames
+                    WorkerBefore = workerBefore, Retired = retiredCoast.Count, probe.Clock.Windows, probe.Clock.PendingDispatch, probe.Calls, probe.Frames
                 });
                 GD.Print($"CT-07 {record.Solver} {record.Policy} {i} {record.End} {record.Tick} steps");
             }
@@ -142,7 +142,8 @@ public partial class Field
         try
         {
             using var output = File.Open(path, FileMode.CreateNew);
-            JsonSerializer.Serialize(output, new { Format = "CT-07/baseline-v1", Render = render,
+            string format = coastAfterCommit ? "CT-07/after-commit-v1" : "CT-07/baseline-v1";
+            JsonSerializer.Serialize(output, new { Format = format, Render = render,
                 Stopwatch.Frequency, Failure = failure, Rows = rows }, LevelLog.Json);
             GD.Print("Coast timing: ", path);
         }

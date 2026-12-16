@@ -36,6 +36,21 @@ foreach ($file in $logs) {
 }
 ```
 
+<a id="after-commit"></a>
+## 第六步提交后派发
+
+`coast demo`、`smoke`、`game-check`、`timing`、`capture` 可在明确指定引擎后追加 `--after-commit`。不加时仍用原调度。首窗等首次正常轮询，随后每当第六步完成判分、日志和游戏快照，[游戏线程](../game/CoastBrain.cs)就用当前已提交状态派发下一窗。新动作最早从下一物理回调生效。等待期间不沿用上一窗的操纵。终止、暂停、回看或已移交驾驶时不发新请求。
+
+```powershell
+foreach ($engine in 'native','chrono') {
+    .\FlyBrain.cmd coast smoke --teacher $engine --after-commit
+    .\FlyBrain.cmd coast smoke "$model" $engine --after-commit
+    .\FlyBrain.cmd coast game-check "$model" $engine --after-commit
+}
+```
+
+两份 `Coast game set` 索引分别按 [CT-06 的命令](flybrain-coast-godot.md)加 `--against` 复算。新调度在索引和每个回合摘要中写入 `AfterCommit=true`。复算拒绝混用两种调度，原摘要没有该字段。计时另按上方四条 `coast timing` 命令追加同一开关，单独保存四份日志。
+
 ## 计时边界
 
 - [场景计时](../game/CoastTiming.cs)固定 S5、52001，使用真实的物理与渲染回调，常速、无音频。每组第 0 回合预热，1～3 计时，第 4 回合单独测接管。各回合重建驾驶进程，组内共用游戏进程。计时回合要求连续飞行，暂停、回看、变速、故障或超时使该组无效。中断记录保留，不补场或并入分位数。

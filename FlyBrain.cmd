@@ -72,7 +72,13 @@ echo Missing AF-02 model or Python. See docs\guide.md or run FlyBrain.cmd %~1 de
 exit /b 2
 :coastgame
 if "%~3"=="" exit /b 2
-if not "%~5"=="" exit /b 2
+if not "%~6"=="" exit /b 2
+set "COAST_SCHEDULE="
+if not "%~5"=="" (
+    if /i not "%~5"=="--after-commit" exit /b 2
+    if "%~4"=="" exit /b 2
+    set "COAST_SCHEDULE=--after-commit"
+)
 set "FLIGHTLAB_COAST_ENGINE=native"
 if /i "%~4"=="chrono" set "FLIGHTLAB_COAST_ENGINE=chrono"
 if not "%~4"=="" if /i not "%~4"=="%FLIGHTLAB_COAST_ENGINE%" exit /b 2
@@ -147,13 +153,13 @@ if /i "%~1"=="twin" (
 )
 if /i "%~1"=="coast" (
     if /i "%~2"=="demo" (
-        "%ENGINE%\%MONO%.exe" --path . -- --coast-game
+        "%ENGINE%\%MONO%.exe" --path . -- --coast-game %COAST_SCHEDULE%
     ) else if /i "%~2"=="timing" (
-        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-game --coast-timing
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-game --coast-timing %COAST_SCHEDULE%
     ) else if /i "%~2"=="capture" (
-        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-capture
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-capture %COAST_SCHEDULE%
     ) else (
-        "%ENGINE%\%MONO%_console.exe" --headless --path . -- --coast-%~2
+        "%ENGINE%\%MONO%_console.exe" --headless --path . -- --coast-%~2 %COAST_SCHEDULE%
     )
     goto done
 )
