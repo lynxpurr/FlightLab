@@ -2,6 +2,10 @@
 
 ## 开发中 · 尚未发布
 
+### FlyBrain 0.49 补充 · 本机验证
+
+- [MA-04 重见后转向](docs/flybrain-companion-turns.md#matrix)新增 `companion turns pilot|duration|matrix|feedback`、逐帧重飞核验和独立统计检查。已见条件下，最后方位搜索配合双席定时反向转弯后，教师 12/14、直传 10/14 个方向达到重聚后持续结伴。[撤除标记对照](docs/flybrain-companion-turns.md#feedback)显示，接管期间后续标记未影响实际操纵。首次独立留出成绩、默认驾驶和冻结模型不变。
+
 ### FlyBrain 0.46～0.49 · [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 已合入 `develop`
 
 - [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 新增 `companion stages` 和 `companion search`。复核 MA-04 三批共 312 场及补充 16 场，完成 [780 场已见条件搜索对照](docs/flybrain-companion-search.md#results)。双方按最后方位搜索时，规则驾驶和直传在 H02～H08 各重聚 14/14 个方向，均未持续结伴。首次独立留出成绩不变。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
