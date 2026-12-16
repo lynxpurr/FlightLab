@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-16）
 
-**本次盘点**　以本地 `develop` 的 `697fa05` 为基线，截至 `4f2a368`，功能分支有 23 笔本地提交。已验证功能到 0.48。[0.49 规格](docs/flybrain-spec.md#companion-stages)补充归档复核与[下一阶段任务](#flybrain-tasks)，尚未实现主动搜索。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**本地开发**　以本地 `develop` 的 `697fa05` 为基线，功能分支已完成 [0.49 分阶段诊断](docs/flybrain-companion.md#stages)。[下一阶段任务](#flybrain-tasks)限已见条件下的开发对照。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -28,7 +28,7 @@
 | 本地验证 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
 | 本地验证 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
 | 本地验证 · 0.48 | [CT-10 新布局](docs/flybrain-coast-topology.md#paired-results) | 440 回合、400 对，三图配原读出或匹配读出均在每引擎通过 20/20。L1 相对原图的最低净距降低 |
-| 规划与复核 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-spec.md#companion-stages) | 已核对旧记录。双机逐场失败表待开发，未启动新试飞 |
+| 本地验证 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-companion.md#stages) | 312 场及补充 16 场逐场核验，两次输出完全相同。Native 868 项通过 |
 
 <details>
 <summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
@@ -98,8 +98,8 @@
 **先定位双机重聚失败的阶段。** 原 20 窗记忆能改变转向，首次留出仍为 0/8 组重聚。H01 的 A 席从未看到同伴，延长记忆无法为它提供初始方位。H02～H08 曾互见，分离后两席都没有再看到对方。先把这两类失败分别量出，再评估搜索。
 
 - [x] **核对归档。** `70629f0` 记录[三批 312 场与补充 16 场](docs/flybrain-companion.md#inventory)的离线复算、分母与重复条件。原始记录和计分不变。
-- [ ] **逐场失败表。** 按[§11.23](docs/flybrain-spec.md#companion-stages)从原记录重建可见段，列出首次互见、分离、单侧重见、双方重聚及结伴。区分起点与确认步，标出不适用和早停，复现 104 场遮蔽、16 场未互见、176 场分离后未重聚及 16 场接触。
-- [ ] **自动化边界检查。** 补充短窗、重聚后早停、角度跨零、镜像、乱序、记录篡改和错配反例。合成正例与历史负例分开。同一输入两次输出的数值明细须一致。
+- [x] **逐场失败表。** 按[§11.23](docs/flybrain-spec.md#companion-stages)从原记录重建可见段，列出首次互见、分离、单侧重见、双方重聚及结伴。区分起点与确认步，标出不适用和早停，复现 104 场遮蔽、16 场未互见、176 场分离后未重聚及 16 场接触。
+- [x] **自动化边界检查。** 补充短窗、重聚后早停、角度跨零、镜像、乱序、记录篡改和错配反例。合成正例与历史负例分开。同一输入两次输出的数值明细须一致。
 - [ ] **已见布局的搜索对照。** 按[§11.24](docs/flybrain-spec.md#companion-search)分别验证从未看见时的主动发现、失去同伴后的方位搜索。先做规则驾驶与直传，验证本机信息隔离和双席重置，再决定是否做神经对照。Shallow 接触和单侧遮蔽单列。
 - [ ] **评估是否进入独立试飞。** 检查有效样本、方向配对、净距和新增失败。没有重聚时，重聚后的结伴能力留空。若推进，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
@@ -182,7 +182,7 @@
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
 | FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7 |
-| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。下一步按[分阶段判据](docs/flybrain-spec.md#companion-stages)定位失败时刻 |
+| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[分阶段表](docs/flybrain-companion.md#stages)已定位失败时刻 |
 
 <a id="next"></a>
 

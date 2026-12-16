@@ -2,7 +2,7 @@
 
 **FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.49　|　2026-12-16　|　研究功能未发布**
 
-**0.49 规划与复核**　[MA-04 四批归档](flybrain-companion.md#inventory)已复算。下一项交付是[分阶段失败表](#companion-stages)，用来区分首次发现、失去同伴后重见和持续结伴。[主动搜索](#companion-search)与[AF-05 探索基线](#exploration-next)尚在规划。已验证功能截至 0.48，未登记新候选或新布局。
+**0.49 本地验证**　[MA-04 逐场失败表](flybrain-companion.md#stages)已复算三批 312 场及补充 16 场。176 场分离确认后没有重见。[主动搜索](#companion-search)限已见条件开发，[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
 
 **0.48 开发进展**　[CT-10 独立闭环](flybrain-coast-topology.md#paired-results)已完成 440 个回合。保留直连的三张重排图使用原读出或各自重新拟合的读出时，均在两引擎各通过 20/20，零接触。L1 改变了操纵和净距，原图未显示通过率优势。
 
@@ -61,7 +61,7 @@
 
 **开发基线**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 于 2026-12-16 将[纵向偏移](#vertical)、[v6 闭环](flybrain-rate-v6.md#run)、[等待代价](flybrain-wait-cost.md#run)及 0.46 验收计划合入 `develop` 的 [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
 
-**本地修订**　0.49 复核双机归档并定义开发验收。0.48 完成[独立配对试飞](flybrain-coast-topology.md#paired-results)。0.47 完成[保留直连的构图](flybrain-coast-topology.md#results)和[信号与拟合](flybrain-coast-topology.md#signal-results)。0.46 的等待实现及海岸调度对照在 PR #14 合入后完成。上述本地工作未计入该次 Windows 检查。
+**本地修订**　0.49 完成双机归档分阶段诊断。0.48 完成[独立配对试飞](flybrain-coast-topology.md#paired-results)。0.47 完成[保留直连的构图](flybrain-coast-topology.md#results)和[信号与拟合](flybrain-coast-topology.md#signal-results)。0.46 的等待实现及海岸调度对照在 PR #14 合入后完成。上述本地工作未计入该次 Windows 检查。
 
 **历次修订**　0.46 验证[延后观察](#adaptive-wait)和[覆盖不足时的处理](#adaptive-coverage)，完成[海岸计时基线](#coast-next)。0.45 完成[同窗比较](#rate-dev)、[v6 独立闭环](#rate-trial)、[未定回退复核](#rate-followup)和[固定等待代价](#wait-cost)。0.44 完成[观测时长和判据复核](flybrain-duration.md)，列出[验收方法](#duration)和 [v6 准备条件](#v6)。0.43 实现 [`avoid precision`](flybrain-precision.md#run)，记录三档搜索、完整双眼反例与未解项，分开规划[观测时长和判据](#duration)。0.42 汇总[全部未定窗](flybrain-vertical.md#inventory)，明确[区间精度与歧义复核](#precision)的输入、对照和验收。0.41 增加[纵向偏移与漂移区间](#vertical)，分列可用、回退、缺失和跨阈值未定的情况。0.40 记录[只读灰度的两行估计](#symmetry)及单列反例。0.39 增加[逐窗与亚像素复核结果](flybrain-sampling.md)及下一步的图像输入限制。0.38 同步集成状态，明确[观测时长与像素采样的开发复核](#sampling)。未修改驾驶实现或登记判据。0.37 增加 [v5 提前判断评测](#timing)，独立登记第 23 窗决策及净距判据。0.36 更新集成状态并提出等待代价问题。0.35 新增 [v3 固定感觉诊断](flybrain-route-v3.md#probe)和[独立登记的 v4 视线漂移评测](#bearing)。沿用 0.34 的[逐步航迹复核与分层评测](#route-recovery)、0.32 的[横穿配对评测](#vision-v2)、0.31 的[实时双眼和横穿诊断](#vision-next)、[MA-04 视野诊断](flybrain-companion.md#sight)及 0.30 的[双眼回放规则](#vision-replay)。保留默认 Original、模型和原评分。
 
@@ -530,7 +530,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 · 已见布局 | [等待轨迹复核](#rate-followup)和[固定开放窗对照](#wait-cost) | 复现实际端点。强制多等 9 窗，冲突方向净距少 2.75～5.64 米。相邻变化并非单调 |
 | 复核 · 0.46 | [自适应等待](#adaptive-wait)与[覆盖判定](#adaptive-coverage) | 6,144 对已见历史逐条一致，已检查异常回退、分母及无样本处理。尚未登记新试飞 |
 | 复核 · 0.49 | [MA-04 原记录](flybrain-companion.md#inventory) | 三批 312 场及补充 16 场离线复算通过。补充批次含 8 场重复条件，首次留出原评分不变 |
-| 待开发 · 0.49 | [分阶段诊断](#companion-stages)与[搜索对照](#companion-search) | 先逐场核对分母与失败时刻，再用已见条件检验本机信息隔离与搜索开关。独立试飞另行登记 |
+| 本地验证 · 0.49 | [分阶段诊断](#companion-stages) | 328 场逐场复算，两次输出逐字节相同。下一步在已见条件做[搜索对照](#companion-search)。独立试飞另行登记 |
 | 提案 · 0.50 | [AF-05 探索驱动](#exploration-next) | 先验证覆盖、重访、提前终止和随机对照，再分离外部驱动与神经响应 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
@@ -1119,6 +1119,8 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
 **分母与验收。** 每场只按原规则给一个主要结局，优先保留接触、越界等终止原因，同时保留此前发生的事件。技术失败停止判定。三批 312 场应复现 104 场双方遮蔽、16 场正常视野未互见、176 场分离后未重聚、16 场接触。对分离后行为另列符合前置条件的场数及剩余完整窗，不能从原总分母剔除 H01、早停或未重见场次。留出主比较只看正常视野双神经 Both 与 Off，同一布局须两个方向都重聚才得分，双方仍各为 0/8。补充 16 场须标出 8 场重复及 4 场接触。相同输入两次生成的数值明细应逐字节一致。
 
 **回归反例。** 用合成轨迹验证错时互见、19/20 窗边界、单侧打断、回填但仍不可见、重见后再次丢失、重聚后接触、599/600 区间、航向跨 0°、阈值等号与末窗残缺。删窗、重复、调序、串席、错批、伪造可见位或改写结果即使重算文件摘要也须拒绝。历史批次没有正向重聚，正例只能证明判定逻辑可用。
+
+**本地验收（2026-12-16）。** [逐场表与命令](flybrain-companion.md#stages)已实现。独立从完整窗连续段提取事件，与原计数、原投影区间和逐帧结伴评分核对。三批共 356,704 个完整双机窗，176 场合格分离确认后剩余 191,872 窗，两席均无重见。原分母及评分如上。补充批次 14,776 个完整窗，不参与主比较。两个新目录下的三份 JSON 逐字节相同。Native 回归 868 项通过。角度等号按换算后的实际航向差验证，原阈值不加容差。
 
 <a id="companion-search"></a>
 ### 11.24　MA-04　怎样分别检验主动发现与失去同伴后的搜索

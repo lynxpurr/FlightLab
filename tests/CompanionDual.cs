@@ -85,6 +85,7 @@ static partial class CompanionBatch
             {
                 var episode = ClosedLoop(root, study, c);
                 runs.Add(c, episode);
+                study.Inspect?.Invoke(episode);
                 if (layout == Layout.Original && c is { Driver: Driver.Neural, Mode: Mode.Dual, Memory: Trial.Off })
                     VerifyTwin(episode);
                 var run = episode.Run;
