@@ -55,9 +55,9 @@ static partial class CompanionBatch
             RunFixedChannels(root, model.Readout, verify);
             return;
         }
-        if (stage == "delayed")
+        if (stage is "delayed" or "channels")
         {
-            RunDelayed(root, model.Readout, verify);
+            RunDelayed(root, model.Readout, verify, stage == "channels");
             return;
         }
         if (stage == "stop-search")

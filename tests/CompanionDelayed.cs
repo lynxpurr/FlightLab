@@ -22,8 +22,9 @@ static partial class CompanionBatch
         return new(from, last.Tick, end, spans, steps, steps >= TogetherSteps && end == OpenEnd.Complete);
     }
 
-    static void RunDelayed(string root, LandmarkFit fit, string? verify)
+    static void RunDelayed(string root, LandmarkFit fit, string? verify, bool channels)
     {
+        using var report = channels ? new ChannelReport(root, verify) : null;
         int[] offsets = [0, 100, 300];
         var controls = new List<LateControl>();
         var trials = new List<LateTrial>();
@@ -36,6 +37,7 @@ static partial class CompanionBatch
             if (a.Released == null || b.Released == null)
                 throw new InvalidDataException($"MA-04 missing release in delayed control {key}");
             controls.Add(new(key, c, Assess(pair.Run, true, true, key), a, b));
+            report?.Record(key, c, pair.Run);
             foreach (int offset in offsets)
             {
                 int delay = SelectedWindows + offset;
@@ -51,8 +53,14 @@ static partial class CompanionBatch
                     if (delta.A.Returned != a.Returned || delta.B.Returned != b.Returned)
                         throw new InvalidDataException($"MA-04 mismatched return prefix {delta.Key}");
                     trials.Add(new(p, full, Terminal(delta.Key, test.Run, from)));
+                    report?.Compare(root, fit, controls[^1], pair, test, trials[^1]);
                 }
             }
+        }
+        if (report != null)
+        {
+            report.Finish(controls, trials, offsets);
+            return;
         }
         var transitions = trials.GroupBy(t => new { t.Probe.Pilot, t.Probe.DelayWindows, t.Probe.Contrast.Mask })
             .Select(g => new
