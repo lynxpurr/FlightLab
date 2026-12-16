@@ -2,7 +2,7 @@
 
 **FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.49　|　2026-12-16　|　研究功能未发布**
 
-**0.49 本地验证**　[MA-04 逐场失败表](flybrain-companion.md#stages)已复算三批 312 场及补充 16 场。176 场分离确认后没有重见。[已见条件搜索](#companion-search)在 H02～H08 观察到重聚。后续增加[本机转向辅助](flybrain-companion-turns.md#matrix)后，部分方向达到持续结伴。[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
+**0.49 本地验证**　[MA-04 逐场失败表](flybrain-companion.md#stages)已复算三批 312 场及补充 16 场。176 场分离确认后没有重见。[已见条件搜索](#companion-search)在 H02～H08 观察到重聚。后续增加[本机转向辅助](flybrain-companion-turns.md#matrix)后，部分方向达到持续结伴。[撤除标记](flybrain-companion-turns.md#feedback)显示，接管后该批航迹不依赖同伴的后续标记。[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
 
 **0.48 开发进展**　[CT-10 独立闭环](flybrain-coast-topology.md#paired-results)已完成 440 个回合。保留直连的三张重排图使用原读出或各自重新拟合的读出时，均在两引擎各通过 20/20，零接触。L1 改变了操纵和净距，原图未显示通过率优势。
 
@@ -61,7 +61,7 @@
 
 **开发基线**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 于 2026-12-16 将[纵向偏移](#vertical)、[v6 闭环](flybrain-rate-v6.md#run)、[等待代价](flybrain-wait-cost.md#run)及 0.46 验收计划合入 `develop` 的 [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
 
-**本地修订**　0.49 完成双机分阶段诊断与规则、直传搜索对照。0.48 完成[独立配对试飞](flybrain-coast-topology.md#paired-results)。0.47 完成[保留直连的构图](flybrain-coast-topology.md#results)和[信号与拟合](flybrain-coast-topology.md#signal-results)。0.46 的等待实现及海岸调度对照在 PR #14 合入后完成。上述本地工作未计入该次 Windows 检查。
+**本地修订**　[PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 已将 0.46～0.49 合入 `develop` 的 `a6bd9b8`，含双机分阶段诊断与规则、直传搜索对照。合入后在本机补充[转向和反馈对照](flybrain-companion-turns.md#feedback)。0.48 完成[独立配对试飞](flybrain-coast-topology.md#paired-results)。0.47 完成[保留直连的构图](flybrain-coast-topology.md#results)和[信号与拟合](flybrain-coast-topology.md#signal-results)。0.46 的等待实现及海岸调度对照在 PR #14 合入后完成。[PR #15 合并后的 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49801190129)未覆盖后续转向和反馈对照。
 
 **历次修订**　0.46 验证[延后观察](#adaptive-wait)和[覆盖不足时的处理](#adaptive-coverage)，完成[海岸计时基线](#coast-next)。0.45 完成[同窗比较](#rate-dev)、[v6 独立闭环](#rate-trial)、[未定回退复核](#rate-followup)和[固定等待代价](#wait-cost)。0.44 完成[观测时长和判据复核](flybrain-duration.md)，列出[验收方法](#duration)和 [v6 准备条件](#v6)。0.43 实现 [`avoid precision`](flybrain-precision.md#run)，记录三档搜索、完整双眼反例与未解项，分开规划[观测时长和判据](#duration)。0.42 汇总[全部未定窗](flybrain-vertical.md#inventory)，明确[区间精度与歧义复核](#precision)的输入、对照和验收。0.41 增加[纵向偏移与漂移区间](#vertical)，分列可用、回退、缺失和跨阈值未定的情况。0.40 记录[只读灰度的两行估计](#symmetry)及单列反例。0.39 增加[逐窗与亚像素复核结果](flybrain-sampling.md)及下一步的图像输入限制。0.38 同步集成状态，明确[观测时长与像素采样的开发复核](#sampling)。未修改驾驶实现或登记判据。0.37 增加 [v5 提前判断评测](#timing)，独立登记第 23 窗决策及净距判据。0.36 更新集成状态并提出等待代价问题。0.35 新增 [v3 固定感觉诊断](flybrain-route-v3.md#probe)和[独立登记的 v4 视线漂移评测](#bearing)。沿用 0.34 的[逐步航迹复核与分层评测](#route-recovery)、0.32 的[横穿配对评测](#vision-v2)、0.31 的[实时双眼和横穿诊断](#vision-next)、[MA-04 视野诊断](flybrain-companion.md#sight)及 0.30 的[双眼回放规则](#vision-replay)。保留默认 Original、模型和原评分。
 
@@ -531,6 +531,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 复核 · 0.46 | [自适应等待](#adaptive-wait)与[覆盖判定](#adaptive-coverage) | 6,144 对已见历史逐条一致，已检查异常回退、分母及无样本处理。尚未登记新试飞 |
 | 复核 · 0.49 | [MA-04 原记录](flybrain-companion.md#inventory) | 三批 312 场及补充 16 场离线复算通过。补充批次含 8 场重复条件，首次留出原评分不变 |
 | 本地验证 · 0.49 | [分阶段诊断](#companion-stages) | 328 场逐场复算，两次输出逐字节相同。[搜索对照](#companion-search)在已见条件下完成 780 场。独立试飞另行登记 |
+| 本地验证 · 0.49 补充 | [重见后转向与反馈](flybrain-companion-turns.md#feedback) | 112 场短测、140 场时长对照、1,160 场矩阵和 224 场标记撤除对照。包含重复条件。反向转弯接管后未见后续同伴反馈改变航迹 |
 | 提案 · 0.50 | [AF-05 探索驱动](#exploration-next) | 先验证覆盖、重访、提前终止和随机对照，再分离外部驱动与神经响应 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
@@ -1154,6 +1155,10 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
 **[独立核对](flybrain-companion-turns.md#audit)。** 244 个基线逐项复现原搜索，669,842 个接管窗和 220 组镜像配对汇总通过复核。最后方位组 22 个成功方向中，首次达标区间延续到终场的有 14 个。首个达标的 5 秒内共 2,200 个采样时刻，全部为单侧可见。达标不能说明双方持续互见。
 
 **后续标记的作用。** 在 H02～H08 的原搜索与 90 窗双方反向转弯中，分别保留标记、只撤 A、只撤 B、双方撤除。以各自第一次重见的实际提交为界，下一窗开始撤除。不改重见窗，不从参照场读取时刻。对比原驾驶指令、实际操纵和全程航迹，单列接触或早停。该诊断不再按正常视野计重聚成绩。
+
+**[撤除对照结果](flybrain-companion-turns.md#feedback)。** 224 场中含 56 个完整标记参照。撤除后，原搜索 84 场的航迹全部改变，单席撤除时有 12 场接触。双方反向转弯的 84 场中，36,076 个单席窗的原驾驶指令发生变化，实际操纵和双机航迹始终与各自参照相同。由此可把本批已见条件的维持效果定位到本机定时转向和改平辅助。不能据此推断持续跟随、自发合作或神经拓扑优势。
+
+**下一步的验收条件。** 若研究持续跟随，先在已见布局对照固定时长接管和释放横向控制权。按统一时限释放后，记录每席可见覆盖、接管前后实际指令、退出距离或航向范围的时刻及接触。再用相同的标记撤除对照检验后续输入能否改变实际操纵。保留现有计分与两种固定方向。不得把旁观距离或达标时刻用于释放。暂缓独立评测和双神经。
 
 <a id="exploration-next"></a>
 ### 11.25　0.50 提案　AF-05 无指定航路的探索基线

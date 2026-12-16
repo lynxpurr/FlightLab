@@ -122,6 +122,27 @@ static partial class CompanionBatch
                 { Basis = basis with { Assist = Assist.FixedRight } } }, control.Run));
         reject("fabricated joint frame", "inconsistent post-turn spans", () =>
             Ranges(run.Run, changed with { Post = changed.Post! with { Joint = 0 } }));
+        var hidden = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, true, plan, plan, Trial.AOnly);
+        VerifySearch(scene, hidden, Assist.LastSide, Assist.LastSide, null, plan, plan, Trial.AOnly);
+        var cut = CompareFeedback(basis.Key, TurnMode.Opposite, Trial.AOnly, run, hidden);
+        check("first local return delivered, later markers suppressed on A only",
+            cut.A.Returned == changed.A.Reacquired && cut.A.MaskFrom == cut.A.Returned + 6 &&
+            cut.A.FirstMarkerDifference == cut.A.MaskFrom && cut.A.FirstPulseDifference == cut.A.MaskFrom &&
+            cut.B is { MaskFrom: null, FirstMarkerDifference: null, ChangedPilotWindows: 0 });
+        check("post-return feedback changes underlying pilot but not overridden actions",
+            cut.A.FirstPilotDifference == cut.A.MaskFrom + 1 && cut.A.ChangedPilotWindows > 0 &&
+            cut.A.ChangedAppliedWindows == 0 && cut.SameFlight && cut.CommonFrames == 7201);
+        reject("feedback mask omitted from replay", $"turn mismatch A at {cut.A.MaskFrom}", () =>
+            VerifySearch(scene, hidden, Assist.LastSide, Assist.LastSide, null, plan, plan));
+        reject("feedback mask crossed seats", $"turn mismatch A at {cut.A.MaskFrom}", () =>
+            VerifySearch(scene, hidden, Assist.LastSide, Assist.LastSide, null, plan, plan, Trial.BOnly));
+        var rawMask = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, false, mask: Trial.Both);
+        VerifySearch(scene, rawMask, Assist.LastSide, Assist.LastSide, null, mask: Trial.Both);
+        var effect = CompareFeedback(basis.Key, TurnMode.Off, Trial.Both, control, rawMask);
+        check("original search responds to post-return feedback", !effect.SameFlight &&
+            effect.A.FirstAppliedDifference == effect.A.MaskFrom + 1 &&
+            effect.B.FirstAppliedDifference == effect.B.MaskFrom + 1 &&
+            effect.FirstFrameDifference == effect.A.FirstAppliedDifference);
         run.Actions[0][0] = run.Actions[0][0] with { Tick = 0 };
         reject("forged return action tick", "turn mismatch", () =>
             VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan));

@@ -1,7 +1,7 @@
 """Counterexamples for local MA-04 turn timing and observer-only statistics."""
 import unittest
 
-from companion_turn_audit import check_post, check_seat, visibility
+from companion_turn_audit import check_post, check_probe, check_seat, visibility
 
 
 def flight():
@@ -45,6 +45,21 @@ class TurnAuditTests(unittest.TestCase):
         actions[-1].update(Yaw=1, Direction=1)
         with self.assertRaisesRegex(ValueError, "action"):
             check_seat(row, "A", seen, actions)
+
+    def test_mask_distinguishes_underlying_and_applied_controls(self):
+        base = dict(Flight=dict(Steps=7200, End="Complete"), A=dict(Reacquired=36), B=dict(Reacquired=54))
+        left = dict(Returned=36, MaskFrom=42, FirstMarkerDifference=42, FirstPulseDifference=42,
+                    FirstPilotDifference=43, ChangedPilotWindows=1, FirstAppliedDifference=None, ChangedAppliedWindows=0)
+        right = dict(Returned=54, MaskFrom=None, FirstMarkerDifference=None, FirstPulseDifference=None,
+                     FirstPilotDifference=None, ChangedPilotWindows=0, FirstAppliedDifference=None, ChangedAppliedWindows=0)
+        probe = dict(A=left, B=right, Mode="Opposite", Mask="AOnly", FirstFrameDifference=None,
+                     SameFlight=True, CommonFrames=7201, Steps=7200, End="Complete")
+        check_probe(probe, base)
+        for change in (dict(Mask="BOnly"), dict(Mode="Off"), dict(A=left | dict(MaskFrom=36)),
+                       dict(A=left | dict(FirstPulseDifference=48)), dict(B=right | dict(FirstMarkerDifference=60)),
+                       dict(FirstFrameDifference=43), dict(A=left | dict(ChangedAppliedWindows=1))):
+            with self.assertRaises(ValueError):
+                check_probe(probe | change, base)
 
     def test_joint_must_be_intersection(self):
         row, log = flight(), spans()

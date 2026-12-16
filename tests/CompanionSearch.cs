@@ -127,7 +127,7 @@ static partial class CompanionBatch
     // Rebuild the input from the two committed poses, then reconstruct each
     // local state from its own raw prefix. No PairClock or incremental state.
     static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct,
-        TurnRule turnA = default, TurnRule turnB = default)
+        TurnRule turnA = default, TurnRule turnB = default, Trial mask = Trial.Off)
     {
         var actual = pair.Run;
         var left = scene.Start(Seat.A);
@@ -144,6 +144,9 @@ static partial class CompanionBatch
             var frame = replay.Frames[^1];
             var self = frame.At(seat);
             var other = frame.At(PairClock.Peer(seat));
+            // Reconstruct the mask from committed samples only. The return
+            // itself must be delivered before any later marker is removed.
+            if (Enabled(mask, seat) && TurnPrefix(log, default).Returned != null) allowed = false;
             var marker = allowed ? LandmarkScene.Project(self.Position, self.Attitude, other.Position) : default;
             var sense = new PairSense(self.Local, new(marker.Visible, marker.Azimuth, marker.Elevation, 0), PairSignal.None);
             var q = new PairRequest(replay.Id.Run, seat, session, log.Count, frame.Tick, sense);

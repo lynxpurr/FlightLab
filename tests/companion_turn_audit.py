@@ -188,7 +188,72 @@ def check_repeats(source, pilot, duration, rows):
                                     for p in ("Teacher", "Direct")})
 
 
-def audit(search, pilot, duration, matrix):
+def check_probe(r, base):
+    mask = r["Mask"]
+    changes = []
+    for a in "AB":
+        seat = r[a]
+        require(seat["Returned"] == base[a]["Reacquired"] and seat["Returned"] is not None, "probe return")
+        start = seat["Returned"] + 6 if mask in ("Both", a + "Only") else None
+        require(start == seat["MaskFrom"], "mask onset")
+        if start is not None:
+            # In these recorded pairs both pilots see the next sample. Check
+            # that the intervention actually changed their local inputs.
+            require((seat["FirstMarkerDifference"], seat["FirstPulseDifference"], seat["FirstPilotDifference"]) ==
+                    (start, start, start + 1), "withdrawal timing")
+        for command in ("Pilot", "Applied"):
+            t, count = seat["First" + command + "Difference"], seat["Changed" + command + "Windows"]
+            require((count == 0 and t is None) or (count > 0 and t is not None and t % 6 == 1 and 0 < t < r["CommonFrames"]
+                    and count <= len(range(t, r["CommonFrames"], 6))), "command timing")
+        if r["Mode"] == "Off":
+            require(seat["FirstAppliedDifference"] == seat["FirstPilotDifference"] and
+                    seat["ChangedPilotWindows"] == seat["ChangedAppliedWindows"], "unassisted command")
+        if seat["FirstAppliedDifference"] is not None:
+            changes.append(seat["FirstAppliedDifference"])
+    require(min(changes, default=None) == r["FirstFrameDifference"] and r["SameFlight"] == (not changes),
+            "probe frame")
+    if not changes:
+        for a in "AB":
+            if r[a]["MaskFrom"] is None:
+                require(all(r[a][k] is None for k in ("FirstMarkerDifference", "FirstPulseDifference",
+                                                      "FirstPilotDifference")), "unmasked seat")
+        require((r["Steps"], r["End"]) == (base["Flight"]["Steps"], base["Flight"]["End"]), "probe end")
+
+
+def check_feedback(data, summary, rows):
+    """Match the additional marker-withdrawal probes to the unmasked matrix."""
+    require(data["Format"] == "FLY-004/ma-04-turns-feedback-v1" and
+            all(data[k] == summary[k] for k in ("Engine", "Hz", "WindowSteps", "ShortSteps", "SelectedWindows",
+                                               "FrozenPlan", "FrozenCandidate")), "feedback protocol")
+    arms = {(r["Case"]["Basis"]["Key"], r["Case"]["Mode"]): r for r in rows.values()
+            if r["Case"]["Basis"]["Layout"]["Name"].startswith("H") and r["Case"]["Basis"]["Assist"] == "LastSide"
+            and (r["Case"]["Mode"], r["Case"]["Seats"]) in (("Off", "Off"), ("Opposite", "Both"))}
+    expected = {(k, m, mask) for k, m in arms for mask in ("Off", "AOnly", "BOnly", "Both")}
+    require(len(data["Rows"]) == data["Flights"] == len(expected) == 224 and
+            data["Steps"] == sum(r["Steps"] for r in data["Rows"]), "feedback size")
+    groups = defaultdict(list)
+    for r in data["Rows"]:
+        k, mode, mask = r["Key"], r["Mode"], r["Mask"]
+        require((k, mode, mask) in expected, "unexpected or duplicate probe")
+        expected.remove((k, mode, mask))
+        base = arms[k, mode]
+        require(r["End"] in ("Complete", "Contact", "Boundary") and 0 < r["Steps"] <= 7200 and
+                (r["End"] != "Complete" or r["Steps"] == 7200) and
+                r["CommonFrames"] == min(r["Steps"], base["Flight"]["Steps"]) + 1, "probe horizon")
+        check_probe(r, base)
+        groups[mode, mask].append(r)
+    require(len(data["Groups"]) == len(groups) == 8, "feedback groups")
+    for g in data["Groups"]:
+        members = groups.pop((g["Key"]["Mode"], g["Key"]["Mask"]))
+        require(g == dict(Key=g["Key"], Flights=len(members), Identical=sum(r["SameFlight"] for r in members),
+                          Ends=Counter(r["End"] for r in members),
+                          ChangedPilotWindows=sum(r[a]["ChangedPilotWindows"] for r in members for a in "AB"),
+                          ChangedAppliedWindows=sum(r[a]["ChangedAppliedWindows"] for r in members for a in "AB")),
+                "probe totals")
+    print("PASS feedback", data["Flights"], "flights,", data["Steps"], "steps")
+
+
+def audit(search, pilot, duration, matrix, feedback=None):
     source = read(search / "summary.json")
     short = read(pilot / "pilot.json")
     sweep = read(duration / "duration.json")
@@ -233,10 +298,13 @@ def audit(search, pilot, duration, matrix):
     for key, result in results.items():
         print(*key, dict(result))
     print("PASS MA-04 turns", dict(totals))
+    if feedback is not None:
+        check_feedback(read(feedback / "feedback.json"), summary, rows)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("search", "pilot", "duration", "matrix"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--feedback", type=Path, help="additional mask report directory")
     audit(**vars(parser.parse_args()))
