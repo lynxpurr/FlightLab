@@ -75,6 +75,59 @@ if ($LASTEXITCODE -ne 0) { throw 'CT-08 verification failed' }
 | 相同观测下的传递 | 读取 [CT-04](flybrain-coast-training.md#results) 原留出及公开回归中的 80 个 B 回合、54,927 窗。原图、三张重排图和 P 逐回合重置，依次接收相同观测，初相种子 86431 | 原图首先复现归档。分引擎列出有刺激和全零刺激窗、18 路计数差异、静默比例、首次分歧窗与步号、限幅前后双精度指令及实际单精度操纵。此项不授予闭环成绩 |
 | 匹配拟合 | 使用原 16 个训练和 8 个验证回合。固定训练尺度，沿用九系数无截距岭回归，依次尝试 0.001、0.01、0.1、1。按验证集限幅后偏航均方误差选模，平局取首项 | 复核原图 B0 与连续映射 D 的拟合，再对三图分别拟合一次。逐图保存特征秩、各档误差、系数与摘要。保留静默和零秩，冻结读出与重训结果分开 |
 
+<a id="signal-results"></a>
+### 2026-12-16　CT-09 复算与冻结
+
+先提交登记 `e5454e6`，再用 `7baa537` 一次抽取并封存。20 个变体通过几何预检。完成 [采集](../flybrain/coast_signals.py)、[拟合](../flybrain/coast_signal_fit.py)和[逐窗复算](../flybrain/coast_signal_report.py)后，保存[本轮承诺和冻结摘要](flybrain-coast-frozen-v1.json)。此时尚未使用 CT-10 的新布局试飞。
+
+**原读出下，三张重排图表现不同。** L1 比原图有 12,958 个窗口的单精度偏航不同，L2 为 0，L3 为 12。差异均来自第 17 路计数（从 1 起算），且都在有刺激的窗口。L1 的最大偏航指令差为 0.04032，L3 为 0.00504。其余 17 路逐窗一致。这些均是将同一观测输入两个计算过程得到的差异，不能推算两场独立飞行的成败。
+
+| 引擎与旧布局 | 全部 | 有刺激 | 全零 | P 双精度差异 | L1 计数及单精度差异 | L2 | L3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Native 原留出 | 13,737 | 7,625 | 6,112 | 2,014 | 3,241 | 0 | 0 |
+| Native 公开 | 13,728 | 7,784 | 5,944 | 1,932 | 3,244 | 0 | 0 |
+| Chrono 原留出 | 13,734 | 7,581 | 6,153 | 1,997 | 3,247 | 0 | 6 |
+| Chrono 公开 | 13,728 | 7,608 | 6,120 | 2,004 | 3,226 | 0 | 6 |
+
+各组全零窗的读出静默率为 100%，有刺激窗为 0%。P 的独立标量累加与原图在限幅前后各有 7,947 个双精度差异，转为单精度后全部一致。另以 CT-05 旧回归的 P 记录逐窗核对输入脉冲和三种指令表示，54,927 窗全部相符。每种原读出的计数、限幅前后与实际精度差异窗数见表，P 的计数差异为 0。L1 在每组 16/20 个回合出现差异，L3 仅在 Chrono 的原留出 3/20、公开 6/20 个回合出现差异。
+
+**拟合。** 原图与三张重排图分别重置并运行 71,385 窗，共 285,540 窗。B0 先逐条重现神经回复和原始训练、验证特征。使用 10,974 个训练窗和 5,484 个验证窗，五组的训练特征秩均为 9。每个神经读出对应的训练、验证静默窗分别为 5,616、2,804。
+
+| 读出 | 岭系数 | 验证偏航均方误差 |
+|---|---:|---:|
+| D | 0.001 | 0.000170620156212 |
+| B0 | 0.1 | 0.001282790350496 |
+| L1R | 0.1 | 0.001286270947604 |
+| L2R | 0.1 | 0.001275145291025 |
+| L3R | 0.1 | 0.001275145291025 |
+
+B0 与 D 的权重和各档误差精确复现。L2、L3 在训练和验证时分别有 5,214、2,612 窗全网脉冲摘要不同，18 路读出计数却全部相同，所以两者各档权重相同。原评测的 54,927 窗中，两图全网脉冲摘要有 28,660 窗不同，读出计数仅有 12 窗不同。换成各自拟合的读出后，L1R、L2R、L3R 与 B0 的单精度偏航在 30,598 个有刺激窗全部不同。应分开解释更换读出和固定读出的对照。
+
+<a id="signal-run"></a>
+### 复现 CT-09
+
+沿用上方构图的研究环境。将 `$d` 设为 CT-04 根目录，`$ct05` 设为 CT-05 根目录，`$graphs` 指向 CT-08 原构图目录。先检查 [CT-08 摘要](#results)。新实验的 `$work` 必须在仓库外。每条命令都须检查退出码，失败即停并保留现场。已有批次使用原目录，直接运行最后一条只读核验。重新抽取会产生新的承诺，不能复现本次封存。
+
+```powershell
+$work = Join-Path $env:USERPROFILE ("FlightLab-CT09-" + [guid]::NewGuid().ToString("N"))
+$seal = "$work\reserve\commitment.txt"
+$inputs = @($d, "$ct05\fit\controls.json", $seal, "$work\collection", "$work\fit")
+.\FlyBrain.cmd coast signals reserve "$work\reserve"
+if ($LASTEXITCODE) { throw 'reservation' }
+.\FlyBrain.cmd coast signals collect "$d" "$graphs" "$seal" "$work\collection" --jobs 6
+if ($LASTEXITCODE) { throw 'collection' }
+.\FlyBrain.cmd coast signals fit @inputs
+if ($LASTEXITCODE) { throw 'fit' }
+.\FlyBrain.cmd coast signals verify-fit @inputs
+if ($LASTEXITCODE) { throw 'fit verification' }
+.\FlyBrain.cmd coast signals report @inputs "$work\report"
+if ($LASTEXITCODE) { throw 'report' }
+.\FlyBrain.cmd coast signals verify @inputs "$work\report"
+if ($LASTEXITCODE) { throw 'report verification' }
+```
+
+`collect` 先从状态、世界与通信复算 CT-04，再验证 CT-08 图与缓存。并行数 1～8，网络与相位逐回合隔离。拟合仅取教师回合，评测记录在冻结后用于逐窗对照。`verify` 从所存特征和原始观测重新拟合、重建指令与汇总，对照逐窗文件摘要。复算不重复运行脉冲网络，如需复跑可用同一承诺和全新采集目录，对照 `index.json` 摘要。
+
 <a id="holdout"></a>
 
 ## CT-10　新布局独立闭环
