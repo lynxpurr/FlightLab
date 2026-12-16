@@ -24,6 +24,11 @@ public partial class Field
             "chrono" => Solver.Chrono,
             _ => Solver.Native
         };
+        if (!smoke && OS.GetCmdlineUserArgs().Contains("--coast-timing"))
+        {
+            TimeCoast();
+            return;
+        }
         StartCoast(matrix ? "S1" : "S5");
         if (smoke) CoastSmoke(matrix, capture);
         else StartSound();
@@ -36,7 +41,7 @@ public partial class Field
         try
         {
             physics.Select(coastSolver);
-            run = new CoastGameRun(ProjectSettings.GlobalizePath("res://"), physics, judge, coastModel, coastDecisionProbe);
+            run = new CoastGameRun(ProjectSettings.GlobalizePath("res://"), physics, judge, coastModel, coastDecisionProbe, coastTiming?.Clock);
             LoadFlight(run.Session.Plane, bound: true, course: judge);
             coastRun = run;
             coastLabel = run.Policy == "R" ? "规则教师 R" : run.Registered ? "Coast-B0" : "Coast-B0 · 复现";
@@ -89,6 +94,7 @@ public partial class Field
 
     void UpdateCoastPilot()
     {
+        coastTiming?.Frame();
         CollectCoastPilots();
         if (coastRun is { Closing.IsCompleted: true } run)
         {
@@ -134,6 +140,10 @@ public partial class Field
     {
         var run = coastRun!;
         if (slow && ++tick % 4 != 0) return;
+        var probe = coastTiming;
+        long start = probe == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        int before = run.Session.Judge.Tick;
+        bool pending = run.Session.Pending != null;
         try
         {
             for (int i = 0; i < (fast ? 4 : 1); i++)
@@ -156,6 +166,10 @@ public partial class Field
             hud.SolverMessage = "驾驶中断    F  手动接管    R  重试";
             try { physics.Bind(live, true); }
             catch (Exception ex) { BridgeError(ex); }
+        }
+        finally
+        {
+            probe?.Poll(start, before, pending, run.Session);
         }
     }
 }

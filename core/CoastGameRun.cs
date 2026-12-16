@@ -50,7 +50,7 @@ internal sealed class CoastGameRun
     string FileName(string name) => Path.Combine(Folder, name);
 
     public CoastGameRun(string root, Dynamics physics, CoastJudge judge, string? model,
-        Action<int, Controls>? afterDecision = null)
+        Action<int, Controls>? afterDecision = null, CoastStepClock? clock = null)
     {
         if (CoastModel.Hash(Path.Combine(root, "docs", "flybrain-coast-v1.json")) != CoastModel.SuiteHash)
             throw new InvalidDataException("Changed coast-v1 suite");
@@ -79,7 +79,7 @@ internal sealed class CoastGameRun
                 var result = protocol.Decide(obs, tick, worker.Exchange);
                 afterDecision?.Invoke(tick, result);
                 return result;
-            });
+            }) { Clock = clock };
             states.WriteLine(LevelLog.Header);
             Record();
             Ready = Task.Run(() => protocol.Start(worker.Exchange));

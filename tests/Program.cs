@@ -165,7 +165,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
-            Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture <candidate>|--teacher [native|chrono]");
+            Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture|timing <candidate>|--teacher [native|chrono]");
             Console.Error.WriteLine("FlyBrain.cmd coast verify-game <recording> [<candidate> [--against <CT04-evaluation>]]");
             Console.Error.WriteLine("FlyBrain.cmd coast game-check <candidate> [native|chrono] | coast verify-game-set <file> <candidate> [--against <CT04-evaluation>]");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");

@@ -10,6 +10,7 @@ internal sealed class CoastSession
     Task<Controls>? pending;
     Controls held;
     bool stopped;
+    public CoastStepClock? Clock { get; init; }
     public Flight Plane => plane;
     public CoastJudge Judge { get; }
     public Task? Pending => pending;
@@ -41,13 +42,20 @@ internal sealed class CoastSession
             if (pending == null)
             {
                 var observation = CoastObservation.Capture(level, plane, Judge);
-                pending = Task.Run(() => decide(observation, k));
+                Clock?.Dispatch(k);
+                pending = Task.Run(() =>
+                {
+                    var action = decide(observation, k);
+                    Clock?.Available();
+                    return action;
+                });
                 return false;
             }
             if (!pending.IsCompleted) return false;
             held = pending.GetAwaiter().GetResult();
             pending = null;
             AppliedWindows++;
+            Clock?.Apply(k);
         }
         try
         {

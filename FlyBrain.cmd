@@ -41,6 +41,7 @@ if /i "%~1"=="twin" if /i "%~2"=="capture" goto twingame
 if /i "%~1"=="coast" if /i "%~2"=="demo" goto coastgame
 if /i "%~1"=="coast" if /i "%~2"=="smoke" goto coastgame
 if /i "%~1"=="coast" if /i "%~2"=="game-check" goto coastgame
+if /i "%~1"=="coast" if /i "%~2"=="timing" goto coastgame
 if /i "%~1"=="coast" if /i "%~2"=="capture" goto coastgame
 dotnet run --project tests/Checks.csproj -- flybrain %*
 exit /b %errorlevel%
@@ -147,6 +148,8 @@ if /i "%~1"=="twin" (
 if /i "%~1"=="coast" (
     if /i "%~2"=="demo" (
         "%ENGINE%\%MONO%.exe" --path . -- --coast-game
+    ) else if /i "%~2"=="timing" (
+        "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-game --coast-timing
     ) else if /i "%~2"=="capture" (
         "%ENGINE%\%MONO%_console.exe" --audio-driver Dummy --path . -- --coast-capture
     ) else (
