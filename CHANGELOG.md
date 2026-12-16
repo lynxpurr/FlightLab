@@ -2,6 +2,8 @@
 
 ## 开发中 · 尚未发布
 
+- [CT-07](docs/flybrain-coast-timing.md) 新增 `coast timing`，记录原调度下的带界面帧间隔、决策耗时和接管响应。两引擎、两种驾驶共 12 个计时回合，实测约 0.833×。
+
 - [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 将 FlyBrain 0.41～0.46 合入 `develop`。加入纵向采样、区间精度、v6 避让评测与等待代价复核。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。该次合入包含自适应等待的验收计划。
 
 - [FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)新增两份独立等待实例及 `avoid adaptive`。逐条核对[三批 6,144 对已见历史](docs/flybrain-rates.md#adaptive-replay)，补齐缺眼、截止、时钟与覆盖反例。未登记 v7，保留原驾驶和评分。

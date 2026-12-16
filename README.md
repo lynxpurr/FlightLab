@@ -180,7 +180,7 @@ python setup.py
 
 0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。另用[80 场直传复核](docs/flybrain-wait-cost.md#results)比较不同等待时长的净距。
 
-0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。[下一步](ROADMAP.md#flybrain-tasks)先验证独立等时对照和覆盖统计，海岸带界面计时可并行开展。
+0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。本地开发分支已完成[独立等时对照](docs/flybrain-rates.md#adaptive-replay)和[覆盖检查](docs/flybrain-spec.md#adaptive-coverage)。[海岸带界面基线](docs/flybrain-coast-timing.md)在两引擎、两种驾驶下均约 0.833×。
 
 ## 双机共享时钟（MA-01）
 
