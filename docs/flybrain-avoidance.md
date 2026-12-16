@@ -6,7 +6,7 @@
 
 **[v2 横穿评测](flybrain-avoidance-v2.md#results)**　分别检验水平位移回填和扩大方向权重。神经完整视觉下原版、双边缘、宽方向分别完成 4、4、8 组，共 8 组。宽方向横偏更大。单帧和直传也能完成相同组数。下文保留原版证据。
 
-**后续评测**　[v3 航路恢复](flybrain-route-v3.md#results)检验外部航向辅助，[v4 视线漂移](flybrain-bearing-v4.md#results)检验何时保持直行，[v5 提前判断](flybrain-timing-v5.md#results)另测缩短等待的净距收益和误判。各批使用各自的几何和判据。[观测时长和亚像素复核](flybrain-sampling.md#run)使用已见 v4、v5 记录，另列实际图像、连续投影与偏移后重新成像的读数。
+**后续评测**　[v3 航路恢复](flybrain-route-v3.md#results)检验外部航向辅助，[v4 视线漂移](flybrain-bearing-v4.md#results)检验何时保持直行，[v5 提前判断](flybrain-timing-v5.md#results)另测缩短等待的净距收益和误判。[v6 区间速率](flybrain-rate-v6.md#results)在同一第 23 窗更换位置估计与判据。各批使用各自的几何和判据。[观测时长和亚像素复核](flybrain-sampling.md#run)使用已见 v4、v5 记录，另列实际图像、连续投影与偏移后重新成像的读数。
 
 <a id="run"></a>
 

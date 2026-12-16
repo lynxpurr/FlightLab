@@ -7,28 +7,45 @@ static partial class ExplorationBatch
     const int BearingDecision = 32 * Exploration.WindowSteps;
     const decimal DriftLimit = .35m;
 
-    enum BearingMode { Off, Wait, Drift, Wait23, Early }
+    enum BearingMode { Off, Wait, Drift, Wait23, Early, Rate }
     static int DecisionTick(BearingMode mode) =>
-        mode is BearingMode.Wait23 or BearingMode.Early ? 23 * Exploration.WindowSteps : BearingDecision;
-    static bool UsesDrift(BearingMode mode) => mode is BearingMode.Drift or BearingMode.Early;
+        mode is BearingMode.Wait23 or BearingMode.Early or BearingMode.Rate ? 23 * Exploration.WindowSteps : BearingDecision;
+    static bool UsesDrift(BearingMode mode) => mode is BearingMode.Drift or BearingMode.Early or BearingMode.Rate;
     sealed record BearingSample(int Tick, bool Waiting, bool Suppressed, bool StereoHistory,
-        decimal? ChangePx, double RawDirection, double RawMotion);
+        decimal? ChangePx, double RawDirection, double RawMotion)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public RateChoice? Rate { get; init; }
+    }
 
     // Only already-delivered stereo readings are eligible. Freeze the
     // decision even if a target later disappears or the vehicle starts turning.
-    sealed class BearingHistory(bool measure, int decision = BearingDecision)
+    sealed class BearingHistory(bool measure, int decision = BearingDecision, bool rate = false)
     {
         // Accumulate decimal pixels so eight identical 0.35 shifts stay on
         // the registered inclusive boundary rather than drifting above it.
+        readonly RateHistory? history = rate && measure ? new(256) : null;
+        readonly RateDecision? policy = rate ? new(RateRule.Quarter, false) : null;
         decimal first, last;
         bool available = measure;
         decimal? change;
         int next;
 
-        public BearingSample Update(int tick, VisualReading? delivered, double direction, double motion)
+        public BearingSample Update(int tick, VisualReading? delivered, double direction, double motion, Exposure? pixels = null)
         {
             if (tick != next) throw new InvalidDataException("AF-04 discontinuous bearing history");
             next += Exploration.WindowSteps;
+            if (policy != null)
+            {
+                if (tick > 0 && tick <= decision)
+                {
+                    var shift = history?.Add(tick, pixels);
+                    if (tick == decision) policy.Decide(tick / Exploration.WindowSteps, shift);
+                }
+                bool pending = tick < decision;
+                return new(tick, pending, pending || policy.Choice!.Suppressed, history?.Available == true,
+                    null, direction, motion) { Rate = policy.Choice };
+            }
             if (available && tick > 0 && tick <= decision)
             {
                 if (delivered is { Left: { } l, Right: { } r })
@@ -49,7 +66,7 @@ static partial class ExplorationBatch
 
         public AvoidInput Filter(AvoidInput input, out BearingSample sample)
         {
-            sample = Update(input.Request.Tick, input.Delivered, input.Signal[0], input.Signal[1]);
+            sample = Update(input.Request.Tick, input.Delivered, input.Signal[0], input.Signal[1], input.Pixels);
             if (!sample.Suppressed) return input;
             var signal = input.Signal.ToArray();
             signal[0] = signal[1] = 0;
@@ -65,7 +82,7 @@ static partial class ExplorationBatch
             new AvoidLayout($"G{i + 1:00}", (float)(p.d - p.F * p.V / 100.0), p.F, p.V, 0, 8)).ToArray();
     }
 
-    static AvoidCase[] BearingPlan(bool timing = false)
+    static AvoidCase[] BearingPlan(bool timing = false, bool rate = false)
     {
         var modes = new List<(VisualVariant Variant, bool Assist, BearingMode Mode)>
         {
@@ -75,12 +92,13 @@ static partial class ExplorationBatch
             (VisualVariant.Wide, true, BearingMode.Wait),
             (VisualVariant.Wide, true, BearingMode.Drift)
         };
-        if (timing)
+        if (timing || rate)
         {
             modes.Add((VisualVariant.Wide, true, BearingMode.Wait23));
             modes.Add((VisualVariant.Wide, true, BearingMode.Early));
         }
-        return (from layout in timing ? TimingLayouts() : BearingLayouts()
+        if (rate) modes.Add((VisualVariant.Wide, true, BearingMode.Rate));
+        return (from layout in rate ? RateLayouts() : timing ? TimingLayouts() : BearingLayouts()
          from heading in new[] { 15, -15 } from mode in modes
          from driver in new[] { Pilot.Direct, Pilot.Neural } from view in Enum.GetValues<ViewMode>()
          select new AvoidCase(layout, heading, driver, view)

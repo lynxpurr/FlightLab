@@ -5,8 +5,8 @@ static partial class ExplorationBatch
     // One offset in the original direction for both eyes and the whole
     // prefix. Reflect its sign for the mirrored flight's camera coordinates.
     static readonly decimal[] PhaseOffsets = [0, -.125m, .125m, -.25m, .25m, -.375m, .375m, -.5m, .5m];
-    sealed record PhaseFrame(Exposure Image, decimal CentreX, int ClippedEyes);
-    sealed record PhaseHistory(decimal OffsetPx, decimal CameraOffsetPx, PhaseFrame[] Frames);
+    sealed record PhaseFrame(Exposure Image, decimal CentreX, int ClippedEyes, double LeftX, double RightX);
+    sealed record PhaseHistory(decimal OffsetPx, decimal CameraOffsetPx, PhaseFrame[] Frames, decimal VerticalPx = 0);
     sealed record PhaseWindow(string Flight, Pilot Driver, bool Conflict, int Window,
         decimal OffsetPx, decimal CameraOffsetPx, int ClippedEyes, int MissingEyes,
         decimal? FirstBiasPx, decimal? RecentBiasPx, DriftReading? Synthetic, decimal? BiasPx, bool? Flipped);
@@ -22,37 +22,39 @@ static partial class ExplorationBatch
             VisualSensor.DiscPixel(u, VisualSensor.Height + .5 - y, radius) != 0;
     }
 
-    static PhaseFrame RasterizePhase(AvoidFrame frame, float radius, decimal cameraOffset)
+    static PhaseFrame RasterizePhase(AvoidFrame frame, float radius, decimal cameraOffset, decimal vertical = 0)
     {
         var p = CameraTarget(frame);
         double scale = VisualSensor.Focal / (double)-p.Z;
-        double y = VisualSensor.Height * .5 - p.Y * scale, r = radius * scale;
+        double y = VisualSensor.Height * .5 - p.Y * scale + (double)vertical, r = radius * scale;
         int clipped = 0;
-        EyeImage? Eye(double eye)
+        double Project(double eye) => VisualSensor.Width * .5 + (p.X - eye) * scale + (double)cameraOffset;
+        double left = Project(-VisualSensor.BaselineM * .5), right = Project(VisualSensor.BaselineM * .5);
+        EyeImage? Eye(double x)
         {
-            double x = VisualSensor.Width * .5 + (p.X - eye) * scale + (double)cameraOffset;
             var crop = VisualSensor.Render(x, y, r);
             if (crop != null && DiscClipped(x, y, r)) clipped++;
             return crop;
         }
-        var image = new Exposure(frame.Aircraft.Tick, Eye(-VisualSensor.BaselineM * .5), Eye(VisualSensor.BaselineM * .5));
-        return new(image, (decimal)(VisualSensor.Width * .5 + p.X * scale) + cameraOffset, clipped);
+        var image = new Exposure(frame.Aircraft.Tick, Eye(left), Eye(right));
+        return new(image, (decimal)(VisualSensor.Width * .5 + p.X * scale) + cameraOffset, clipped, left, right);
     }
 
-    static PhaseHistory SamplePhase(AvoidCase c, AvoidTrace trace, decimal offset)
+    static PhaseHistory SamplePhase(AvoidCase c, AvoidTrace trace, decimal offset, decimal vertical = 0)
     {
         decimal cameraOffset = Math.Sign(c.Heading) * offset;
+        bool original = offset == 0 && vertical == 0;
         var frames = new PhaseFrame[32];
         for (int i = 0; i < frames.Length; i++)
         {
             int tick = i * VisualSensor.Period;
-            var frame = RasterizePhase(trace.World[tick], c.Layout.Radius, cameraOffset);
-            if (frame.Image.Tick != tick || cameraOffset == 0 && !SameExposure(frame.Image, trace.Inputs[i].Captured))
+            var frame = RasterizePhase(trace.World[tick], c.Layout.Radius, cameraOffset, vertical);
+            if (frame.Image.Tick != tick || original && !SameExposure(frame.Image, trace.Inputs[i].Captured))
                 throw new InvalidDataException($"AF-04 sampling mismatch {c.Name()} exposure {tick}");
             // Use the actual delivered crop downstream once the zero render passes.
-            frames[i] = cameraOffset == 0 ? frame with { Image = trace.Inputs[i].Captured } : frame;
+            frames[i] = original ? frame with { Image = trace.Inputs[i].Captured } : frame;
         }
-        return new(offset, cameraOffset, frames);
+        return new(offset, cameraOffset, frames, vertical);
     }
 
     static IEnumerable<PhaseWindow> PhaseWindows(SamplingWindow[] windows, PhaseHistory history)
@@ -84,7 +86,7 @@ static partial class ExplorationBatch
                 decimal shift = WindowShift(centres);
                 synthetic = new(shift, shift / w.IntervalSeconds);
             }
-            if (history.OffsetPx == 0 && synthetic != w.Delivered)
+            if (history.OffsetPx == 0 && history.VerticalPx == 0 && synthetic != w.Delivered)
                 throw new InvalidDataException($"AF-04 zero shift mismatch {w.Flight} {w.Window}");
             yield return new(w.Flight, w.Driver, w.Conflict, w.Window, history.OffsetPx, history.CameraOffsetPx,
                 clipped, missing, missing == 0 ? errors.Take(8).Average() : null,

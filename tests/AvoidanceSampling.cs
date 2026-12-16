@@ -53,12 +53,28 @@ static partial class ExplorationBatch
             };
         }).ToArray();
 
-    static void DiagnoseSampling(string root, string summaryHash, AvoidIndex batch, Dictionary<AvoidCase, AvoidTrace> traces)
+    static void DiagnoseSampling(string root, string summaryHash, AvoidIndex batch,
+        Dictionary<AvoidCase, AvoidTrace> traces, string mode, TimeSpan replay)
     {
         bool timing = batch.Format == TimingProtocol;
         var flights = BearingPlan(timing).Where(c => c.View == ViewMode.Full && c.Bearing == BearingMode.Drift)
             .ToDictionary(c => c, c => ObservationTimes(c, traces[c],
                 timing ? traces[c with { Bearing = BearingMode.Early }] : null));
+        if (mode == "rates")
+        {
+            DiagnoseRates(root, summaryHash, batch.Format, traces, flights);
+            return;
+        }
+        if (mode == "precision")
+        {
+            DiagnosePrecision(root, summaryHash, batch.Format, traces, flights, replay);
+            return;
+        }
+        if (mode == "vertical")
+        {
+            DiagnoseVertical(root, summaryHash, batch.Format, traces, flights);
+            return;
+        }
         var windows = flights.Values.SelectMany(rows => rows).ToArray();
         int zeroEyeChecks = 0;
         var phases = new List<PhaseWindow>();

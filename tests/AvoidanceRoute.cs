@@ -44,7 +44,7 @@ static partial class ExplorationBatch
          select new AvoidCase(layout, heading, driver, view) { Variant = mode.Item1, Assisted = mode.Item2 }).ToArray();
 
     static bool Conflict(AvoidLayout l) => l.Name is "R01" or "R02" or "R05" or "R06" or "G01" or "G02" or "G05" or "G06" or
-        "T01" or "T02" or "T05" or "T06";
+        "T01" or "T02" or "T05" or "T06" or "Q01" or "Q02" or "Q05" or "Q06";
 
     // Run the prescribed reference before any tested controller. Compare every
     // blind world with this independent, zero-lateral trajectory during replay.

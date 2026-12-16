@@ -15,6 +15,8 @@ static partial class ExplorationBatch
         public BearingScore? Bearing { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public TimingScore? Timing { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public RateScore? Rate { get; init; }
     }
     sealed record AvoidPair(string Test, string Control, int LastCommonStep, int? FirstPulse, int? FirstAction,
         int? FirstPosition, double? MinimumChangeM, bool SameWorld);
@@ -44,8 +46,12 @@ static partial class ExplorationBatch
 
     public static void Avoidance(string root, string mode, string? folder = null, string? source = null)
     {
-        bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing";
-        if (mode is "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "recompute" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" && source == null) throw new InvalidDataException("Missing AF-02 source");
+        bool record = mode is "neural" or "check" or "regression" or "holdout" or "route" or "bearing" or "timing" or "rate";
+        var replay = mode == "precision" ? System.Diagnostics.Stopwatch.StartNew() : null;
+        bool bearingDiagnostic = mode is "prefix" or "sampling" or "vertical" or "precision" or "rates";
+        if (source == null && (mode == "rate-windows" || bearingDiagnostic || record && mode != "check" ||
+            mode is "recompute" or "history" or "crossing" or "optics" or "onset"))
+            throw new InvalidDataException("Missing AF-02 source");
         var dir = Path.GetFullPath(folder ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-af04-{Guid.NewGuid():N}"));
         bool neural = source != null;
@@ -68,6 +74,7 @@ static partial class ExplorationBatch
                 "route" => RouteProtocol,
                 "bearing" => BearingProtocol,
                 "timing" => TimingProtocol,
+                "rate" => RateProtocol,
                 _ => AvoidProtocol
             };
             AvoidPass(root, dir, model, null, neural, format);
@@ -78,15 +85,20 @@ static partial class ExplorationBatch
             throw new InvalidDataException("Use the original AF-04 archive for v1 diagnostics");
         if (mode == "onset" && saved.Format != RouteProtocol)
             throw new InvalidDataException("Use the AF-04 v3 archive for onset diagnostics");
-        if (mode is "prefix" or "sampling" && saved.Format is not (BearingProtocol or TimingProtocol))
+        if (mode == "rate-windows" && saved.Format != RateProtocol)
+            throw new InvalidDataException("Use an AF-04 v6 archive for rate window diagnostics");
+        if (bearingDiagnostic && saved.Format is not (BearingProtocol or TimingProtocol))
             throw new InvalidDataException("Use an AF-04 v4 or v5 archive for bearing diagnostics");
         var plots = mode == "report" ? new List<object>() : null;
         var probes = mode == "history" ? new List<AvoidTrace>() : null;
         var crossing = mode is "crossing" or "optics" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
-        var diagnostic = mode is "onset" or "prefix" or "sampling" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
+        var diagnostic = bearingDiagnostic || mode is "onset" or "rate-windows" ? new Dictionary<AvoidCase, AvoidTrace>() : null;
         var routeScores = AvoidPass(root, dir, model, saved, mode == "recompute", saved.Format, plots, probes, crossing, diagnostic);
-        if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
-        else if (mode == "sampling") DiagnoseSampling(root, Hash(Path.Combine(dir, "summary.json")), saved, diagnostic!);
+        if (mode == "rate-windows") DiagnoseRateWindows(root, Hash(Path.Combine(dir, "summary.json")), diagnostic!);
+        else if (mode == "prefix") DiagnosePrefixes(diagnostic!, saved.Format == TimingProtocol);
+        else if (mode is "sampling" or "vertical" or "precision" or "rates")
+            DiagnoseSampling(root, Hash(Path.Combine(dir, "summary.json")), saved, diagnostic!,
+                mode, replay?.Elapsed ?? TimeSpan.Zero);
         else if (diagnostic != null) DiagnoseOnset(root, saved, model!, diagnostic);
         if (mode == "optics") DiagnoseOptics(root, saved, crossing!);
         else if (crossing != null) DiagnoseCrossing(root, saved, model!, crossing);
@@ -100,11 +112,13 @@ static partial class ExplorationBatch
     {
         bool neural = model != null;
         bool variants = format != AvoidProtocol;
-        bool timing = format == TimingProtocol;
+        bool rate = format == RateProtocol;
+        bool timing = rate || format == TimingProtocol;
         bool bearing = timing || format == BearingProtocol;
         bool route = bearing || format == RouteProtocol;
         var (registration, expected) = format switch
         {
+            RateProtocol => ("flybrain-rate-v6-plan.md", RatePlanHash),
             TimingProtocol => ("flybrain-timing-v5-plan.md", TimingPlanHash),
             BearingProtocol => ("flybrain-bearing-v4-plan.md", BearingPlanHash),
             RouteProtocol => ("flybrain-route-v3-plan.md", RoutePlanHash),
@@ -112,7 +126,7 @@ static partial class ExplorationBatch
         };
         if (variants && (!neural || Hash(Path.Combine(root, "docs", registration)) != expected))
             throw new InvalidDataException("AF-04 requires frozen registration and AF-02 source");
-        var cases = bearing ? BearingPlan(timing) : route ? RoutePlan() : variants ? VariantPlan(format) : AvoidPlan(neural);
+        var cases = bearing ? BearingPlan(timing, rate) : route ? RoutePlan() : variants ? VariantPlan(format) : AvoidPlan(neural);
         int horizon = route ? RouteSteps : AvoidLayout.Steps;
         string routesFile = Path.Combine(dir, "routes.json");
         string summary = Path.Combine(dir, "summary.json");
@@ -121,10 +135,12 @@ static partial class ExplorationBatch
         var plan = Encode(new
         {
             Format = format, Solver = Solver.Native, Hz = 120, WindowSteps, Steps = horizon,
-            AircraftRadius = PairClock.Radius, Assist = timing ? "height-speed-v1; Return, Wait, Drift, Wait23, Early: compass yaw" :
+            AircraftRadius = PairClock.Radius, Assist = rate ? "height-speed-v1; Return, Wait, Drift, Wait23, Early, Rate: compass yaw" :
+                timing ? "height-speed-v1; Return, Wait, Drift, Wait23, Early: compass yaw" :
                 bearing ? "height-speed-v1; Return, Wait, Drift: compass yaw" :
                 route ? "height-speed-v1; Return only: compass yaw" : "height-speed-v1",
-            Encoding = timing ? $"Original/Wide/Return/Wait/Drift/Wait23/Early; registration {TimingPlanHash}" :
+            Encoding = rate ? $"Original/Wide/Return/Wait/Drift/Wait23/Early/Rate; registration {RatePlanHash}" :
+                timing ? $"Original/Wide/Return/Wait/Drift/Wait23/Early; registration {TimingPlanHash}" :
                 bearing ? $"Original/Wide/Return/Wait/Drift; registration {BearingPlanHash}" :
                 route ? $"Original/Wide/Return; registration {RoutePlanHash}" : variants
                 ? $"Original/Rim/Wide; gain >= {MinimumGain}/8, no new failures; registration {VariantPlanHash}"
@@ -148,6 +164,8 @@ static partial class ExplorationBatch
         var returnCosts = new List<CommonCost>();
         var earlyCosts = new List<CommonCost>();
         var directions = new List<TimingDirection>();
+        var rateDirections = new List<RateDirection>();
+        var rateCosts = new List<CommonCost>();
         using var worker = compute ? new LandmarkBrain(root) : null;
         if (worker != null && worker.Profile != model!.Network) throw new InvalidDataException("AF-04 network identity");
         var runs = new List<AvoidRun>();
@@ -165,7 +183,7 @@ static partial class ExplorationBatch
             var control = c.Variant == VisualVariant.Original ? null : block[c.Baseline()];
             if (references != null)
                 measurements.Add(c, (trace.Run.End, MeasureRoute(c, trace, references[(c.Layout, c.Heading)], control)));
-            ReturnContrast? alternate = null, drift = null;
+            ReturnContrast? alternate = null, drift = null, early = null;
             if (c.Layout.Name == "Crossing" && c.Driver is Pilot.Neural or Pilot.Direct)
                 crossing?.Add(c, trace);
             if (c.View == ViewMode.Full && (bearing ? c.Assisted : c.Driver == Pilot.Neural))
@@ -202,6 +220,14 @@ static partial class ExplorationBatch
                     }
                     alternate = Contrast(BearingMode.Off);
                     if (c.Bearing == BearingMode.Drift) returnCosts.Add(alternate.Cost);
+                    else if (c.Bearing == BearingMode.Rate)
+                    {
+                        drift = Contrast(BearingMode.Drift);
+                        early = Contrast(BearingMode.Early);
+                        rateCosts.AddRange([alternate.Cost, drift.Cost, early.Cost]);
+                        if (c.Driver == Pilot.Neural && c.View == ViewMode.Full)
+                            rateDirections.Add(RateTrialRow(c, block, measurements));
+                    }
                     else
                     {
                         earlyCosts.Add(alternate.Cost);
@@ -213,7 +239,7 @@ static partial class ExplorationBatch
                 }
             }
             if (c.Driver == Pilot.Neural) pairs.Add(CompareAvoid(trace, block[c with { Driver = Pilot.Direct }]));
-            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null, alternate, drift));
+            plots?.Add(AvoidPlot(c, trace, control, route ? measurements[c].Result : null, alternate, drift, early));
         }
         worker?.Close();
         string results = Encode(pairs);
@@ -227,12 +253,18 @@ static partial class ExplorationBatch
         RouteScore[]? routeScores = null;
         BearingScore? bearingScore = null;
         TimingScore? timingScore = null;
+        RateScore? rateScore = null;
         if (route)
         {
-            if (timing) timingScore = ScoreTiming(directions);
+            if (rate) rateScore = ScoreRate(rateDirections);
+            else if (timing) timingScore = ScoreTiming(directions);
             else if (bearing) bearingScore = ScoreBearing(measurements);
             else routeScores = [ScoreRoute(true, measurements), ScoreRoute(false, measurements)];
-            var metrics = timing
+            var metrics = rate
+                ? Encode(new { Scores = rateScore, Runs = cases.Select(c => measurements[c].Result),
+                    Directions = rateDirections, DriftVsReturn = returnCosts, EarlyContrasts = earlyCosts,
+                    RateContrasts = rateCosts })
+                : timing
                 ? Encode(new { Scores = timingScore, Runs = cases.Select(c => measurements[c].Result),
                     Directions = directions, DriftVsReturn = returnCosts, EarlyContrasts = earlyCosts })
                 : bearing
@@ -242,7 +274,7 @@ static partial class ExplorationBatch
             else if (File.ReadAllText(routesFile) != metrics) throw new InvalidDataException("AF-04 changed route metrics");
         }
         var index = Encode(new AvoidIndex(format, neural, Hash(planFile), Hash(pairsFile), runs.ToArray())
-            { Scores = scores, RoutesHash = route ? Hash(routesFile) : null, Bearing = bearingScore, Timing = timingScore });
+            { Scores = scores, RoutesHash = route ? Hash(routesFile) : null, Bearing = bearingScore, Timing = timingScore, Rate = rateScore });
         if (saved == null) File.WriteAllText(summary, index);
         else if (File.ReadAllText(summary) != index || File.ReadAllText(pairsFile) != results)
             throw new InvalidDataException("AF-04 changed summary or comparisons");
@@ -252,6 +284,7 @@ static partial class ExplorationBatch
             foreach (var score in routeScores) Console.WriteLine(Encode(score));
         if (bearingScore != null && compute && saved != null) Console.WriteLine(Encode(bearingScore));
         if (timingScore != null && compute && saved != null) Console.WriteLine(Encode(timingScore));
+        if (rateScore != null && compute && saved != null) Console.WriteLine(Encode(rateScore));
         string method = saved == null ? "recorded" : compute ? "recomputed" : "offline";
         int windows = runs.Where(r => r.Name.Contains("-Neural-")).Sum(r => r.Windows);
         Console.WriteLine($"PASS AF-04 {method}: {runs.Count} flights, {runs.Sum(r => r.Steps)} steps, " +
