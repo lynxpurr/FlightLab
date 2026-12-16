@@ -6,7 +6,7 @@
 
 **原开发结果**　失去同伴后保留最后方位 1 秒，能改变规则教师和冻结神经驾驶员的转向。没有观察到重见。同编码直传逐帧复现了神经条件下的双机状态。[Shallow 单侧视野诊断](#visibility)在记忆全关时复现接触，仅一侧接收同伴标记时完成全场。
 
-[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages)
+[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages) · [七批操纵与反馈对照](flybrain-companion-release.md#inventory) · [下一轮通道检查](flybrain-spec.md#companion-channels)
 
 <a id="first"></a>
 
@@ -266,7 +266,7 @@
 
 [重见后的转向辅助](flybrain-companion-turns.md#matrix)使用相同布局，在首次重见后接管横滚与偏航。最后方位搜索后，双方按首次方位反向转弯 90 窗再改平，教师和直传分别有 6/7 和 5/7 个镜像对达到持续结伴。[后续标记撤除对照](flybrain-companion-turns.md#feedback)显示，接管后没有观察到持续跟随同伴的反馈。该辅助仅限已见条件开发。
 
-[交还控制与停搜](flybrain-companion-release.md#stop-search)保留前 90 窗反向转弯，随后让原驾驶恢复横向操纵。最后方位组两席都停止失联搜索后，教师和直传均有 5/7 个镜像对持续达标。[延迟撤除标记](flybrain-companion-release.md#delayed)复核了后续观测对终场距离的作用。达标场次中只有一席持续看得见对方。
+[交还控制与停搜](flybrain-companion-release.md#stop-search)保留前 90 窗反向转弯，随后让原驾驶恢复横向操纵。最后方位组两席都停止失联搜索后，教师和直传均有 5/7 个镜像对持续达标。[延迟撤除标记](flybrain-companion-release.md#delayed)复核了后续观测对终场距离的作用。最后方位组 20 个达标方向中只有一席持续看得见对方。固定方向组还出现过双方均不可见却几何达标的场次。
 
 ## 后续独立评测
 
