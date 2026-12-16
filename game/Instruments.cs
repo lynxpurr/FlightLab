@@ -95,11 +95,25 @@ public partial class Instruments : Control
             if (index == Labels.Length - 1) SelectWind?.Invoke();
         }
     }
+    // Tiles use a fixed palette and corner radii. Keep one native style per
+    // combination instead of leaving every frame's resources to the finalizer.
+    readonly Dictionary<(Color, int), StyleBoxFlat> tileStyles = new();
+
+    public override void _ExitTree()
+    {
+        foreach (var style in tileStyles.Values) style.Dispose();
+        tileStyles.Clear();
+    }
+
     void Tile(float x, float y, float w, float h, Color color, int radius = 10)
     {
-        var b = new StyleBoxFlat { BgColor = color };
-        b.SetCornerRadiusAll(radius);
-        DrawStyleBox(b, new Rect2(x, y, w, h));
+        if (!tileStyles.TryGetValue((color, radius), out var style))
+        {
+            style = new StyleBoxFlat { BgColor = color };
+            style.SetCornerRadiusAll(radius);
+            tileStyles.Add((color, radius), style);
+        }
+        DrawStyleBox(style, new Rect2(x, y, w, h));
     }
     void Txt(float x, float y, string s, int size, Color color, bool mono = false, bool center = false)
     {
