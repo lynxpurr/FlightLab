@@ -45,14 +45,16 @@ static partial class ExplorationBatch
             }
         }
 
-        AdaptiveWait Series(ViewMode view, int last, int gap = 0, bool clipped = false)
+        AdaptiveWait Series(ViewMode view, int last, int gap = 0, bool clipped = false,
+            WaitPolicy policy = WaitPolicy.Adaptive)
         {
-            var path = new AdaptiveWait(a, view, WaitPolicy.Adaptive);
+            var session = policy == WaitPolicy.Adaptive ? a : b;
+            var path = new AdaptiveWait(session, view, policy);
             for (int n = 1; n <= last; n++)
             {
                 var image = Image(n);
                 if (n == gap) image = image with { Left = clipped ? image.Left! with { X = 0 } : null };
-                path.Deliver(a, n, n * 6, image);
+                path.Deliver(session, n, n * 6, image);
             }
             return path;
         }
@@ -67,6 +69,20 @@ static partial class ExplorationBatch
         check("adaptive single and masked bypass estimation even with valid pixels",
             new[] { ViewMode.Image, ViewMode.Blind }.All(v => Series(v, 32) is
                 { Failure: WaitFailure.View, Suppressed: false, Choice: { Window: 23, State: RateState.Unavailable } }));
+        foreach (var view in Enum.GetValues<ViewMode>())
+        {
+            bool SameFallback(int gap, bool clipped)
+            {
+                var path = Series(view, 33, gap, clipped);
+                var control = Series(view, 33, gap, clipped, WaitPolicy.EqualTime);
+                return path.Choice == control.Choice && path.Failure == control.Failure &&
+                    path.FailedAt == control.FailedAt && path.FirstUncertain == control.FirstUncertain &&
+                    !path.Suppressed && !control.Suppressed;
+            }
+            check($"adaptive independent fallback and late lock {view}",
+                SameFallback(0, false) && SameFallback(23, false) &&
+                SameFallback(25, true) && SameFallback(32, false));
+        }
         var early = Series(ViewMode.Full, 24);
         early.Finish(OpenEnd.Contact);
         check("adaptive early stop preserves the pending state", early is

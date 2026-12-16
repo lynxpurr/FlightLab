@@ -53,6 +53,8 @@
 
 **0.46 合入前盘点。** 截至 `50d7aa9`，功能分支有 26 笔本地提交未进入本地 `develop`，共同祖先为 `02740e1`。本次用独立脚本复核 [v6 的 768 场和网格](docs/flybrain-rate-v6.md#run)、[固定等待的 80 场](docs/flybrain-wait-cost.md#run)，并从 G、T、Q 归档及诊断表按驾驶复算延迟分布。沿用原网络重算与本机回归记录，未新增试飞或远端检查。
 
+**0.46 合入后本地开发（2026-12-16）。** `4a54017` 增加独立等待状态，`fb50311` 从 G/T/Q 逐步复算，`6c1ac55` 核对覆盖分母和失败反例。`b67d392` 记录 CT-07 原调度。Native 831 项、含 PyChrono 的 1,029 项、相机 17 项、Python 标准库 43 项和研究环境 34 项通过。另查模拟协议、常规 Godot、Native 教师和 Chrono B0 的暂停、回放分支、接管与故障恢复。带界面计时与无窗口回归分开。未重跑 AF-04 神经网络，未新增正式留出或远端 CI。
+
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
 ## 从 v0.1.0 到 v0.2.0

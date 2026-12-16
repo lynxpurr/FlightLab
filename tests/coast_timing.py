@@ -1,6 +1,6 @@
 """Independently reconstruct CT-07 callback counts and wall-clock distributions."""
 import argparse
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from hashlib import sha256
 from itertools import product
@@ -46,6 +46,8 @@ def reconstruct(row, freq):
     for call in calls:
         begin, end = call["Begin"], call["End"]
         require(previous <= begin <= end and call["Tick"] == tick and call["Pending"] is pending, "poll clock")
+        frame = bisect_right(frames, begin)
+        require(frame == len(frames) or frames[frame] >= end, "frame inside physics poll")
         previous = end
         steps = call["Steps"]
         require(steps in (0, 1) and tick < row["Tick"], "skipped or excess step")
@@ -75,6 +77,30 @@ def reconstruct(row, freq):
     return counts, samples, (finish-start)/freq
 
 
+def takeover(row, freq):
+    # The hotkey can arrive either during a held action or with a new
+    # request outstanding. A canceled request has no application timestamp.
+    key, confirmed = row["Key"], row["Confirmed"]
+    calls, frames = row["Calls"], row["Frames"]
+    require(row["Finish"] == 0 and row["Start"] < key < confirmed <= row["Closed"]
+            and row["Tick"] >= 12 and calls and frames, "takeover clock")
+    require(key <= frames[-1] <= confirmed and all(x < y for x, y in zip(frames, frames[1:])),
+            "missing HUD update")
+    end = len(calls)
+    while end and calls[end-1]["Steps"] == 0:
+        end -= 1
+    require(end and calls[-1]["End"] <= key, "post-takeover poll")
+    finish = calls[end-1]["End"]
+    reconstruct(dict(row, Calls=calls[:end], Frames=[t for t in frames if t <= finish], Finish=finish), freq)
+    previous = finish
+    for i, call in enumerate(calls[end:]):
+        require(call["Tick"] == row["Tick"] and row["Tick"] % 6 == 0 and
+                call["Pending"] is (i > 0) and call["InFlight"] is True and
+                previous <= call["Begin"] <= call["End"] <= key, "canceled request")
+        previous = call["End"]
+    return end < len(calls)
+
+
 def metadata(path, row, model_hash, freq):
     folder = row["Folder"]
     require(Path(folder).name == folder and folder.endswith("-coast-game-" + row["Session"]), "folder")
@@ -98,13 +124,11 @@ def metadata(path, row, model_hash, freq):
                     require(packet["episode"] == row["Session"] and packet["tick"] == window["Tick"], side)
                 elapsed = (window["Available"] - window["Dispatch"]) * 1000 / freq
                 require(0 <= msg["ElapsedMs"] <= elapsed + .0001, "communication outside decision")
+    require(summary["Windows"] == len(row["Windows"]) and summary["BranchTick"] is None, "summary windows")
     if row["Role"] == "Takeover":
-        require(summary["End"] == "Takeover" and summary["Score"] is None and row["Tick"] >= 12 and
-                row["Launch"] < row["Start"] <= row["Key"] <= row["Confirmed"] <= row["Closed"] and
-                row["Finish"] == 0, "takeover")
+        require(summary["End"] == "Takeover" and summary["Score"] is None, "takeover")
     else:
         require(summary["End"] == "Complete" and row["Key"] is None and row["Confirmed"] is None and
-                summary["Windows"] == len(row["Windows"]) and
                 summary["Score"]["Termination"]["Tick"] == row["Tick"], "incomplete trial")
     return summary
 
@@ -126,7 +150,8 @@ def cell(path, data, model_hash, sessions):
         sessions.add(row["Session"])
         summary = metadata(path, row, model_hash, freq)
         if row["Role"] == "Takeover":
-            print(*ident, "takeover ms", round((row["Confirmed"]-row["Key"])*1000/freq, 4))
+            pending = takeover(row, freq)
+            print(*ident, "takeover ms", round((row["Confirmed"]-row["Key"])*1000/freq, 4), "pending", pending)
             continue
         identity = (summary["StateHash"], summary["WorldHash"], summary["Score"])
         if baseline is None:

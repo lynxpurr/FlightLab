@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from coast_timing import percentiles, reconstruct
+from coast_timing import percentiles, reconstruct, takeover
 
 
 def episode():
@@ -18,7 +18,7 @@ def episode():
         poll(i, 1)
     poll(6, 0, queued=True)
     poll(6, 1, True)
-    return dict(Launch=1, Start=94, Finish=194, Closed=200, Tick=7, Calls=calls, Frames=[95, 107, 172],
+    return dict(Launch=1, Start=94, Finish=194, Closed=200, Tick=7, Calls=calls, Frames=[95, 107, 176],
                 Windows=[dict(Tick=0, Dispatch=101, Available=116, Apply=121),
                          dict(Tick=6, Dispatch=181, Available=185, Apply=191)])
 
@@ -28,11 +28,26 @@ class TimingTests(unittest.TestCase):
         counts, ms, wall = reconstruct(episode(), 1000)
         self.assertEqual(counts, dict(dispatch=2, wait=1, commit=7))
         self.assertEqual(wall, .1)
-        self.assertEqual(ms["frame"], [12, 65])
+        self.assertEqual(ms["frame"], [12, 69])
         self.assertEqual(ms["to_ready"], [15, 4])
         self.assertEqual(ms["to_apply"], [20, 10])
         self.assertEqual(ms["ready_to_apply"], [5, 6])
         self.assertEqual(percentiles(range(100, 0, -1)), [100, 50, 95, 99, 100])
+
+    def test_takeover_with_and_without_an_outstanding_request(self):
+        row = dict(episode(), Tick=12, Finish=0, Key=270, Confirmed=281, Closed=299, Frames=[95, 107, 176, 274])
+        for tick in range(7, 12):
+            begin = 200 + (tick - 7)*10
+            row["Calls"].append(dict(Begin=begin, End=begin+4, Steps=1, Tick=tick, Pending=False, InFlight=False))
+        self.assertFalse(takeover(row, 1000))
+        row["Calls"].append(dict(Begin=250, End=254, Steps=0, Tick=12, Pending=False, InFlight=True))
+        self.assertTrue(takeover(row, 1000))
+        for field, value in (("Key", 253), ("Confirmed", 273), ("Frames", [95, 107, 176])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                takeover(dict(row, **{field: value}), 1000)
+        row["Calls"][-1]["Pending"] = True
+        with self.assertRaises(ValueError):
+            takeover(row, 1000)
 
     def test_reject_reordered_changed_or_reused_actions(self):
         good = episode()
@@ -45,7 +60,7 @@ class TimingTests(unittest.TestCase):
             row[group][index].update(fields)
             with self.subTest(group=group, fields=fields), self.assertRaises(ValueError):
                 reconstruct(row, 1000)
-        for field, value in (("Windows", good["Windows"][:1]), ("Frames", [95, 95]),
+        for field, value in (("Windows", good["Windows"][:1]), ("Frames", [95, 95]), ("Frames", [95, 102]),
                              ("Finish", 190), ("Start", 101), ("Tick", 8)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 reconstruct(dict(good, **{field: value}), 1000)
