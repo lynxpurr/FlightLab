@@ -73,7 +73,17 @@ def terminal_loss(data):
                                      ("heading", max(headings) > 15)) if failed)
 
 
-def audit(model, channels, gaps):
+def distance_margin(data):
+    # Describe the existing upper distance limit, including the first endpoint.
+    # Do not classify a contact or truncated suffix as a successful flight.
+    tail = data["Distance"][6600:7201]
+    if len(tail) != 601:
+        return None
+    outside = [t for t, value in enumerate(tail, 6600) if value > 250]
+    return 250 - max(tail), len(outside), min(outside, default=None)
+
+
+def audit(model, channels, gaps, margins=False):
     base, s = (read(folder / "summary.json") for folder in (channels, gaps))
     refs = read(gaps / "controls.json")
     require(base["Format"] == "FLY-004/ma-04-turns-channels-v1" and s["Format"] == "FLY-004/ma-04-turns-gaps-v1"
@@ -130,6 +140,9 @@ def audit(model, channels, gaps):
                         "Gained" if outcome["MeetsLimit"] else "Neither")
                     g[status] += 1
                     recovery = after_gap(data, gap, pilot)
+                    if margins and block["Full"]["MeetsLimit"]:
+                        print(ref["Basis"]["Layout"]["Name"], pilot, delay, length, status,
+                              distance_margin(full), distance_margin(data))
                     if status == "Lost":
                         losses[length, recovery, terminal_loss(data)] += 1
                     if run["AgainstFull"]["FirstFrame"] is None:
@@ -151,4 +164,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("model", "channels", "gaps"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--margins", action="store_true",
+                        help="For each qualifying reference print layout, pilot, delay and length in windows, "
+                             "transition and both (250 m minus peak distance, endpoints above 250 m, first such tick)")
     audit(**vars(parser.parse_args()))

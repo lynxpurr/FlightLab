@@ -2,7 +2,7 @@
 import unittest
 
 from companion_channels_audit import active_arm
-from companion_gaps_audit import after_gap, restoration, terminal_loss
+from companion_gaps_audit import after_gap, distance_margin, restoration, terminal_loss
 
 
 class GapTests(unittest.TestCase):
@@ -41,9 +41,12 @@ class GapTests(unittest.TestCase):
     def test_distance_and_heading_are_separate(self):
         data = dict(Distance=[250]*7201, Heading=[15]*7201)
         self.assertEqual(terminal_loss(data), ())
+        self.assertEqual(distance_margin(data), (0, 0, None))
         data["Distance"][6600] = 251
+        self.assertEqual(distance_margin(data), (-1, 1, 6600))
         self.assertEqual(terminal_loss(data), ("far",))
         data["Heading"][7200] = 16
         self.assertEqual(terminal_loss(data), ("far", "heading"))
         data["Distance"].pop()
         self.assertEqual(terminal_loss(data), "early end")
+        self.assertIsNone(distance_margin(data))
