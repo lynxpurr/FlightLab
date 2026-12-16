@@ -29,9 +29,11 @@ static partial class CompanionBatch
         return new(status, elevation <= 30 * Flight.Rad ? az / Flight.Rad : null);
     }
 
-    static SightRow InspectSight(Episode episode, Meeting meeting)
+    static SightRow InspectSight(Episode episode, Meeting meeting) =>
+        InspectSight(episode.Run, meeting, episode.Case.Sees(Seat.A), episode.Case.Sees(Seat.B), episode.Case.Name());
+
+    static SightRow InspectSight(Trace run, Meeting meeting, bool seeA, bool seeB, string name)
     {
-        var run = episode.Run;
         var last = run.Frames[^1];
         int? start = meeting.FirstMutual == null ? 0 : meeting.Separated;
         ClosestAngle? closest = null;
@@ -40,11 +42,11 @@ static partial class CompanionBatch
         for (int i = 0; i < last.Tick / WindowSteps; i++)
         {
             var frame = run.Frames[i * WindowSteps];
-            var a = InspectMarker(frame.A, frame.B, episode.Case.Sees(Seat.A));
-            var b = InspectMarker(frame.B, frame.A, episode.Case.Sees(Seat.B));
+            var a = InspectMarker(frame.A, frame.B, seeA);
+            var b = InspectMarker(frame.B, frame.A, seeB);
             bool rawA = run.A[i].Request.Sense.Other.Visible, rawB = run.B[i].Request.Sense.Other.Visible;
             if ((a.Status == Sight.Visible) != rawA || (b.Status == Sight.Visible) != rawB)
-                throw new InvalidDataException($"MA-04 marker mismatch {episode.Case.Name()} tick {frame.Tick}");
+                throw new InvalidDataException($"MA-04 marker mismatch {name} tick {frame.Tick}");
             if (rawA) seenA++;
             if (rawB) seenB++;
             if (rawA && rawB) mutual++;
@@ -60,9 +62,9 @@ static partial class CompanionBatch
                 closest = new(frame.Tick, x, y, Vector3.Distance(frame.A.Position, frame.B.Position));
         }
         string outcome = last.End != OpenEnd.Complete ? last.End.ToString()! :
-            episode.Case.Mode == Mode.Blind ? "Masked" : meeting.FirstMutual == null ? "NeverMutual" :
+            !seeA && !seeB ? "Masked" : meeting.FirstMutual == null ? "NeverMutual" :
             meeting.Separated == null ? "NeverSeparated" : meeting.CompletedReunion ? "Reunited" : "NoReunion";
-        return new(episode.Case.Name(), last.End!.Value, last.Tick, outcome, meeting,
+        return new(name, last.End!.Value, last.Tick, outcome, meeting,
             seenA, seenB, mutual, recallA, recallB, start, closest, intervals);
     }
 

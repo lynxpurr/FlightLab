@@ -58,6 +58,12 @@ static partial class CompanionBatch
                 return Maintain(path, 0, OpenEnd.Complete).Sustained == p.Item4 &&
                     Together(path, OpenEnd.Complete).Sustained == p.Item4;
             }));
+        var track = new Trace(new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), frames[0]);
+        track.Frames.AddRange(frames.Skip(1));
+        track.Frames[^1] = track.Frames[^1] with { End = OpenEnd.Complete };
+        check("post-reunion audit separates frames and intervals",
+            InspectPost("fixture", track, 246, Maintain(track.Frames, 246, OpenEnd.Complete)) is
+                { Frames: 601, InBand: 601, Aligned: 601, Joint: 601, LongestSteps: 600 });
         frames[400] = frames[400] with { B = At(-179, 251) };
         check("one bad endpoint breaks both adjacent intervals", Maintain(frames, 0, OpenEnd.Complete) is
             { LongestStart: 401, LongestSteps: 445, Confirmed: null });

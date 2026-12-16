@@ -4,9 +4,9 @@
 
 [主规格 §11](flybrain-spec.md#autonomy) · [多机互动](flybrain-interaction.md#pairs) · [MA-03 长场基线](flybrain-twin.md#free) · [路线图](../ROADMAP.md#autonomy)
 
-**开发结果**　失去同伴后保留最后方位 1 秒，能改变规则教师和冻结神经驾驶员的转向。没有观察到重见。同编码直传逐帧复现了神经条件下的双机状态。[Shallow 单侧视野诊断](#visibility)在记忆全关时复现接触，仅一侧接收同伴标记时完成全场。
+**原开发结果**　失去同伴后保留最后方位 1 秒，能改变规则教师和冻结神经驾驶员的转向。没有观察到重见。同编码直传逐帧复现了神经条件下的双机状态。[Shallow 单侧视野诊断](#visibility)在记忆全关时复现接触，仅一侧接收同伴标记时完成全场。
 
-[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [分阶段规格](flybrain-spec.md#companion-stages)
+[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages)
 
 <a id="first"></a>
 
@@ -259,6 +259,10 @@
 | visibility 补充 | 0 | — | — | 0 | — |
 
 另以归档视野区间与补充批次原请求逐窗回查，核对分席事件、回填、短窗、最近步和净距。三批 312 场保留 104 场双方遮蔽、16 场 H01 仅 B 看见、176 场分离后无重见和 16 场接触。补充 16 场中双方遮蔽、仅 A 看见、仅 B 看见、接触各 4 场。原留出全开、全关仍各 0/8。
+
+## 已见条件的主动搜索
+
+[780 场规则与直传开发对照](flybrain-companion-search.md#run)使用 `companion search` 另建报告。H01 扫视只改善一个方向。H02～H08 的最后方位条件下，双方开启时两种驾驶各有 14/14 场完成重聚。每场都能找到逐帧相同的固定方向对照。重聚后没有一帧航向差达到 15° 以内。单侧遮蔽扫视与固定方向另有新增接触，详见[逐帧核对与限制](flybrain-companion-search.md#audit)。这些结果不计入首次独立留出。
 
 ## 后续独立评测
 

@@ -20,6 +20,9 @@ if (args.FirstOrDefault() == "flybrain")
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
+        else if (args is ["flybrain", "companion", "search", var searchModel, .. var verifySearch] &&
+            verifySearch is [] or ["--verify", _])
+            CompanionBatch.Search(Directory.GetCurrentDirectory(), searchModel, verifySearch.LastOrDefault());
         else if (args is ["flybrain", "companion", "stages", var stagesModel, var dual, var stageLayouts, var holdout, var visibility, .. var verifyStages] &&
             verifyStages is [] or ["--verify", _])
             CompanionBatch.Stages(Directory.GetCurrentDirectory(), stagesModel, [dual, stageLayouts, holdout, visibility],
@@ -180,6 +183,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
+            Console.Error.WriteLine("FlyBrain.cmd companion search <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion stages <AF-02> <dual> <layouts> <holdout> <visibility> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");
             Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");

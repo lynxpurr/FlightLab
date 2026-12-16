@@ -116,9 +116,11 @@ static partial class CompanionBatch
         return new(start, start + TogetherSteps, best, longest, start != null && end == OpenEnd.Complete);
     }
 
-    static Assessment Assess(Episode episode)
+    static Assessment Assess(Episode episode) =>
+        Assess(episode.Run, episode.Case.Sees(Seat.A), episode.Case.Sees(Seat.B), episode.Case.Name());
+
+    static Assessment Assess(Trace run, bool seeA, bool seeB, string name)
     {
-        var run = episode.Run;
         var last = run.Frames[^1];
         int count = last.Tick / WindowSteps, tail = last.Tick % WindowSteps;
         int decisions = count + (tail > 0 ? 1 : 0);
@@ -146,7 +148,7 @@ static partial class CompanionBatch
         var whole = Maintain(run.Frames, 0, end);
         var post = events.Reunion == null ? null : Maintain(run.Frames, events.Reunion.Confirmed, end);
         var meeting = ObserveMeeting(samples.Select(s => (s.A, s.B)), end);
-        var sight = InspectSight(episode, meeting);
+        var sight = InspectSight(run, meeting, seeA, seeB, name);
         int window = 0;
         foreach (var interval in sight.Intervals)
         {
@@ -162,7 +164,7 @@ static partial class CompanionBatch
             events.B.Recall.Sum(s => s.Windows) != sight.RecallB || meeting != new Meeting(events.FirstMutual?.Start,
                 events.Separation?.Start, events.Reunion?.Start, events.Scored) ||
             Together(run.Frames, end) != new Duration(whole.LongestSteps, whole.Sustained))
-            throw new InvalidDataException($"MA-04 stage disagreement {episode.Case.Name()}");
+            throw new InvalidDataException($"MA-04 stage disagreement {name}");
         var nearest = run.Frames.MinBy(f => f.Gap.Metres)!;
         return new(last.Tick, count, tail, partial, end, nearest.Gap.Metres, nearest.Tick, last.Gap.Metres,
             sight.Outcome, events, whole, post);
