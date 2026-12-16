@@ -63,6 +63,14 @@ if (args.FirstOrDefault() == "flybrain")
             or ["flybrain", "coast", "verify-game", _, _, "--against", _])
             CoastProtocolBatch.VerifyGame(Directory.GetCurrentDirectory(), args[3], args.Length > 4 ? args[4] : null,
                 args.Length == 7 ? args[6] : null);
+        else if (args is ["flybrain", "coast", "signals", "collect", _, _, _, _]
+            or ["flybrain", "coast", "signals", "collect", _, _, _, _, "--jobs", _])
+            CoastProtocolBatch.CollectSignals(Directory.GetCurrentDirectory(), args[4], args[5], args[6], args[7],
+                args.Length == 10 ? int.Parse(args[9]) : 1);
+        else if (args is ["flybrain", "coast", "signals", "fit" or "verify-fit", _, _, _, _, _]
+            or ["flybrain", "coast", "signals", "report" or "verify", _, _, _, _, _, _])
+            CoastProtocolBatch.FitSignals(Directory.GetCurrentDirectory(), args[3], args[4], args[5], args[6],
+                args[7], args[8], args.Length == 10 ? args[9] : null);
         else if (args is ["flybrain", "coast", "signals", "reserve", var newReservation])
             CoastProtocolBatch.ReserveSignals(Directory.GetCurrentDirectory(), newReservation);
         else if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
@@ -171,6 +179,8 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd coast verify-game <recording> [<candidate> [--against <CT04-evaluation>]]");
             Console.Error.WriteLine("FlyBrain.cmd coast game-check <candidate> [native|chrono [--after-commit]] | coast verify-game-set <file> <candidate> [--against <CT04-evaluation>]");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd coast signals reserve <new-reserve> | collect <CT04> <CT08> <commitment.txt> <collection> [--jobs 1..8]");
+            Console.Error.WriteLine("FlyBrain.cmd coast signals fit|verify-fit|report|verify <CT04> <controls.json> <commitment.txt> <collection> <fit> [report]");
             Console.Error.WriteLine("FlyBrain.cmd coast controls fit|report|recompute <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
             Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");

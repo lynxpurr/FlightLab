@@ -90,6 +90,50 @@ static partial class CoastProtocolBatch
         Console.WriteLine("CT-10 preflight 20/20, commitment " + digest);
     }
 
+    static void SignalWorker(string root, string script, params string[] arguments)
+    {
+        var python = Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON")
+            ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON");
+        var start = new System.Diagnostics.ProcessStartInfo(python)
+        {
+            UseShellExecute = false, WorkingDirectory = root,
+            ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain", script) }
+        };
+        foreach (var arg in arguments) start.ArgumentList.Add(arg);
+        start.Environment["OPENBLAS_NUM_THREADS"] = "1";
+        using var process = System.Diagnostics.Process.Start(start) ?? throw new IOException("Cannot start " + script);
+        process.WaitForExit();
+        if (process.ExitCode != 0) throw new InvalidDataException(script + " failed");
+    }
+
+    public static void CollectSignals(string root, string original, string graphs, string commitment, string output, int jobs)
+    {
+        var spec = ReadSignalPlan(root);
+        if (jobs is < 1 or > 8 || Directory.Exists(output)) throw new ArgumentException("Expected new output and 1..8 jobs");
+        string seal = Commitment(commitment);
+        if (Hash(Path.Combine(graphs, "summary.json")) != spec.Graphs ||
+            Hash(Path.Combine(original, "teacher", "teacher.json")) != spec.Teacher ||
+            Hash(Path.Combine(original, "evaluation", "summary.json")) != spec.Evaluation)
+            throw new InvalidDataException("CT-09 requires registered CT-04 and CT-08 records");
+        Teacher(root, Path.Combine(original, "reserve", "commitment.txt"), Path.Combine(original, "teacher"), true);
+        Evaluate(root, Path.Combine(original, "candidate"), Path.Combine(original, "reserve", "private.json"),
+            Path.Combine(original, "evaluation"), true);
+        SignalWorker(root, "coast_signals.py", original, graphs, seal, output, jobs.ToString());
+    }
+
+    public static void FitSignals(string root, string action, string original, string direct, string commitment,
+        string collection, string fit, string? report)
+    {
+        var spec = ReadSignalPlan(root);
+        if (Hash(direct) != spec.DirectFit || Hash(Path.Combine(original, "teacher", "teacher.json")) != spec.Teacher)
+            throw new InvalidDataException("Changed CT-09 fitting inputs");
+        var seal = Commitment(commitment);
+        if (report == null)
+            SignalWorker(root, "coast_signal_fit.py", action, original, direct, seal, collection, fit);
+        else
+            SignalWorker(root, "coast_signal_report.py", action, original, direct, seal, collection, fit, report);
+    }
+
     public static void CheckSignalPartitions(string root, Action<string, bool> check)
     {
         var spec = ReadSignalPlan(root);
