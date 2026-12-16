@@ -12,7 +12,8 @@ static partial class CompanionBatch
     sealed record LocalControl(SearchState Next, double[] Signal, int[] Pulses, Output Command, Output? Before, double RawBearing);
     sealed record Adjustment(int Sample, int Steps, double BearingBefore, double BearingAfter,
         float RollBefore, float RollAfter, float YawBefore, float YawAfter);
-    sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment);
+    sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment,
+        TurnState Turn = default, TurnAction? Override = null);
 
     static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct)
     {
@@ -73,9 +74,13 @@ static partial class CompanionBatch
         return new(new(q, p.Next.Memory, p.Signal, p.Pulses, command.Lateral, command.Raw, applied), p.Next, change);
     }
 
-    sealed class SearchPilots(PairClock clock, Assist a, Assist b, LandmarkFit? direct)
+    sealed class SearchPilots(PairClock clock, Assist a, Assist b, LandmarkFit? direct,
+        TurnRule turnA = default, TurnRule turnB = default)
     {
         readonly SearchState[] states = new SearchState[2];
+        readonly TurnState[] turns = new TurnState[2];
+        public readonly List<TurnAction>[] Actions = [[], []];
+        public TurnState TurnHistory(Seat seat) => turns[(int)seat];
         readonly Proposal?[] pending = new Proposal?[2];
         public readonly Trace Run = new(new(clock.Run, clock.Session(Seat.A), clock.Session(Seat.B)), clock.Frame);
         public readonly List<Adjustment>[] Changes = [[], []];
@@ -85,6 +90,9 @@ static partial class CompanionBatch
         {
             if (clock.Request(seat) is not { } request) return false;
             var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct);
+            var mode = seat == Seat.A ? turnA : turnB;
+            if (mode.Mode != TurnMode.Off)
+                proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
             pending[(int)seat] = proposal;
             return true;
@@ -108,6 +116,8 @@ static partial class CompanionBatch
             int i = (int)seat;
             var proposal = pending[i]!;
             states[i] = proposal.Next;
+            turns[i] = proposal.Turn;
+            if (proposal.Override != null) Actions[i].Add(proposal.Override);
             Run.Log(seat).Add(proposal.Decision);
             if (proposal.Adjustment != null) Changes[i].Add(proposal.Adjustment);
             pending[i] = null;
@@ -116,7 +126,8 @@ static partial class CompanionBatch
 
     // Rebuild the input from the two committed poses, then reconstruct each
     // local state from its own raw prefix. No PairClock or incremental state.
-    static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct)
+    static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct,
+        TurnRule turnA = default, TurnRule turnB = default)
     {
         var actual = pair.Run;
         var left = scene.Start(Seat.A);
@@ -125,7 +136,7 @@ static partial class CompanionBatch
         var y = PairPose.Capture(right);
         var replay = new Trace(actual.Id, new(0, x, y, PairClock.Sweep(x, y, x, y), null));
         if (actual.Frames[0] != replay.Frames[0]) throw new InvalidDataException("MA-04 search initial pose");
-        int[] changes = [0, 0];
+        int[] changes = [0, 0], actions = [0, 0];
         void Check(Seat seat, Assist assist, bool allowed, Guid session)
         {
             int i = (int)seat;
@@ -142,6 +153,14 @@ static partial class CompanionBatch
             CompanionMemory? memory = assist == Assist.Decay && previous >= 0 && age <= CompanionMemory.Lifetime + 1 ?
                 new(log[previous].Request.Sense.Other.Azimuth, age - 1) : null;
             var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory), assist, direct);
+            var mode = seat == Seat.A ? turnA : turnB;
+            if (mode.Mode != TurnMode.Off)
+            {
+                proposal = ApplyTurn(proposal, mode, TurnPrefix(log, sense.Other));
+                if (proposal.Override is { } action && (actions[i] >= pair.Actions[i].Count ||
+                    pair.Actions[i][actions[i]++] != action))
+                    throw new InvalidDataException($"MA-04 turn mismatch {seat} at {q.Tick}");
+            }
             var expected = proposal.Decision;
             var recorded = actual.Log(seat)[log.Count];
             if (recorded with { Signal = expected.Signal, Pulses = expected.Pulses } != expected ||
@@ -163,6 +182,7 @@ static partial class CompanionBatch
             replay.Frames.Add(next);
         }
         if (replay.Frames.Count != actual.Frames.Count || replay.A.Count != actual.A.Count || replay.B.Count != actual.B.Count ||
+            actions[0] != pair.Actions[0].Count || actions[1] != pair.Actions[1].Count ||
             changes[0] != pair.Changes[0].Count || changes[1] != pair.Changes[1].Count)
             throw new InvalidDataException("MA-04 search extra records");
     }

@@ -54,10 +54,11 @@ static partial class CompanionBatch
         return total;
     }
 
-    static SearchPilots FlySearch(string root, IPairScene scene, Assist a, Assist b, LandmarkFit? direct, bool reverse)
+    static SearchPilots FlySearch(string root, IPairScene scene, Assist a, Assist b, LandmarkFit? direct, bool reverse,
+        TurnRule turnA = default, TurnRule turnB = default)
     {
         using var clock = new PairClock(root, ShortSteps, reverse: reverse, scene: scene);
-        var pair = new SearchPilots(clock, a, b, direct);
+        var pair = new SearchPilots(clock, a, b, direct, turnA, turnB);
         Seat first = reverse ? Seat.B : Seat.A;
         while (clock.End == null)
         {

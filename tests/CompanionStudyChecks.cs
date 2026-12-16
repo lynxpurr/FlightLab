@@ -24,6 +24,7 @@ static partial class CompanionBatch
             ObserveMeeting(Views(false, 30).Concat(Views(true, 25)), OpenEnd.Complete).Separated == null);
         CheckStageBoundaries(check, reject);
         CheckSearch(root, check, reject);
+        CheckTurns(root, check, reject);
         var plan = DualPlan(Layout.Development, "dual");
         var holdout = HoldoutPlan();
         var scores = holdout.Layouts.Select((l, i) => new Orientation(l.Name, false, i < 4, false)).ToList();
