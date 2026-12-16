@@ -93,6 +93,7 @@ static partial class CompanionBatch
         public readonly List<Entry> Entries = [];
         public readonly List<object> Results = [];
         public Dictionary<string, object>? Tracks { get; init; }
+        public Action<Episode>? Inspect { get; init; }
         public readonly LandmarkFit Readout = model.Readout;
         public readonly Layout[] Layouts = plan.Layouts;
         readonly HashSet<Guid> ids = model.Sources.Select(s => s.Session).ToHashSet();
@@ -132,7 +133,7 @@ static partial class CompanionBatch
     };
 
     static StudyRun StudyPass(string root, string stage, string dir, Baseline model, Index? saved, bool compute,
-        Dictionary<string, object>? tracks = null, List<SightRow>? sight = null)
+        Dictionary<string, object>? tracks = null, List<SightRow>? sight = null, Action<Episode>? inspect = null)
     {
         var plan = StudyProtocol(stage);
         string file = Path.Combine(dir, "plan.json"), output = Path.Combine(dir, "results.json");
@@ -158,7 +159,7 @@ static partial class CompanionBatch
             pool!.Fault(takeover: true);
             pool.Fault(takeover: false);
         }
-        var study = new StudyRun(dir, plan, model, saved, pool?.Start(), pool?.Start()) { Tracks = tracks };
+        var study = new StudyRun(dir, plan, model, saved, pool?.Start(), pool?.Start()) { Tracks = tracks, Inspect = inspect };
         switch (stage)
         {
             case "signals": Signals(study); break;
@@ -176,11 +177,17 @@ static partial class CompanionBatch
             var manifest = new Index(stage, Hash(file), study.Entries.ToArray(), Hash(output));
             File.WriteAllText(Path.Combine(dir, "summary.json"), Encode(manifest));
         }
-        else if (File.ReadAllText(output) != results) throw new InvalidDataException("MA-04 study results differ");
+        else CheckResults(output, saved, results);
         string method = !compute ? "offline" : saved == null ? "recorded" : "recomputed";
         Console.WriteLine($"PASS MA-04 {stage} {method}: {study.Entries.Count} cases, " +
             $"{study.Entries.Sum(r => r.NeuralWindows)} neural windows, {pool?.Closed ?? 0} workers closed");
         return study;
+    }
+
+    static void CheckResults(string file, Index saved, string rebuilt)
+    {
+        if (Hash(file) != saved.ResultsHash || File.ReadAllText(file) != rebuilt)
+            throw new InvalidDataException("MA-04 study results differ");
     }
 
     public static void Study(string root, string mode, string target, string source)

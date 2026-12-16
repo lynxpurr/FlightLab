@@ -1,10 +1,14 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace FlightLab;
 
 internal sealed record CoastGameEntry(string Folder, string SummaryHash);
 internal sealed record CoastGameSet(Solver Solver, CoastGameEntry[] Entries)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AfterCommit { get; init; }
+
     public void Check(int count)
     {
         if (Solver is not (Solver.Native or Solver.Chrono) || Entries.Length != count ||
@@ -18,6 +22,9 @@ internal sealed record CoastGameRecord(string Format, string Session, string Sui
     string? ModelHash, Solver Solver, string Case, int Seed, string End, int Tick, int Windows, int? BranchTick,
     CoastScore? Score, string StateHash, string WorldHash, string WireHash)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AfterCommit { get; init; }
+
     public const string Version = "FLY-002/coast-game-v1";
     public void CheckComplete()
     {
@@ -39,6 +46,7 @@ internal sealed class CoastGameRun
     public Task Ready { get; }
     public Task<CoastGameRecord>? Closing { get; private set; }
     public bool Registered { get; }
+    public bool AfterCommit { get; init; }
     readonly string id = Guid.NewGuid().ToString("N");
     readonly string? fingerprint;
     readonly Solver solver;
@@ -50,7 +58,7 @@ internal sealed class CoastGameRun
     string FileName(string name) => Path.Combine(Folder, name);
 
     public CoastGameRun(string root, Dynamics physics, CoastJudge judge, string? model,
-        Action<int, Controls>? afterDecision = null)
+        Action<int, Controls>? afterDecision = null, CoastStepClock? clock = null)
     {
         if (CoastModel.Hash(Path.Combine(root, "docs", "flybrain-coast-v1.json")) != CoastModel.SuiteHash)
             throw new InvalidDataException("Changed coast-v1 suite");
@@ -79,7 +87,7 @@ internal sealed class CoastGameRun
                 var result = protocol.Decide(obs, tick, worker.Exchange);
                 afterDecision?.Invoke(tick, result);
                 return result;
-            });
+            }) { Clock = clock };
             states.WriteLine(LevelLog.Header);
             Record();
             Ready = Task.Run(() => protocol.Start(worker.Exchange));
@@ -147,7 +155,8 @@ internal sealed class CoastGameRun
             var result = new CoastGameRecord(CoastGameRecord.Version, id, CoastModel.SuiteHash, Policy, fingerprint,
                 solver, code, seed, reason, tick, windows, branchTick, score,
                 CoastModel.Hash(FileName("state.csv")), CoastModel.Hash(FileName("world.jsonl")),
-                CoastModel.Hash(FileName("wire.jsonl")));
+                CoastModel.Hash(FileName("wire.jsonl")))
+                { AfterCommit = AfterCommit };
             File.WriteAllText(FileName("summary.json"), JsonSerializer.Serialize(result, LevelLog.Json));
             return result;
         });

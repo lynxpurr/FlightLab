@@ -222,6 +222,7 @@ static partial class ExplorationBatch
             BearingChecks(root, temp.FullName, Check);
             TimingChecks(root, temp.FullName, Check);
             RateChecks(Check);
+            AdaptiveChecks(root, Check);
             RateTrialChecks(root, temp.FullName, Check);
             SamplingChecks(root, temp.FullName, Check);
         }

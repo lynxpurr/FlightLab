@@ -14,12 +14,19 @@ if (args.FirstOrDefault() == "flybrain")
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidFolder);
         else if (args is ["flybrain", "avoid", "wait-cost" or "verify-cost", var costSource, var costModel, var costFolder])
             ExplorationBatch.WaitCosts(Directory.GetCurrentDirectory(), costSource, costModel, costFolder, args[2] == "wait-cost");
-        else if (args is ["flybrain", "avoid", "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "rate" or "verify" or "recompute" or "report" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" or "vertical" or "precision" or "rates" or "rate-windows", var avoidDir, var avoidSource])
+        else if (args is ["flybrain", "avoid", "neural" or "regression" or "holdout" or "route" or "bearing" or "timing" or "rate" or "verify" or "recompute" or "report" or "history" or "crossing" or "optics" or "onset" or "prefix" or "sampling" or "vertical" or "precision" or "rates" or "rate-windows" or "adaptive", var avoidDir, var avoidSource])
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), args[2], avoidDir, avoidSource);
         else if (args is ["flybrain", "companion", "check"])
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
+        else if (args is ["flybrain", "companion", "search", var searchModel, .. var verifySearch] &&
+            verifySearch is [] or ["--verify", _])
+            CompanionBatch.Search(Directory.GetCurrentDirectory(), searchModel, verifySearch.LastOrDefault());
+        else if (args is ["flybrain", "companion", "stages", var stagesModel, var dual, var stageLayouts, var holdout, var visibility, .. var verifyStages] &&
+            verifyStages is [] or ["--verify", _])
+            CompanionBatch.Stages(Directory.GetCurrentDirectory(), stagesModel, [dual, stageLayouts, holdout, visibility],
+                verifyStages.LastOrDefault());
         else if (args is ["flybrain", "companion", "sight", var sightDir, var sightSource])
             CompanionBatch.SightReport(Directory.GetCurrentDirectory(), sightDir, sightSource);
         else if (args is ["flybrain", "companion", "report", var reportModel, .. var studies] && studies.Length is >= 1 and <= 6)
@@ -63,6 +70,24 @@ if (args.FirstOrDefault() == "flybrain")
             or ["flybrain", "coast", "verify-game", _, _, "--against", _])
             CoastProtocolBatch.VerifyGame(Directory.GetCurrentDirectory(), args[3], args.Length > 4 ? args[4] : null,
                 args.Length == 7 ? args[6] : null);
+        else if (args is ["flybrain", "coast", "paired", "report" or "verify-report", _, _, _, _, _])
+            CoastProtocolBatch.PairedReport(Directory.GetCurrentDirectory(), args[3], args[4], args[5], args[6],
+                args[7], args[8]);
+        else if (args is ["flybrain", "coast", "paired", "check", _, _, _]
+            or ["flybrain", "coast", "paired", "run" or "verify" or "recompute", _, _, _, _]
+            or ["flybrain", "coast", "paired", "run" or "recompute", _, _, _, _, "--jobs", _])
+            CoastProtocolBatch.Paired(Directory.GetCurrentDirectory(), args[3], args[4], args[5], args[6],
+                args.Length > 7 ? args[7] : "", args.Length == 10 ? int.Parse(args[9]) : 1);
+        else if (args is ["flybrain", "coast", "signals", "collect", _, _, _, _]
+            or ["flybrain", "coast", "signals", "collect", _, _, _, _, "--jobs", _])
+            CoastProtocolBatch.CollectSignals(Directory.GetCurrentDirectory(), args[4], args[5], args[6], args[7],
+                args.Length == 10 ? int.Parse(args[9]) : 1);
+        else if (args is ["flybrain", "coast", "signals", "fit" or "verify-fit", _, _, _, _, _]
+            or ["flybrain", "coast", "signals", "report" or "verify", _, _, _, _, _, _])
+            CoastProtocolBatch.FitSignals(Directory.GetCurrentDirectory(), args[3], args[4], args[5], args[6],
+                args[7], args[8], args.Length == 10 ? args[9] : null);
+        else if (args is ["flybrain", "coast", "signals", "reserve", var newReservation])
+            CoastProtocolBatch.ReserveSignals(Directory.GetCurrentDirectory(), newReservation);
         else if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
             CoastProtocolBatch.ControlDiagnostic(Directory.GetCurrentDirectory(), parentDir, resultsDir, args[3] == "recompute");
         else if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
@@ -154,10 +179,12 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
-            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates|rate-windows <batch> <AF-02> | avoid wait-cost|verify-cost <v6> <AF-02> <cost-dir> | avoid demo|smoke|capture [--teacher|<AF-02>]");
+            Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates|rate-windows|adaptive <batch> <AF-02> | avoid wait-cost|verify-cost <v6> <AF-02> <cost-dir> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
+            Console.Error.WriteLine("FlyBrain.cmd companion search <AF-02> [--verify <report>]");
+            Console.Error.WriteLine("FlyBrain.cmd companion stages <AF-02> <dual> <layouts> <holdout> <visibility> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");
             Console.Error.WriteLine("FlyBrain.cmd twin check | twin neural <new-dir> <AF-02> | twin verify|report <batch> [AF-02] | twin recompute <batch> <AF-02>");
             Console.Error.WriteLine("FlyBrain.cmd encounter check | encounter neural <new-dir> <AF-02> | encounter verify|report <batch> [AF-02] | encounter recompute <batch> <AF-02>");
@@ -165,10 +192,14 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd explore observe [--fast] | explore verify-observation <directory>");
             Console.Error.WriteLine("FlyBrain.cmd coast teacher|verify-teacher <commitment.txt> <traces>");
             Console.Error.WriteLine("FlyBrain.cmd coast train <commitment.txt> <traces> <new-model>");
-            Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture <candidate>|--teacher [native|chrono]");
+            Console.Error.WriteLine("FlyBrain.cmd coast demo|smoke|capture|timing <candidate>|--teacher [native|chrono [--after-commit]]");
             Console.Error.WriteLine("FlyBrain.cmd coast verify-game <recording> [<candidate> [--against <CT04-evaluation>]]");
-            Console.Error.WriteLine("FlyBrain.cmd coast game-check <candidate> [native|chrono] | coast verify-game-set <file> <candidate> [--against <CT04-evaluation>]");
+            Console.Error.WriteLine("FlyBrain.cmd coast game-check <candidate> [native|chrono [--after-commit]] | coast verify-game-set <file> <candidate> [--against <CT04-evaluation>]");
             Console.Error.WriteLine("FlyBrain.cmd coast evaluate|verify-evaluation|recompute|audit <model> <private.json> <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd coast paired report|verify-report <candidate> <CT08> <CT09> <batch> <report>");
+            Console.Error.WriteLine("FlyBrain.cmd coast paired check|run|verify|recompute <candidate> <CT08> <CT09> [batch] [--jobs n]");
+            Console.Error.WriteLine("FlyBrain.cmd coast signals reserve <new-reserve> | collect <CT04> <CT08> <commitment.txt> <collection> [--jobs 1..8]");
+            Console.Error.WriteLine("FlyBrain.cmd coast signals fit|verify-fit|report|verify <CT04> <controls.json> <commitment.txt> <collection> <fit> [report]");
             Console.Error.WriteLine("FlyBrain.cmd coast controls fit|report|recompute <CT04> <CT05> | coast controls run|verify regression|fresh <CT04> <CT05> [--jobs 1..4]");
             Console.Error.WriteLine(FlightStudy.HoldoutUsage);
             Console.Error.WriteLine("FlyBrain.cmd holdout report <inputs.json> <proof.json> <fit> <batch>");

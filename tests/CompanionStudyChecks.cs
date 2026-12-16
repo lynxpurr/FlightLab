@@ -22,6 +22,8 @@ static partial class CompanionBatch
             !ObserveMeeting(positive, OpenEnd.Contact).CompletedReunion &&
             ObserveMeeting(gap.Concat(Enumerable.Repeat((true, false), 24)), OpenEnd.Complete).Reunited == null &&
             ObserveMeeting(Views(false, 30).Concat(Views(true, 25)), OpenEnd.Complete).Separated == null);
+        CheckStageBoundaries(check, reject);
+        CheckSearch(root, check, reject);
         var plan = DualPlan(Layout.Development, "dual");
         var holdout = HoldoutPlan();
         var scores = holdout.Layouts.Select((l, i) => new Orientation(l.Name, false, i < 4, false)).ToList();
@@ -97,6 +99,7 @@ static partial class CompanionBatch
             var verify = new StudyRun(dir.FullName, local, Fixture(), index, null, null);
             check("independent physics for every direct dual condition", cases.Select((c, i) =>
                 ClosedLoop(root, verify, c).Run.Frames.SequenceEqual(runs[i].Run.Frames)).All(same => same));
+            CheckStageEvidence(root, dir.FullName, local, index, runs, check, reject);
             var id = index.Runs[0].Id;
             index.Runs[0] = index.Runs[0] with { Id = id with { B = id.A } };
             reject("shared dual session", "session", () => ClosedLoop(root,

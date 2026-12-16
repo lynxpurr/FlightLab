@@ -85,7 +85,8 @@ public partial class Field
                     entries.Add(new(Path.GetFileName(test.Folder), CoastModel.Hash(Path.Combine(test.Folder, "summary.json"))));
                 }
                 string file = Path.Combine(path, $"coast-set-{coastSolver}-{Guid.NewGuid():N}.json");
-                File.WriteAllText(file, JsonSerializer.Serialize(new CoastGameSet(coastSolver, entries.ToArray()), LevelLog.Json));
+                File.WriteAllText(file, JsonSerializer.Serialize(new CoastGameSet(coastSolver, entries.ToArray())
+                    { AfterCommit = coastAfterCommit }, LevelLog.Json));
                 GD.Print("Coast game set: ", file);
                 GetTree().Quit();
                 return;
@@ -126,19 +127,23 @@ public partial class Field
             for (int i = 0; i < 6; i++) Step();
             Require(coast.Tick == 6 && first.Session.AppliedWindows == 1 && history.Count == 7,
                 "resume applies once for six steps");
+            Require((first.Session.Pending != null) == coastAfterCommit, "dispatch matches selected schedule");
             await Until(() => coast.Tick == 2100, true);
+            var beforeReview = first.Session.Pending;
             KeyDown(Key.Escape);
             KeyDown(Key.P);
             for (int i = 0; i < 12; i++) Step();
             CheckFrame();
-            Require(coast.Tick == 2100 && first.Session.AppliedWindows == 350 && replay == 912,
+            Require(coast.Tick == 2100 && first.Session.AppliedWindows == 350 && replay == 912 &&
+                first.Session.Pending == beforeReview && (beforeReview != null) == coastAfterCommit,
                 "replay advances only history");
             KeyDown(Key.P);
             Require(paused && replay == -1 && coast.Tick == 2100, "leaving review restores pause");
             KeyDown(Key.Escape);
             await Until(() => coast.Termination != null, true);
             await CheckEnd(first, "Complete");
-            Require(coast.Passed && history.Count == coast.Tick + 1, "complete S5 with every frame");
+            Require(coast.Passed && history.Count == coast.Tick + 1 && first.Session.Pending == null,
+                "complete S5 with every frame and no pending request");
             GD.Print("Coast completed: ", first.Folder);
 
             int blocked = -1;

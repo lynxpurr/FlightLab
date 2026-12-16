@@ -1,6 +1,6 @@
 # FlightLab · 飞行实验室
 
-**游戏设计稿 0.10　/　2026-12-15　/　基线 v0.1.0，扩展待评审**
+**游戏设计稿 0.11　/　2026-12-16　/　基线 v0.1.0，扩展待评审**
 
 玩家拉杆，机头抬起，飞机却还在下沉。这一刻，画面应该能回答三个问题：刚才的输入改变了什么？飞机实际往哪里飞？再试一次时，可以只改变哪一个动作？
 
@@ -178,7 +178,7 @@
 
 **单机实时观察**　开发分支的 Godot 窗口分区显示旁观画面和[双眼实时输入](flybrain-spec.md#vision-next)，标明驾驶来源、采样步与送达步。可切换场景、镜像和视觉条件，逐步回看实际操纵。按 B 在原版、双边缘、宽方向之间切换，开启新会话。图像尚未送达、输入被遮蔽或某只眼看不到目标时，保留该眼的空帧并解释原因。切换面板不改变驾驶员收到的观测。
 
-**双机观察提案**　分别显示同伴当前是否可见、最后可见方位及距今时间。方位记忆过期时移除历史提示。只有当前观测有效才能点亮“可见同伴”。以下交互仍在设计中。
+**双机观察提案**　分别显示同伴当前是否可见、最后可见方位及距今时间。方位记忆过期时移除历史提示。只有当前观测有效才能点亮“可见同伴”。按[分阶段诊断](flybrain-spec.md#companion-stages)区分单侧发现、双方互见、分离和重聚。回放时可以从确认步跳回连续区间的起点。早停保留最后一次实际动作，未观察到的事件留空。以下交互仍在设计中。
 
 **单机观察。** 选择[无指定航线的探索场](flybrain-exploration.md)，从空中配平开始。没有下一道航门、目标箭头或倒计时催促。玩家可在跟随视角、驾驶员的局部感觉和全场俯视图之间切换。全场轨迹与已访问区域只对观察者可见。界面标明各轴由谁控制、实际倍率和剩余记录空间。若只有合成几何输入，显示感觉分区，不把旁观镜头称为模型视野。
 
@@ -282,9 +282,11 @@ v0.1.0 使用 Godot 4.8 .NET 和 C#。Native 独立运行，Chrono 经本地进�
 | P4b　动态交通 | 通勤机、气球、移动站、连续接触和回放 | S3～S5 的路线和间距可复查，N01～N03 中交通和回放子集通过 |
 | P4c　竞技整合 | 红隼、经典赛、双道具接力、计分与重返 | A01～A04、P01、R01 通过，静态一圈和移动两圈均可完成 |
 | P4d　训练扩展 | 独立场景协议、规则基准、FlyBrain 分组试飞 | 依赖 P4b 和真实模型接入，按 FLY-002 验收。P4c 无需等待模型训练 |
-| 自主飞行研究 | [单机探索](flybrain-exploration.md)与[多机互动](flybrain-interaction.md) | 单机地标和单脑互动已集成。双脑窗口、方位记忆、实时双眼和回放随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 增加第 23 窗与第 32 窗独立闭环的对照。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 在离线复算后加入[采样诊断](flybrain-sampling.md#run)。连续投影只供旁观核验，默认驾驶仍为 Original。详见[研究计划](../ROADMAP.md#autonomy) |
+| 自主飞行研究 | [单机探索](flybrain-exploration.md)与[多机互动](flybrain-interaction.md) | 单机地标和单脑互动已集成。双脑窗口、方位记忆、实时双眼和回放随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 增加第 23 窗与第 32 窗独立闭环的对照。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 在离线复算后加入[采样诊断](flybrain-sampling.md#run)。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 增加[区间速率评测](flybrain-rate-v6.md#results)和[固定等待对照](flybrain-wait-cost.md#results)。连续投影只供旁观核验，默认驾驶仍为 Original。详见[研究计划](../ROADMAP.md#autonomy) |
 
-**开发进度。** `develop` 已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见[场景规格](scenarios-v0.2.md)。[FLY-001 平飞恢复](flybrain-spec.md)的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 的协议、规则教师和[命令行驾驶对照](flybrain-coast-controls.md#results)已合入开发分支。[Godot 海岸接管与回放](flybrain-coast-godot.md#results)已通过回归并[合入开发分支](../ROADMAP.md#integration)。连接结构优势尚未得到证实，平飞耐久测试不覆盖海岸实时性或 P01 整体性能。
+**开发进度。** `develop` 已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见[场景规格](scenarios-v0.2.md)。[FLY-001 平飞恢复](flybrain-spec.md)的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 的协议、规则教师和[命令行驾驶对照](flybrain-coast-controls.md#results)已合入开发分支。[Godot 海岸接管与回放](flybrain-coast-godot.md#results)已通过回归并[合入开发分支](../ROADMAP.md#integration)。游戏 v0.2.0 仍需完成[场景回归和参数评审](scenarios-v0.2.md#release-review)。
+
+**本地研究进展。** [CT-07 调度对照](flybrain-coast-timing.md#comparison)提高了本机 S5 短测倍率，保留原调度。[CT-10 离线报告](flybrain-coast-topology.md#paired-results)可比较不同驾驶的净距和操纵差异。原图未显示通过率优势。平飞耐久测试不覆盖海岸长期运行或 P01 整体性能。
 
 ## 11　原理参考与适用范围
 

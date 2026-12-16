@@ -1,0 +1,169 @@
+using FlightLab;
+using static FlightLab.Exploration;
+using static FlightLab.LandmarkControl;
+
+static partial class CompanionBatch
+{
+    // Development only. All interventions change encoder channel zero.
+    // Sign and timing are local. The mask, other channels and readout stay fixed.
+    enum Assist { Off, ScanLeft, ScanRight, Decay, LastSide, FixedLeft, FixedRight }
+    const int SweepLeg = 20, SearchLimit = 600;
+    readonly record struct SearchState(int Windows, int? LastSeen, int Side, CompanionMemory? Memory);
+    sealed record LocalControl(SearchState Next, double[] Signal, int[] Pulses, Output Command, Output? Before, double RawBearing);
+    sealed record Adjustment(int Sample, int Steps, double BearingBefore, double BearingAfter,
+        float RollBefore, float RollAfter, float YawBefore, float YawAfter);
+    sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment);
+
+    static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct)
+    {
+        int window = prior.Windows;
+        var other = sense.Other;
+        var memory = CompanionMemory.Observe(assist == Assist.Decay, prior.Memory, other);
+        int? last = other.Visible ? window : prior.LastSeen;
+        int side = assist != Assist.LastSide ? 0 : other.Visible ? Math.Sign(other.Azimuth) : prior.Side;
+        var state = new SearchState(window + 1, last, side, memory);
+        double[] raw = CompanionMemory.Encode(sense, null);
+        double[] signal = memory == null ? raw : CompanionMemory.Encode(sense, memory);
+        bool active = memory?.Age > 0;
+        if (!other.Visible)
+        {
+            int? direction = null;
+            if (last == null && window < 4 * SweepLeg && assist is Assist.ScanLeft or Assist.ScanRight)
+            {
+                int first = assist == Assist.ScanLeft ? -1 : 1;
+                direction = window < SweepLeg || window >= 3 * SweepLeg ? first : -first;
+            }
+            else if (last != null && window - last <= SearchLimit)
+            {
+                direction = assist switch
+                {
+                    Assist.LastSide => side,
+                    Assist.FixedLeft => -1,
+                    Assist.FixedRight => 1,
+                    _ => null
+                };
+            }
+            if (direction.HasValue)
+            {
+                signal = (double[])raw.Clone();
+                signal[0] = direction.Value;
+                active = true;
+            }
+        }
+
+        Output DecodeLocal(double[] input, int[] pulses)
+        {
+            var lateral = direct == null ? Teacher(input) : direct.FromCounts(pulses);
+            var (requested, applied) = Combine(sense.Own, lateral);
+            return new(lateral, requested, applied);
+        }
+        var counts = Stimulus(signal);
+        return new(state, signal, counts, DecodeLocal(signal, counts), active ? DecodeLocal(raw, Stimulus(raw)) : null, raw[0]);
+    }
+
+    static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct)
+    {
+        if (q.Window != prior.Windows || q.Tick != prior.Windows * WindowSteps)
+            throw new InvalidDataException("Out-of-order MA-04 search observation");
+        var p = LocalSearch(q.Sense, prior, assist, direct);
+        var command = p.Command;
+        var applied = command.Applied;
+        Adjustment? change = p.Before == null ? null : new(q.Tick, WindowSteps, p.RawBearing, p.Signal[0],
+            p.Before.Applied.Roll, applied.Roll, p.Before.Applied.Yaw, applied.Yaw);
+        return new(new(q, p.Next.Memory, p.Signal, p.Pulses, command.Lateral, command.Raw, applied), p.Next, change);
+    }
+
+    sealed class SearchPilots(PairClock clock, Assist a, Assist b, LandmarkFit? direct)
+    {
+        readonly SearchState[] states = new SearchState[2];
+        readonly Proposal?[] pending = new Proposal?[2];
+        public readonly Trace Run = new(new(clock.Run, clock.Session(Seat.A), clock.Session(Seat.B)), clock.Frame);
+        public readonly List<Adjustment>[] Changes = [[], []];
+        public SearchState State(Seat seat) => states[(int)seat];
+
+        public bool Prepare(Seat seat)
+        {
+            if (clock.Request(seat) is not { } request) return false;
+            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct);
+            if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
+            pending[(int)seat] = proposal;
+            return true;
+        }
+
+        public bool Step()
+        {
+            bool opening = clock.Tick % WindowSteps == 0;
+            if (opening && (pending[0] == null || pending[1] == null) || !clock.TryStep()) return false;
+            if (opening)
+            {
+                Commit(Seat.A);
+                Commit(Seat.B);
+            }
+            Run.Frames.Add(clock.Frame);
+            return true;
+        }
+
+        void Commit(Seat seat)
+        {
+            int i = (int)seat;
+            var proposal = pending[i]!;
+            states[i] = proposal.Next;
+            Run.Log(seat).Add(proposal.Decision);
+            if (proposal.Adjustment != null) Changes[i].Add(proposal.Adjustment);
+            pending[i] = null;
+        }
+    }
+
+    // Rebuild the input from the two committed poses, then reconstruct each
+    // local state from its own raw prefix. No PairClock or incremental state.
+    static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct)
+    {
+        var actual = pair.Run;
+        var left = scene.Start(Seat.A);
+        var right = scene.Start(Seat.B);
+        var x = PairPose.Capture(left);
+        var y = PairPose.Capture(right);
+        var replay = new Trace(actual.Id, new(0, x, y, PairClock.Sweep(x, y, x, y), null));
+        if (actual.Frames[0] != replay.Frames[0]) throw new InvalidDataException("MA-04 search initial pose");
+        int[] changes = [0, 0];
+        void Check(Seat seat, Assist assist, bool allowed, Guid session)
+        {
+            int i = (int)seat;
+            var log = replay.Log(seat);
+            var frame = replay.Frames[^1];
+            var self = frame.At(seat);
+            var other = frame.At(PairClock.Peer(seat));
+            var marker = allowed ? LandmarkScene.Project(self.Position, self.Attitude, other.Position) : default;
+            var sense = new PairSense(self.Local, new(marker.Visible, marker.Azimuth, marker.Elevation, 0), PairSignal.None);
+            var q = new PairRequest(replay.Id.Run, seat, session, log.Count, frame.Tick, sense);
+            int previous = log.FindLastIndex(d => d.Request.Sense.Other.Visible);
+            int age = log.Count - previous;
+            int sign = previous < 0 || assist != Assist.LastSide ? 0 : Math.Sign(log[previous].Request.Sense.Other.Azimuth);
+            CompanionMemory? memory = assist == Assist.Decay && previous >= 0 && age <= CompanionMemory.Lifetime + 1 ?
+                new(log[previous].Request.Sense.Other.Azimuth, age - 1) : null;
+            var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory), assist, direct);
+            var expected = proposal.Decision;
+            var recorded = actual.Log(seat)[log.Count];
+            if (recorded with { Signal = expected.Signal, Pulses = expected.Pulses } != expected ||
+                !recorded.Signal.SequenceEqual(expected.Signal) || !recorded.Pulses.SequenceEqual(expected.Pulses) ||
+                expected.History != (assist == Assist.Decay ? Recall(log, marker) : null) ||
+                proposal.Adjustment is { } change && pair.Changes[i][changes[i]++] != change)
+                throw new InvalidDataException($"MA-04 search control differs {seat} at {q.Tick}");
+            log.Add(expected);
+        }
+        while (replay.Frames[^1].End == null)
+        {
+            if (replay.Frames[^1].Tick % WindowSteps == 0)
+            {
+                Check(Seat.A, a, scene.SeeA, replay.Id.A);
+                Check(Seat.B, b, scene.SeeB, replay.Id.B);
+            }
+            var next = AdvanceFrame(replay, left, right, null);
+            if (next != actual.Frames[next.Tick]) throw new InvalidDataException($"MA-04 search frame {next.Tick}");
+            replay.Frames.Add(next);
+        }
+        if (replay.Frames.Count != actual.Frames.Count || replay.A.Count != actual.A.Count || replay.B.Count != actual.B.Count ||
+            changes[0] != pair.Changes[0].Count || changes[1] != pair.Changes[1].Count)
+            throw new InvalidDataException("MA-04 search extra records");
+    }
+}

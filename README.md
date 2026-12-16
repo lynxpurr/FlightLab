@@ -20,7 +20,8 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。按用途选择源码，解压或克隆到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
-- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-15，已合入 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)及 [FlyBrain 0.40 采样诊断](docs/flybrain-sampling.md#run)。海岸示范可直接运行 `coast demo`。
+- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-16，`develop` 的 `697fa05` 已包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
+- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的新命令已通过本机验证。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，详见[开发任务](ROADMAP.md#flybrain-tasks)。
 
 ```powershell
 python setup.py
@@ -136,9 +137,9 @@ python setup.py
 
 **海岸规则驾驶**　`.\FlyBrain.cmd check --coast` 使用普通 Python 运行零输入和规则教师。加 `--chrono` 可在两套引擎独立试飞。见[38 维协议、结果与复算](docs/flybrain-coast.md)。B1 的[独立接入与回滚](docs/flybrain-m6.md)另有记录。
 
-**海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。
+**海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。本地[CT-10 新布局试飞](docs/flybrain-coast-topology.md#paired-results)中，保留 18 条直连的三张重排图均在每引擎通过 20/20。其中一张图改变了操纵，最低净距从约 42 米降到约 26 米。[复算和离线报告](docs/flybrain-coast-topology.md#paired-run)可逐例比较。
 
-**在 Godot 中观察与接管（CT-06）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
+**在 Godot 中观察与接管（CT-06）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。可在引擎名后追加 [`--after-commit`](docs/flybrain-coast-timing.md#after-commit) 试用第六步提交后派发，默认保持原调度。
 
 ## 无航门单机短测（AF-01）
 
@@ -154,7 +155,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.49](docs/flybrain-spec.md#autonomy)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 合入纵向采样、区间速率评测与等待代价复核。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -172,7 +173,7 @@ python setup.py
 
 [离线采样复核](docs/flybrain-sampling.md#phase)固定原航迹，只改变亮斑在像素内的位置。用原灰度重心计算时，T 组第 16～32 窗的每一窗都出现冲突与无冲突读数重叠。含本诊断的源码可用 [`avoid sampling`](docs/flybrain-sampling.md#run) 从 v4 或 v5 归档生成逐窗表。[两行估计](docs/flybrain-sampling.md#symmetry)在上下两行完全相同的亮斑上减小了最大漂移误差，未接入驾驶。默认 Original 和既有评分保持不变。
 
-本地分支从 0.41 起支持[纵向偏移诊断](docs/flybrain-vertical.md#run)，用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。
+0.41 起支持[纵向偏移诊断](docs/flybrain-vertical.md#run)，用 `avoid vertical` 检查不对称亮斑。纵移 1/8 像素时，这两批图像都无法继续使用两行估计。按灰度取整反推漂移范围时，T07、T08 第 32 窗仍跨过原阈值。
 
 0.43 新增 [`avoid precision`](docs/flybrain-precision.md#run)，在同一批图像上比较三档搜索精度。以 T07 第 32 窗为例，两套参数能重绘出完全相同的双眼灰度，漂移却分处原阈值两侧。[反例](docs/flybrain-precision.md#stereo)受双眼成像约束，未验证飞行动力学。原驾驶和评分不变。
 
@@ -180,7 +181,7 @@ python setup.py
 
 0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。另用[80 场直传复核](docs/flybrain-wait-cost.md#results)比较不同等待时长的净距。
 
-0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。[下一步](ROADMAP.md#flybrain-tasks)先验证独立等时对照和覆盖统计，海岸带界面计时可并行开展。
+0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。本地开发分支已完成[独立等时对照](docs/flybrain-rates.md#adaptive-replay)和[覆盖检查](docs/flybrain-spec.md#adaptive-coverage)。[海岸带界面调度对照](docs/flybrain-coast-timing.md#comparison)在本机 S5 上由约 0.833× 提高到约 0.999×。两引擎共 40 个公开回合与原记录逐例一致。
 
 ## 双机共享时钟（MA-01）
 
@@ -210,9 +211,9 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 在 `develop` 分支执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。
 
-有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。主实验中 76 对双机状态逐帧一致，未观察到重聚。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
+有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。新命令 [`companion stages`](docs/flybrain-companion.md#stages) 可从四批原记录重建逐场失败表并核对原评分。原主实验中 76 对双机状态逐帧一致，未观察到重聚。新增 [`companion search`](docs/flybrain-companion-search.md#run) 在已见条件测试规则和直传驾驶，双方按最后方位搜索时 H02～H08 能重聚，未持续结伴。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
 
-[首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。
+[首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。[视野复核](docs/flybrain-companion.md#inventory)显示，H01 只有 B 席看到 A，H02～H08 则在分离后没有重见。[后续开发对照](docs/flybrain-companion-search.md#audit)分开检验首次发现和失去同伴后的搜索，仍需改善重见后的航向。
 
 ## 参与开发
 

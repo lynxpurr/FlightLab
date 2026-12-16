@@ -26,6 +26,7 @@ static partial class CompanionBatch
             {
                 var episode = ClosedLoop(root, study, c);
                 runs.Add(c, episode);
+                study.Inspect?.Invoke(episode);
                 study.Results.Add(Outcome(episode));
                 foreach (var seat in Enum.GetValues<Seat>())
                 {

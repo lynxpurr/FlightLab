@@ -10,6 +10,7 @@ internal sealed class CoastSession
     Task<Controls>? pending;
     Controls held;
     bool stopped;
+    public CoastStepClock? Clock { get; init; }
     public Flight Plane => plane;
     public CoastJudge Judge { get; }
     public Task? Pending => pending;
@@ -32,22 +33,46 @@ internal sealed class CoastSession
         catch { Judge.SolverFault(binding: true); throw; }
     }
 
+    bool Frozen => stopped || Paused || Replaying || Judge.Termination != null;
+
+    void Dispatch(int k)
+    {
+        var observation = CoastObservation.Capture(level, plane, Judge);
+        Clock?.Dispatch(k);
+        pending = Task.Run(() =>
+        {
+            var action = decide(observation, k);
+            Clock?.Available();
+            return action;
+        });
+    }
+
+    // Called by the game thread only after saving the committed frame.
+    // The initial request still belongs to TryStep, never to the preview.
+    public bool DispatchAfterCommit()
+    {
+        int k = Judge.Tick;
+        if (Frozen || pending != null || k == 0 || k % Judge.Config.ControlTicks != 0) return false;
+        Dispatch(k);
+        return true;
+    }
+
     public bool TryStep()
     {
-        if (stopped || Paused || Replaying || Judge.Termination != null) return false;
+        if (Frozen) return false;
         int k = Judge.Tick;
         if (k % Judge.Config.ControlTicks == 0)
         {
             if (pending == null)
             {
-                var observation = CoastObservation.Capture(level, plane, Judge);
-                pending = Task.Run(() => decide(observation, k));
+                Dispatch(k);
                 return false;
             }
             if (!pending.IsCompleted) return false;
             held = pending.GetAwaiter().GetResult();
             pending = null;
             AppliedWindows++;
+            Clock?.Apply(k);
         }
         try
         {

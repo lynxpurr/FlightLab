@@ -2,7 +2,18 @@
 
 ## 开发中 · 尚未发布
 
-- [FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)汇总[三批等待历史](docs/flybrain-rates.md#coverage)，列出独立等时对照、缺眼与截止回退、未定冲突覆盖的验收条件。[开发清单](ROADMAP.md#flybrain-tasks)分开安排海岸计时和调度改动后的回归。本次只更新文档与复算示例，未登记 v7 或改动驾驶和评分。
+### FlyBrain 0.46～0.49
+
+- [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 新增 `companion stages` 和 `companion search`。复核 MA-04 三批共 312 场及补充 16 场，完成 [780 场已见条件搜索对照](docs/flybrain-companion-search.md#results)。双方按最后方位搜索时，规则驾驶和直传在 H02～H08 各重聚 14/14 个方向，均未持续结伴。首次独立留出成绩不变。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
+- [FlyBrain 规格 0.48](docs/flybrain-coast-topology.md#paired-results) 新增 `coast paired` 试飞、独立复算与离线配对报告。CT-10 完成 440 个回合。原图和三张重排图在两引擎各通过 20/20，L1 的最低净距降低。
+- [FlyBrain 规格 0.47](docs/flybrain-coast-topology.md#signal-results) 新增 `coast graphs` 与 `coast signals`。CT-08 三图各复建两次，保留 18/18 条指定直连。CT-09 复核同输入下的信号和指令，冻结匹配读出。
+- 修复 Windows 启动器在部分参数错误时仍返回成功的问题。仪表按颜色和圆角复用样式并在退出时释放，相关异常与复查见[交互回归](docs/flybrain-coast-timing.md#comparison)。
+- [CT-07](docs/flybrain-coast-timing.md) 新增 `coast timing` 和可选的 `--after-commit` 调度。本机 S5 带界面实测倍率从约 0.833× 提高至 0.99921×～0.99994×。另测两引擎 40 个公开回合，全部与 CT-04 一致。保留默认原调度。
+- [FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)新增两份独立等待实例及 `avoid adaptive`。逐条核对[三批 6,144 对已见历史](docs/flybrain-rates.md#adaptive-replay)，补齐缺眼、截止、时钟与覆盖反例。未登记 v7，保留原驾驶和评分。
+
+### 已合入开发分支
+
+- [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 将 FlyBrain 0.41～0.45 及 0.46 验收计划合入 `develop`。加入纵向采样、区间精度、v6 避让评测与等待代价复核。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。
 
 - [FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)新增[同窗判据筛选](docs/flybrain-rates.md)与[独立登记的 v6 闭环](docs/flybrain-rate-v6.md#results)。768 场复算与网络重算通过。冲突净距和恢复达标，无冲突直行未达标。回放可切换四个主对照，另有[等待网格](docs/flybrain-rate-v6.md#grid)和[固定等待代价复核](docs/flybrain-wait-cost.md#run)。默认驾驶与旧评分保留。
 

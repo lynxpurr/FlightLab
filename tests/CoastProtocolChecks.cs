@@ -43,7 +43,10 @@ static class CoastProtocolChecks
         Protocol(first, check);
         Counterfactuals(both, check);
         CoastProtocolBatch.CheckPartitions(root, check);
+        CoastProtocolBatch.CheckSignalPartitions(root, check);
+        CoastProtocolBatch.CheckPaired(root, check);
         Clock(root, level, config, check);
+        CommitClock(root, level, config, check);
         GameRecords(check);
     }
 
@@ -66,6 +69,11 @@ static class CoastProtocolChecks
             && Rejected((row with { BranchTick = 100 }).CheckComplete) && Rejected((row with { Score = null }).CheckComplete));
         var batch = new CoastGameSet(Solver.Native, [new("a-coast-game-x", ""), new("b-coast-game-y", "")]);
         batch.Check(2);
+        string old = JsonSerializer.Serialize(row, LevelLog.Json);
+        string tagged = JsonSerializer.Serialize(row with { AfterCommit = true }, LevelLog.Json);
+        check("CT-07 original summaries remain untagged, new schedule round-trips",
+            !old.Contains("AfterCommit") && JsonSerializer.Deserialize<CoastGameRecord>(old, LevelLog.Json) == row &&
+            JsonSerializer.Deserialize<CoastGameRecord>(tagged, LevelLog.Json)!.AfterCommit);
         check("CT-06 requires complete sets of distinct local recordings", Rejected(() => batch.Check(20)) &&
             Rejected(() => (batch with { Entries = [batch.Entries[0], batch.Entries[0]] }).Check(2)) &&
             Rejected(() => (batch with { Entries = [new("../a-coast-game-x", "")] }).Check(1)));
@@ -176,6 +184,60 @@ static class CoastProtocolChecks
             Wrong(m => m["neural"]!["steps"] = 499) && Wrong(m => m["neural"]!["spikes_sha256"] = "short"));
         check("Coast-B0 recomputes raw yaw before clipping", neural.Decide(obs, 0, _ => packet.ToJsonString()) ==
             new Controls(0, 0, 1, 0, false));
+    }
+
+    static void CommitClock(string root, LevelSuite level, CoastConfig config, Action<string, bool> check)
+    {
+        using var solver = new Dynamics(root);
+        var judge = new CoastJudge(config, "S5", 52001);
+        var clock = new CoastStepClock();
+        var release = new TaskCompletionSource<Controls>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var samples = new List<(int Tick, CoastObservation Input)>();
+        var session = new CoastSession(level, judge, solver, (obs, k) =>
+        {
+            samples.Add((k, obs));
+            return k == 6 ? release.Task.GetAwaiter().GetResult() : default;
+        }) { Clock = clock };
+        check("CT-07 first request waits for the first poll",
+            !session.DispatchAfterCommit() && session.Pending == null && !session.TryStep());
+        session.Pending!.GetAwaiter().GetResult();
+        check("CT-07 no mid-window dispatch", Enumerable.Range(1, 5).All(k =>
+            session.TryStep() && judge.Tick == k && !session.DispatchAfterCommit()) && session.TryStep());
+        var expected = CoastObservation.Capture(level, session.Plane, judge).Flatten();
+        session.Paused = true;
+        check("CT-07 paused boundary stays idle", !session.DispatchAfterCommit() && !session.TryStep());
+        session.Paused = false;
+        session.Replaying = true;
+        check("CT-07 review cannot dispatch", !session.DispatchAfterCommit() && session.Pending == null);
+        session.Replaying = false;
+        var next = new Controls(0, 0, .1f, 0, false);
+        try
+        {
+            check("CT-07 single outstanding request cannot advance on stale controls",
+                session.DispatchAfterCommit() && !session.DispatchAfterCommit() && !session.TryStep() &&
+                judge.Tick == 6 && session.AppliedWindows == 1 && clock.PendingDispatch.HasValue);
+            session.Paused = true;
+        }
+        finally { release.SetResult(next); }
+        session.Pending!.GetAwaiter().GetResult();
+        check("CT-07 only committed observation reaches worker",
+            samples.Count == 2 && samples[0].Tick == 0 && samples[1].Tick == 6 &&
+            expected.SequenceEqual(samples[1].Input.Flatten()) && !session.TryStep());
+        session.Paused = false;
+        check("CT-07 apply reply on step seven and hold to step twelve", Enumerable.Range(7, 6).All(k =>
+            session.TryStep() && judge.Tick == k && session.Plane.Input == next) &&
+            session.AppliedWindows == 2 && clock.Windows is [{ Tick: 0 }, { Tick: 6 }] &&
+            clock.PendingDispatch == null);
+        judge.SolverFault();
+        check("CT-07 no request at a terminal boundary", !session.DispatchAfterCommit() && session.Pending == null);
+
+        var retired = new CoastSession(level, new CoastJudge(config, "S5", 52001), solver, (_, _) => default);
+        retired.TryStep();
+        retired.Pending!.GetAwaiter().GetResult();
+        for (int i = 0; i < 6; i++) retired.TryStep();
+        retired.Retire();
+        check("CT-07 no dispatch after retirement at step six", retired.Judge.Tick == 6 &&
+            !retired.DispatchAfterCommit() && !retired.TryStep() && retired.Pending == null);
     }
 
     static void Clock(string root, LevelSuite level, CoastConfig config, Action<string, bool> check)

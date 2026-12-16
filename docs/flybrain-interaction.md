@@ -1,6 +1,6 @@
 # FLY-004　多机互动与群体行为
 
-2026-12-15 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 与 [MA-04](flybrain-companion.md) 已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入 `develop`。首次独立留出未改善重聚，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
+2026-12-16 · MA-01、[MA-02](flybrain-encounter.md) 已集成，[MA-03](flybrain-twin.md) 与 [MA-04](flybrain-companion.md) 已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入 `develop`。首次独立留出未改善重聚，MA-05 仍为提案 · [总规格](flybrain-spec.md#autonomy) · [单机前置实验](flybrain-exploration.md#stages) · [开发顺序](../ROADMAP.md#autonomy)
 
 **当前问题**　同伴的反馈已能改变双方操纵。两机在[60 秒试飞](flybrain-twin.md#free)中交错后持续分离。[短期方位记忆](flybrain-companion.md#matrix)改变了本机转向，直传逐帧复现了神经条件的航迹，未观察到重见。[Shallow 追加诊断](flybrain-companion.md#visibility)中，双方接收标记时发生接触。编队、共同探索、避让和信号另设条件。所有试飞局限于本地虚拟场景，不启用道具、积分或重生。
 
@@ -88,11 +88,12 @@
 | MA-01 共享时钟 | [双规则最小实验](#results)已完成。通过回复乱序、参与者交换、冻结、共同提交和故障反例 |
 | MA-02 单脑与 NPC | [首批单脑和直传实验](flybrain-encounter.md#results)已复算。NPC 发起时出现双向操纵差异，神经驾驶员发起时同伴反馈未改变神经刺激 |
 | MA-03 双脑共飞 | [首次无窗口共飞](flybrain-twin.md#results)通过隔离、重置、交换起点和交换进程检查。当前冻结编码无随机流。双向操纵差异可由同编码直传复现。[60 秒连续观察](flybrain-twin.md#free)中双方交错后均未再看见同伴 |
-| MA-04 互动对照 | [规则教师首批](flybrain-companion.md#first)及[分层开发对照](flybrain-companion.md#matrix)已完成。主实验的 152 场闭环中，136 场完成、16 场接触终止。另做 16 场单侧视野诊断。[独立留出](flybrain-companion.md#holdout)中 192 场完成，主比较双方记忆全开与全关均为 0/8 组重聚，未达标。按[视野诊断](flybrain-companion.md#sight)分开处理从未互见和分离后未重见 |
+| MA-04 互动对照 | [规则教师首批](flybrain-companion.md#first)及[分层开发对照](flybrain-companion.md#matrix)已完成。主实验的 152 场闭环中，136 场完成、16 场接触终止。另做 16 场单侧视野诊断。[独立留出](flybrain-companion.md#holdout)中 192 场完成，主比较双方记忆全开与全关均为 0/8 组重聚，未达标。已对[四批归档](flybrain-companion.md#inventory)做离线复核 |
+| MA-04 本地开发 | [分阶段报告](flybrain-companion.md#stages)复现旧场次。[已见条件搜索](flybrain-companion-search.md#results)中 H02～H08 双方按最后方位搜索时，规则与直传各重聚 14/14 个方向，未持续结伴。尚无新候选 |
 | MA-05 群体与长期观察 | 两机复核通过后逐个增加参与者，另测人机互动。记录群体分布、相遇与离散、资源增长以及任何失效实例。长期生态实验留给 FLY-006 |
 
 **接入单机候选。** [MA-02](flybrain-encounter.md) 先复现空场和仅塔的 AF-02 单机记录，再将同伴的塔标记投影到原感觉分区。驾驶员只获得视野内标记，不获得对方身份和相对速度。若需要新增邻机速度或通信通道，单独登记观测版本、候选和对照，保留原有槽位的含义。
 
-**资源检查。** 先按 [CT-07 计时口径](flybrain-coast-godot.md#timing)测一架，再运行两个彼此隔离的实例。分别记录每实例及整场的实际倍率、决策等待分位数、最慢回复、CPU、内存峰值、日志增长和退出后的进程数。无窗口与带界面分列。检查暂停中接管、单实例卡住、连续重置和退出后资源回收。不能保持常速时标为低速同步实验，禁止丢窗、复用旧动作或减少每窗神经步数。
+**资源检查。** 先按 [CT-07 计时口径](flybrain-coast-timing.md#comparison)测一架，再运行两个彼此隔离的实例。分别记录每实例及整场的实际倍率、决策等待分位数、最慢回复、CPU、内存峰值、日志增长和退出后的进程数。无窗口与带界面分列。检查暂停中接管、单实例卡住、连续重置和退出后资源回收。不能保持常速时标为低速同步实验，禁止丢窗、复用旧动作或减少每窗神经步数。
 
 **复算交付。** 每场一份世界时间线、参与者及模型清单，每实例一份观测、信号、神经摘要与操纵记录。所有数据用场次、参与者与步号关联。复算从已提交轨迹独立重建局部观测、信号可见时间、最近间隔、覆盖与首次差异。另用原环境按观测重算神经响应。两项结果分别报告，禁止把并排回放写成实时互动。

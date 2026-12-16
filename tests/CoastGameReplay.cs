@@ -16,14 +16,15 @@ static partial class CoastProtocolBatch
             string dir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, entry.Folder);
             if (Hash(Path.Combine(dir, "summary.json")) != entry.SummaryHash) throw new InvalidDataException("Changed game record");
             var row = VerifyGame(root, dir, model, reference);
-            if (row.Solver != batch.Solver || (row.Case, row.Seed) != expected || !sessions.Add(row.Session))
-                throw new InvalidDataException("Mismatched solver, case or session");
+            if (row.AfterCommit != batch.AfterCommit || row.Solver != batch.Solver ||
+                (row.Case, row.Seed) != expected || !sessions.Add(row.Session))
+                throw new InvalidDataException("Mismatched schedule, solver, case or session");
             steps += row.Tick;
             windows += row.Windows;
             if (row.Score!.Passed) passed++;
             if (row.Score.ContactTick != null) contacts++;
         }
-        Console.WriteLine($"Verified {batch.Solver} Godot set: {passed}/20 passed, {contacts} contacts, {steps} steps, {windows} windows");
+        Console.WriteLine($"Verified {batch.Solver} Godot set (after commit={batch.AfterCommit}): {passed}/20 passed, {contacts} contacts, {steps} steps, {windows} windows");
     }
 
     public static CoastGameRecord VerifyGame(string root, string dir, string? model, string? reference)

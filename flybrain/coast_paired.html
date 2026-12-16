@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT-10 · 海岸配对试飞</title>
+<style>
+:root{color-scheme:light;--ink:#112f40;--sea:#036c66;--muted:#496275;--wash:#e0f4ed;--line:#d4e0e4;--rust:#a43c21}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f6;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:auto;padding:28px 28px 56px}header,.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+b.tag{color:var(--sea);font-weight:700;letter-spacing:.14em;font-size:12px}
+h1,h2,p{margin:0}h1{font-size:31px;letter-spacing:.02em}h2{font-size:20px}
+p,footer{color:var(--muted)}.sub{margin:8px 0 16px}.switch{border:1px solid var(--line);background:white;padding:4px;border-radius:10px;display:flex;gap:3px}
+button{cursor:pointer;color:var(--ink);background:none;border:0;font:inherit;padding:6px 16px;border-radius:6px;font-weight:600}
+button[aria-pressed=true]{color:#fff;background:var(--ink)}button:focus-visible{outline:3px solid #db8428;outline-offset:1px}
+section{margin-top:21px;background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+section .head{padding:17px 20px}.head p{font-size:14px}
+.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;min-width:100%;font-size:14px}
+th,td{border-top:1px solid var(--line);text-align:right;padding:8px 13px}th{font-size:13px;color:var(--muted);font-weight:500;background:#f8fafa}
+th:first-child,td:first-child{text-align:left;padding-left:20px}td:first-child{font-weight:600}
+tr[data-arm]{cursor:pointer}tr[data-arm]:hover{background:#f3f9f7}
+tr.chosen, tr.chosen:hover{background:var(--wash);box-shadow:inset 4px 0 var(--sea)}td button{padding:0 4px;color:var(--sea);text-decoration:underline;text-underline-offset:3px}
+.bar{display:inline-block;width:62px;height:6px;background:#dce6e8;vertical-align:middle;border-radius:4px;margin-right:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sea)}
+.neg{color:var(--rust)}.pos{color:var(--sea)}.note{font-size:13px;padding:12px 20px;border-top:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(95px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);overflow:auto}
+.cards div{background:#f5faf9;padding:12px 18px;color:var(--muted);font-size:13px}.cards strong{display:block;color:var(--ink);font-size:23px}
+footer{font-size:13px;overflow-wrap:anywhere;margin-top:18px}details{margin:18px 0 8px}summary{cursor:pointer;color:var(--sea)}
+@media(max-width:650px){main{padding:16px 12px 36px}h1{font-size:26px}th,td{padding:7px 10px}section .head{padding:13px}.cards{grid-template-columns:repeat(3,1fr)}.cards div{padding:10px}.note{padding:10px 13px}button{padding:5px 10px}}
+</style>
+<main>
+<header><div><b class="tag">FLIGHTLAB　/　FLYBRAIN　·　CT-10</b><h1>海岸配对试飞</h1></div>
+<div class="switch" aria-label="物理引擎"><button data-engine="Native">Native</button><button data-engine="Chrono">Chrono</button></div></header>
+<p class="sub">每组 5 类场景，各 4 个变体。按引擎、场景和种子与 Coast-B0 逐例配对。选择驾驶组查看差异。</p>
+<section><div class="head"><h2 id="title"></h2><p>通过线为总计 ≥ 17，每类 ≥ 3，接触为 0</p></div>
+<div class="scroll"><table><thead><tr><th>驾驶组</th><th>通过 / 20</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th><th>接触</th><th>最小净距 m</th><th>平均偏航总变差</th><th>逐步一致</th><th>判定</th></tr></thead><tbody id="groups"></tbody></table></div>
+<p class="note">L1～L3 保留 18 条直连并使用原读出，后缀 R 表示该图的匹配读出。逐步一致要求实际操纵、状态和世界记录都与 B0 相同。净距缺测记作 —。</p></section>
+<section><div class="head"><h2 id="pairTitle"></h2>
+<div class="switch" aria-label="场景范围"><button data-range="All">全部场景</button><button data-range="Traffic">S3～S5 交通场景</button></div></div>
+<div id="outcomes" class="cards" aria-live="polite"></div>
+<p class="note" id="diff"></p>
+<div class="scroll"><table><thead><tr><th>场景 · 种子</th><th>门序 B0 / 对照</th><th>首因 B0 / 对照</th><th>接触步 B0 / 对照</th><th>首次不同步号</th><th>净距 B0 / 对照 m</th><th>净距差 m</th><th>总变差之差</th><th>仿真时长 s</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p class="note">差值取对照减 B0，净距差为正表示对照离最近物体更远。首次不同步号为重叠窗口中首个实际操纵差异的生效步。仿真时长按 B0 / 对照列出。镜像与重复场景不作独立统计样本。</p></section>
+<footer><details><summary>指标与复核信息</summary>R 为规则教师，Z 为零输入，P 为独立脉冲直传，D 为连续映射。净胜取仅 B0 通过减仅对照通过。偏航总变差为相邻决策窗之间单精度偏航操纵的绝对差之和。完整回合和采集时长见同目录 episodes.json，配对明细见 pairs.json。</details>
+批次 SHA-256　<span id="digest"></span></footer>
+</main>
+<script id="data" type="application/json">__PAIRED_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const byName=new Map(data.episodes.map(r=>[r.Folder,r])), get=id=>document.getElementById(id);
+let engine="Native", arm="L1", scope="All";
+const fmt=(x,n=2)=>x==null?"—":x.toFixed(n);
+function diff(x,n=2){return x==null?"—":(x>0?"+":"")+fmt(x,n)}
+function mark(x,n=2){return '<td class="'+(x<0?"neg":x>0?"pos":"")+'">'+diff(x,n)+'</td>'}
+function render(){
+  document.querySelectorAll("[data-engine]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.engine===engine));
+  document.querySelectorAll("[data-range]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.range===scope));
+  const groups=data.groups.filter(g=>g.Solver===engine);
+  get("title").textContent=engine+"　·　"+groups.filter(g=>g.Meets).length+" / "+groups.length+" 组过线";
+  get("groups").innerHTML=groups.map(g=>{
+    const name=g.Policy, active=arm===name, label=name==="Coast-B0"?"B0 · 参照":
+      '<button aria-pressed="'+active+'">'+name+'</button>';
+    return '<tr '+(g.All?'data-arm="'+name+'"':'')+' class="'+(active?"chosen":"")+'"><td>'+label+
+      '</td><td><span class="bar"><i style="width:'+g.Passed*5+'%"></i></span>'+g.Passed+'</td>'+
+      Object.values(g.Cases).map(x=>'<td>'+x+'</td>').join("")+
+      '<td>'+g.Contacts+'</td><td>'+fmt(g.MinGap)+'</td><td>'+fmt(g.MeanVariation,4)+'</td><td>'+
+      (g.All?g.All.Exact:"—")+'</td><td class="'+(g.Meets?"pos":"neg")+'">'+(g.Meets?"通过":"未过线")+'</td></tr>';
+  }).join("");
+  const s=groups.find(g=>g.Policy===arm)[scope], o=s.Outcomes;
+  get("pairTitle").textContent=engine+"　·　B0 与 "+arm+"　"+s.Pairs+" 对";
+  get("outcomes").innerHTML=[["双方通过",o.Both],["仅 B0 通过",o.B0Only],["仅对照通过",o.OtherOnly],
+    ["双方未过",o.Neither],["B0 净胜",s.NetWins]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join("");
+  get("diff").textContent="操纵一致 "+s.SameActions+" 对　·　门序一致 "+s.SameGates+" 对　·　有净距 "+s.GapPairs+
+    " 对　·　平均净距差 "+diff(s.MeanGapDelta,3)+" m　·　平均偏航总变差之差 "+diff(s.MeanVariationDelta,4);
+  get("pairs").innerHTML=data.pairs.filter(p=>p.Policy===arm&&p.Solver===engine&&(scope==="All"||["S3","S4","S5"].includes(p.Case))).map(p=>{
+    const a=byName.get(p.Reference), b=byName.get(p.Other), both=f=>f(a)+" / "+f(b);
+    const reason=r=>r.FirstViolation?.Reason || (r.Passed?"通过":r.Termination.Reason);
+    return '<tr><td>'+p.Case+' · '+p.Seed+'</td><td>'+both(r=>r.Gates||"—")+'</td><td>'+both(reason)+
+      '</td><td>'+both(r=>r.ContactTick??"—")+'</td><td>'+(p.FirstApply??(p.LengthMismatch?"长度不同":"—"))+
+      '</td><td>'+both(r=>fmt(r.Gap))+'</td>'+mark(p.GapDelta,3)+'<td>'+diff(p.VariationDelta,4)+'</td><td>'+both(r=>fmt(r.SimSeconds))+'</td></tr>';
+  }).join("");
+}
+document.querySelectorAll("[data-engine]").forEach(b=>b.onclick=()=>{engine=b.dataset.engine;render()});
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{scope=b.dataset.range;render()});
+get("groups").onclick=e=>{const row=e.target.closest("[data-arm]");if(row){arm=row.dataset.arm;render();get("groups").querySelector(".chosen button").focus({preventScroll:true})}};
+get("digest").textContent=data.digest;
+render();
+</script>
+</html>
