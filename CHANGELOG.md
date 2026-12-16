@@ -2,6 +2,9 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.47](docs/flybrain-coast-topology.md#results) 新增 `coast graphs` 与只读核验。CT-08 三图各复建两次，保留 18/18 条指定直连。尚未拟合新读出或评测新布局。
+- 修复 Windows 启动器在部分参数错误时仍返回成功的问题。仪表按颜色和圆角复用样式并在退出时释放，相关异常与复查见[交互回归](docs/flybrain-coast-timing.md#comparison)。
+
 - [CT-07](docs/flybrain-coast-timing.md) 新增 `coast timing` 和可选的 `--after-commit` 调度。本机 S5 带界面实测倍率从约 0.833× 提高至 0.99921×～0.99994×。另测两引擎 40 个公开回合，全部与 CT-04 一致。保留默认原调度。
 
 - [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 将 FlyBrain 0.41～0.46 合入 `develop`。加入纵向采样、区间精度、v6 避让评测与等待代价复核。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。该次合入包含自适应等待的验收计划。
