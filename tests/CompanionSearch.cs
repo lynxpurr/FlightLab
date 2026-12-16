@@ -4,7 +4,7 @@ using static FlightLab.LandmarkControl;
 
 static partial class CompanionBatch
 {
-    // Development only. All interventions change encoder channel zero.
+    // Development only. Search assistance changes only encoder channel zero.
     // Sign and timing are local. The mask, other channels and readout stay fixed.
     enum Assist { Off, ScanLeft, ScanRight, Decay, LastSide, FixedLeft, FixedRight }
     const int SweepLeg = 20, SearchLimit = 600;
@@ -16,7 +16,7 @@ static partial class CompanionBatch
         TurnState Turn = default, TurnAction? Override = null);
 
     static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false)
+        bool stopSearch = false, Channel zero = Channel.Full)
     {
         int window = prior.Windows;
         var other = sense.Other;
@@ -59,16 +59,27 @@ static partial class CompanionBatch
             var (requested, applied) = Combine(sense.Own, lateral);
             return new(lateral, requested, applied);
         }
+        if (zero != Channel.Full)
+        {
+            if (!stopSearch || zero is not (Channel.Bearing or Channel.Elevation or Channel.Angles))
+                throw new InvalidDataException("MA-04 invalid channel intervention");
+            if (other.Visible)
+            {
+                signal = (double[])signal.Clone();
+                if (zero is Channel.Bearing or Channel.Angles) signal[0] = 0;
+                if (zero is Channel.Elevation or Channel.Angles) signal[7] = 0;
+            }
+        }
         var counts = Stimulus(signal);
         return new(state, signal, counts, DecodeLocal(signal, counts), active ? DecodeLocal(raw, Stimulus(raw)) : null, raw[0]);
     }
 
     static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false)
+        bool stopSearch = false, Channel zero = Channel.Full)
     {
         if (q.Window != prior.Windows || q.Tick != prior.Windows * WindowSteps)
             throw new InvalidDataException("Out-of-order MA-04 search observation");
-        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch);
+        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero);
         var command = p.Command;
         var applied = command.Applied;
         Adjustment? change = p.Before == null ? null : new(q.Tick, WindowSteps, p.RawBearing, p.Signal[0],
@@ -92,9 +103,10 @@ static partial class CompanionBatch
         {
             if (clock.Request(seat) is not { } request) return false;
             var mode = seat == Seat.A ? turnA : turnB;
-            bool stopSearch = mode.Release && mode.StopSearch && TurnHistory(seat).Returned is int from &&
-                request.Window - from >= mode.Windows;
-            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch);
+            int? elapsed = request.Window - TurnHistory(seat).Returned - mode.Windows;
+            bool stopSearch = mode.Release && mode.StopSearch && elapsed >= 0;
+            var zero = stopSearch && elapsed >= mode.Offset ? mode.Zero : Channel.Full;
+            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
@@ -175,6 +187,18 @@ static partial class CompanionBatch
                     throw new InvalidDataException($"MA-04 turn mismatch {seat} at {q.Tick}");
             }
             var expected = proposal.Decision;
+            if (mode.Zero != Channel.Full && raw && marker.Visible &&
+                q.Tick >= (turn.Returned + mode.Windows + mode.Offset) * WindowSteps)
+            {
+                // Rebuild from the delivered marker and committed prefix, independently
+                // of the online encoder, window counter and local sign memory.
+                double[] values = expected.Signal;
+                if (mode.Zero != Channel.Elevation) values[0] = 0;
+                if (mode.Zero != Channel.Bearing) values[7] = 0;
+                var pulses = Stimulus(values);
+                var output = Output.Decode(q, direct?.FromCounts(pulses) ?? Teacher(values));
+                expected = expected with { Pulses = pulses, Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
+            }
             var recorded = actual.Log(seat)[log.Count];
             if (recorded with { Signal = expected.Signal, Pulses = expected.Pulses } != expected ||
                 !recorded.Signal.SequenceEqual(expected.Signal) || !recorded.Pulses.SequenceEqual(expected.Pulses) ||
