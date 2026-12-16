@@ -42,7 +42,7 @@ $model = Join-Path $d "candidate"
 pwsh -NoProfile -File .\tests\coast-teacher.ps1
 ```
 
-脚本运行 `coast smoke --teacher native`，只检查本次输出列出的新目录。其中必须恰好有一个 `End` 为 `Complete` 的回合，且由规则教师在 Native 通过 S5。脚本核对 `Coast completed` 标记后，对该目录运行 `coast verify-game`。如果输出指向历史目录、目录重复、只有中断记录或任一命令返回非零退出码，检查就会失败。
+脚本先运行 `coast smoke --teacher native`，再加上 [`--after-commit`](flybrain-coast-timing.md#after-commit) 复测。只检查本次输出列出的新目录，并逐个核对调度标记。每种调度必须恰好有一个 `End` 为 `Complete` 的回合，且由规则教师在 Native 通过 S5。脚本核对 `Coast completed` 标记后，对该目录运行 `coast verify-game`。两次完整飞行的种子、步数、决策窗数、状态与世界摘要及得分必须一致。如果输出指向历史目录、目录重复、只有中断记录或任一命令返回非零退出码，检查就会失败。
 
 使用神经候选时，按引擎分别执行交互检查和整组试飞。
 
@@ -91,7 +91,7 @@ pwsh -NoProfile -File .\tests\coast-teacher.ps1
 
 ## 计时复核与 CT-07 原调度
 
-[CT-07 带界面计时](flybrain-coast-timing.md)沿用下述原调度。下面的通信数据来自先前无窗口回归，两次采样分开解释。
+[CT-07 带界面计时](flybrain-coast-timing.md)比较下述原调度与第六步提交后派发。下面的通信数据来自先前无窗口回归，两次采样分开解释。
 
 **回调预算推算。** 在[项目设定](../project.godot)的 120 Hz 下，假定每墙钟秒稳定收到 120 次物理回调，常速运行且无暂停、回放或额外等待。[场景回调](../game/Field.cs)每次进入一次 [PollCoastPilot](../game/CoastBrain.cs)，常速最多调用一次 [TryStep](../core/CoastSession.cs)。每到 6 步的边界，首次调用只发出请求就返回，下一次调用才可能取到动作。完整一窗至少占 7 次回调，理想稳态倍率上限为 **6/7 ≈ 0.857×**。以 S5、52001 为例，4,122 步加 687 次发请求共需至少 4,809 次回调，相当于用约 40.075 秒的回调预算推进 34.35 仿真秒。这个推算不含启动和退出。
 
@@ -104,4 +104,4 @@ pwsh -NoProfile -File .\tests\coast-teacher.ps1
 
 [通信计时](../core/CoastWorker.cs)从请求编码前到读完并解码回复，未覆盖任务排队、日志写入、回复校验、物理推进和渲染。[无窗口检查](../game/CoastSmoke.cs)关闭自动物理回调，按测试循环手动推进。两批运行时间有重叠，表中数字只描述这两次通信采样。不能据此推算实际漏窗数、比较求解器快慢或认定带界面实时性达标。
 
-**调度改动前的要求。** 按[规格第 10.5 节](flybrain-spec.md#coast-next)固定常速和渲染条件，分开记录只发请求、等待回复和实际提交的回调。随后可参考[平飞调度](../core/ExperimentRunner.cs)，在第六步完成判分和状态提交后，用该步的观测发下一窗请求。首窗单列，结束、暂停、回放及失效会话禁止派发。保留单个在途请求、每步一次判分和原来的动作生效步号。用同一矩阵和接管反例复核改动。
+**可选调度。** [`--after-commit`](flybrain-coast-timing.md#after-commit) 保留首窗单独派发。在第六步完成判分、日志和快照后，用该步的观测发下一窗请求。结束、暂停、回看及失效会话禁止派发。保留单个在途请求、每步一次判分和原来的动作生效步号。上文的 6/7 上限只适用于原调度。
