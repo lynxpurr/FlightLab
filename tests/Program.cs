@@ -63,6 +63,8 @@ if (args.FirstOrDefault() == "flybrain")
             or ["flybrain", "coast", "verify-game", _, _, "--against", _])
             CoastProtocolBatch.VerifyGame(Directory.GetCurrentDirectory(), args[3], args.Length > 4 ? args[4] : null,
                 args.Length == 7 ? args[6] : null);
+        else if (args is ["flybrain", "coast", "signals", "reserve", var newReservation])
+            CoastProtocolBatch.ReserveSignals(Directory.GetCurrentDirectory(), newReservation);
         else if (args is ["flybrain", "coast", "controls", "report" or "recompute", var parentDir, var resultsDir])
             CoastProtocolBatch.ControlDiagnostic(Directory.GetCurrentDirectory(), parentDir, resultsDir, args[3] == "recompute");
         else if (args is ["flybrain", "coast", "controls", "fit", var originalCoast, var controlFit])
