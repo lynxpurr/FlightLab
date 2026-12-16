@@ -1,8 +1,8 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-16 · `develop` 已集成至 AF-04 水平采样与两行估计，见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
+2026-12-16 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-0.41～0.45 的纵向采样、区间精度、v6 和等待代价已在本地分支完成。0.46 先验证[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)，未新增正式留出。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 先验证[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)，未新增正式留出。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 

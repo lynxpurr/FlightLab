@@ -49,7 +49,7 @@
 | FLY-004 · [MA-04 方位记忆](flybrain-companion.md#matrix) | 规则教师首批，固定输入，预录和实时同伴，原场与四种扩展布局及其镜像 | 本机转向改变。主实验 76 对神经与直传双机状态逐帧相同，无重见。Shallow 的接触另作[单侧视野诊断](flybrain-companion.md#visibility) |
 | FLY-004 · [MA-04 独立留出](flybrain-companion.md#holdout) | 8 组新几何及镜像，192 场完整结束 | 记忆全开与全关均为 0/8 组重聚，未达到预登记目标。96 对神经与直传状态一致 |
 
-**开发基线**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。从[纵向偏移](#vertical)到[v6 闭环](flybrain-rate-v6.md#run)和[等待代价](flybrain-wait-cost.md#run)的 0.41～0.45 工作仍在本地分支。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
+**开发基线**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 于 2026-12-16 将[纵向偏移](#vertical)、[v6 闭环](flybrain-rate-v6.md#run)、[等待代价](flybrain-wait-cost.md#run)及 0.46 验收计划合入 `develop` 的 [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
 
 **修订范围**　0.46 补充[延后观察的验收步骤](#adaptive-wait)和[覆盖不足时的处理](#adaptive-coverage)，细化[海岸计时交付](#coast-next)。0.45 完成[同窗比较](#rate-dev)、[v6 独立闭环](#rate-trial)、[未定回退复核](#rate-followup)和[固定等待代价](#wait-cost)。0.44 完成[观测时长和判据复核](flybrain-duration.md)，列出[验收方法](#duration)和 [v6 准备条件](#v6)。0.43 实现 [`avoid precision`](flybrain-precision.md#run)，记录三档搜索、完整双眼反例与未解项，分开规划[观测时长和判据](#duration)。0.42 汇总[全部未定窗](flybrain-vertical.md#inventory)，明确[区间精度与歧义复核](#precision)的输入、对照和验收。0.41 增加[纵向偏移与漂移区间](#vertical)，分列可用、回退、缺失和跨阈值未定的情况。0.40 记录[只读灰度的两行估计](#symmetry)及单列反例。0.39 增加[逐窗与亚像素复核结果](flybrain-sampling.md)及下一步的图像输入限制。0.38 同步集成状态，明确[观测时长与像素采样的开发复核](#sampling)。未修改驾驶实现或登记判据。0.37 增加 [v5 提前判断评测](#timing)，独立登记第 23 窗决策及净距判据。0.36 更新集成状态并提出等待代价问题。0.35 新增 [v3 固定感觉诊断](flybrain-route-v3.md#probe)和[独立登记的 v4 视线漂移评测](#bearing)。沿用 0.34 的[逐步航迹复核与分层评测](#route-recovery)、0.32 的[横穿配对评测](#vision-v2)、0.31 的[实时双眼和横穿诊断](#vision-next)、[MA-04 视野诊断](flybrain-companion.md#sight)及 0.30 的[双眼回放规则](#vision-replay)。保留默认 Original、模型和原评分。
 
@@ -504,11 +504,11 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 · 未达标 | [AF-04 v5 提前判断](flybrain-timing-v5.md#run) | 独立闭环提前 0.45 秒，冲突净距与恢复达标，无冲突直行未达标 |
 | 已集成 · 离线 | [AF-04 观测时长与像素采样](#sampling) | 已在 G、T 原记录上复算时间间隔、投影偏差、相位翻转和缺测。驾驶和评分不变 |
 | 已集成 · 离线 | [小亮斑横向位置估计](#symmetry) | 已检验两行对称的灰度图。最大误差下降，T 组第 23 窗仍全部开放。未改变驾驶 |
-| 本地完成 · 离线 | [纵向偏移与适用范围](#vertical) | 核对原两行方法、回退和灰度区间。T 组第 32 窗的无冲突方向有一半组合未定 |
-| 本地完成 · 离线 | [区间精度与像素歧义](#precision) | 三档逐项嵌套。独立重绘 200,336 份单眼图像，确认 T07、T08 第 32 窗每种驾驶的 256 项均有反例 |
-| 本地完成 · 离线 | [观测时长与判据](#duration) | 逐历史跟踪状态转换，比较逐窗及跨窗间距。移去 T08 使 1/256、1/512 两档的速率起点提前一窗 |
-| 本地完成 · 未达标 | [AF-04 v6 区间速率](#rate-trial) | [Q 组](flybrain-rate-v6.md#directions)冲突净距与恢复达标，无冲突方向四次未定开放均过度转向 |
-| 本地完成 · 已见布局 | [等待轨迹复核](#rate-followup)和[固定开放窗对照](#wait-cost) | 复现实际端点。强制多等 9 窗，冲突方向净距少 2.75～5.64 米。相邻变化并非单调 |
+| 已集成 · 离线 | [纵向偏移与适用范围](#vertical) | 核对原两行方法、回退和灰度区间。T 组第 32 窗的无冲突方向有一半组合未定 |
+| 已集成 · 离线 | [区间精度与像素歧义](#precision) | 三档逐项嵌套。独立重绘 200,336 份单眼图像，确认 T07、T08 第 32 窗每种驾驶的 256 项均有反例 |
+| 已集成 · 离线 | [观测时长与判据](#duration) | 逐历史跟踪状态转换，比较逐窗及跨窗间距。移去 T08 使 1/256、1/512 两档的速率起点提前一窗 |
+| 已集成 · 未达标 | [AF-04 v6 区间速率](#rate-trial) | [Q 组](flybrain-rate-v6.md#directions)冲突净距与恢复达标，无冲突方向四次未定开放均过度转向 |
+| 已集成 · 已见布局 | [等待轨迹复核](#rate-followup)和[固定开放窗对照](#wait-cost) | 复现实际端点。强制多等 9 窗，冲突方向净距少 2.75～5.64 米。相邻变化并非单调 |
 | 规划 · 0.46 | [自适应等待](#adaptive-wait)与[覆盖判定](#adaptive-coverage) | 先核对两份独立等待状态和异常回退，再检查未定冲突的分母及无样本处理。尚未登记新试飞 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
@@ -908,7 +908,7 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
 
 **已有证据。** [逐窗范围](flybrain-precision.md#time)显示，1/512 档两批各自从第 16 到 32 窗，每窗的冲突最大绝对漂移上界都小于无冲突最小绝对漂移下界。T 组第 23 窗两者相差 0.031281 像素，但无冲突层 512 项均确定未超过 0.35。到第 32 窗两者相差 0.067017 像素，仍有 256 项可重绘出阈值两侧的漂移。两层之间存在间距，不保证现有判据能利用它。
 
-**本轮状态。** 0.44 已在本地完成[时长诊断与独立核对](flybrain-duration.md#run)，复现[跨窗初查](flybrain-precision.md#rate)。只读原报告，未更改驾驶或选定新阈值。后续顺序见[开发清单](../ROADMAP.md#flybrain-tasks)。
+**本轮状态。** 0.44 已完成[时长诊断与独立核对](flybrain-duration.md#run)，复现[跨窗初查](flybrain-precision.md#rate)。只读原报告，未更改驾驶或选定新阈值。后续顺序见[开发清单](../ROADMAP.md#flybrain-tasks)。
 
 #### 输入、时钟与统计单位
 

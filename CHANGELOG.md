@@ -2,6 +2,8 @@
 
 ## 开发中 · 尚未发布
 
+- [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 将 FlyBrain 0.41～0.46 合入 `develop`。加入纵向采样、区间精度、v6 避让评测与等待代价复核。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。自适应等待与等时对照仍在规划中。
+
 - [FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)汇总[三批等待历史](docs/flybrain-rates.md#coverage)，列出独立等时对照、缺眼与截止回退、未定冲突覆盖的验收条件。[开发清单](ROADMAP.md#flybrain-tasks)分开安排海岸计时和调度改动后的回归。本次只更新文档与复算示例，未登记 v7 或改动驾驶和评分。
 
 - [FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)新增[同窗判据筛选](docs/flybrain-rates.md)与[独立登记的 v6 闭环](docs/flybrain-rate-v6.md#results)。768 场复算与网络重算通过。冲突净距和恢复达标，无冲突直行未达标。回放可切换四个主对照，另有[等待网格](docs/flybrain-rate-v6.md#grid)和[固定等待代价复核](docs/flybrain-wait-cost.md#run)。默认驾驶与旧评分保留。

@@ -2,7 +2,7 @@
 
 请先完成[原生安装](../README.md)或[可选 PyChrono 安装](../docs/chrono.md)。
 
-**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入 v5 提前判断和三个对照的回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入[逐窗观测与水平采样诊断](flybrain-sampling.md#run)。
+**版本范围**　v0.1.0 可使用 1～4 四课、F6 五项试飞和独立 Chrono 海岸窗口。下文的 5～9 海岸航路、0 风况、J 进近交通、U 多机进近及 K 最近交会定位均需 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 分支。[FlyBrain 平飞实验](flybrain-spec.md)和 [Godot 海岸外部驾驶](flybrain-coast-godot.md)也需该分支，从命令行独立启动。[双脑共飞](#twin)与[双眼回放](#vision)已随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入同一开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入 v5 提前判断和三个对照的回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入[逐窗观测与水平采样诊断](flybrain-sampling.md#run)。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 加入纵向偏移、区间精度、v6 回放与等待代价复核。
 
 <a id="flybrain"></a>
 ## FlyBrain 平飞实验
@@ -79,9 +79,9 @@
 
 含[采样诊断](flybrain-sampling.md#run)的源码另支持 `.\FlyBrain.cmd avoid sampling "<v4 或 v5 批次目录>" "<原 AF-02 批次>"`。按输出路径打开 `sampling.json`。以 v5 为例，在 `Windows` 找 T04 原向的第 23 窗，在 `Phases` 对照同一航迹下改变像素位置后的漂移。同目录的 [`symmetry.json`](flybrain-sampling.md#symmetry) 可对比两行亮斑的位置估计与原灰度重心。偏移和两行估计只用于离线复核，不会进入驾驶或回放。
 
-本地分支在 0.41 加入的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。若 `Shift` 本身为空，则没有可用区间。可按[未定窗复核示例](flybrain-vertical.md#run)分组，T 组神经驾驶应在第 27、31、32 窗分别得到 256、4、256 项。
+0.41 加入的[纵向偏移诊断](flybrain-vertical.md#run)使用 `avoid vertical` 和相同的两个目录参数。`vertical.json` 记录哪些眼帧无法继续使用两行方法。`bounds.json` 中 `Shift` 为漂移区间，有区间但 `Above` 为空表示无法确定是否超过阈值。若 `Shift` 本身为空，则没有可用区间。可按[未定窗复核示例](flybrain-vertical.md#run)分组，T 组神经驾驶应在第 27、31、32 窗分别得到 256、4、256 项。
 
-本地 0.43 的 [`avoid precision`](flybrain-precision.md#run)沿用相同参数。`precision.json` 给出三档区间与未定项的去向，`elapsed.json` 单列计时。在 `ambiguity.json` 的 `Checks` 中找 `T07-R-Neural-Full-Drift` 第 32 窗、双轴零偏移。比较 `Result.Low` 和 `Result.High` 的 `ShiftPx`，两者绝对值分处 0.35 两侧。可用[独立核验程序](../tests/verify_precision.py)检查两套参数是否都能逐眼重绘 `Inputs`。
+0.43 的 [`avoid precision`](flybrain-precision.md#run)沿用相同参数。`precision.json` 给出三档区间与未定项的去向，`elapsed.json` 单列计时。在 `ambiguity.json` 的 `Checks` 中找 `T07-R-Neural-Full-Drift` 第 32 窗、双轴零偏移。比较 `Result.Low` 和 `Result.High` 的 `ShiftPx`，两者绝对值分处 0.35 两侧。可用[独立核验程序](../tests/verify_precision.py)检查两套参数是否都能逐眼重绘 `Inputs`。
 
 0.44 的[观测时长诊断](flybrain-duration.md#run)使用两批共四个报告目录。打开 `first.jsonl`，选 `Batch=GT`、`Scope=Grid`、`Driver=Neural`、`Method=512`、`Omitted=null`、`Span=Suffix`。比较 `px` 和 `px/s`，最早能与后续窗共用分界的起点分别为第 29 和第 18 窗。在 `ranges.jsonl` 对照相同条件下第 17 和 18 窗的速率间距与来源。这里只比较已见图像。
 

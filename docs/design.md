@@ -282,7 +282,7 @@ v0.1.0 使用 Godot 4.8 .NET 和 C#。Native 独立运行，Chrono 经本地进�
 | P4b　动态交通 | 通勤机、气球、移动站、连续接触和回放 | S3～S5 的路线和间距可复查，N01～N03 中交通和回放子集通过 |
 | P4c　竞技整合 | 红隼、经典赛、双道具接力、计分与重返 | A01～A04、P01、R01 通过，静态一圈和移动两圈均可完成 |
 | P4d　训练扩展 | 独立场景协议、规则基准、FlyBrain 分组试飞 | 依赖 P4b 和真实模型接入，按 FLY-002 验收。P4c 无需等待模型训练 |
-| 自主飞行研究 | [单机探索](flybrain-exploration.md)与[多机互动](flybrain-interaction.md) | 单机地标和单脑互动已集成。双脑窗口、方位记忆、实时双眼和回放随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 增加第 23 窗与第 32 窗独立闭环的对照。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 在离线复算后加入[采样诊断](flybrain-sampling.md#run)。连续投影只供旁观核验，默认驾驶仍为 Original。详见[研究计划](../ROADMAP.md#autonomy) |
+| 自主飞行研究 | [单机探索](flybrain-exploration.md)与[多机互动](flybrain-interaction.md) | 单机地标和单脑互动已集成。双脑窗口、方位记忆、实时双眼和回放随 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 合入开发分支。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 增加第 23 窗与第 32 窗独立闭环的对照。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 在离线复算后加入[采样诊断](flybrain-sampling.md#run)。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 增加[区间速率评测](flybrain-rate-v6.md#results)和[固定等待对照](flybrain-wait-cost.md#results)。连续投影只供旁观核验，默认驾驶仍为 Original。详见[研究计划](../ROADMAP.md#autonomy) |
 
 **开发进度。** `develop` 已实现 S1～S5 静态场地、脚本交通、回放和独立复算。移动站、空心桥拱与竞技玩法仍待开发。详见[场景规格](scenarios-v0.2.md)。[FLY-001 平飞恢复](flybrain-spec.md)的 B1 通过两套求解器的平飞恢复和本机专用耐久测试。P4d 的协议、规则教师和[命令行驾驶对照](flybrain-coast-controls.md#results)已合入开发分支。[Godot 海岸接管与回放](flybrain-coast-godot.md#results)已通过回归并[合入开发分支](../ROADMAP.md#integration)。连接结构优势尚未得到证实，平飞耐久测试不覆盖海岸实时性或 P01 整体性能。
 
