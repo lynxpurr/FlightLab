@@ -50,6 +50,11 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
+        if (stage == "delayed")
+        {
+            RunDelayed(root, model.Readout, verify);
+            return;
+        }
         if (stage == "stop-search")
         {
             RunStopSearch(root, model.Readout, verify);

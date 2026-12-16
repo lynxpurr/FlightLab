@@ -13,7 +13,13 @@ static partial class CompanionBatch
     {
         if (row.Release != Trial.Both || mask == Trial.Off || delay is not (1 or SelectedWindows))
             throw new InvalidDataException("MA-04 invalid release probe");
-        string key = $"{row.Key}-Mask-{mask}-{delay}";
+        return CompareProbe(row.Key, row.Basis, control, test, mask, delay);
+    }
+
+    static ReleaseProbe CompareProbe(string reference, SearchCase basis, SearchPilots control, SearchPilots test,
+        Trial mask, int delay)
+    {
+        string key = $"{reference}-Mask-{mask}-{delay}";
         var delta = CompareFeedback(key, TurnMode.Opposite, mask, control, test, delay);
         ProbeLog Log(Seat seat)
         {
@@ -33,10 +39,10 @@ static partial class CompanionBatch
                 throw new InvalidDataException($"MA-04 release probe log {key} {seat}");
             return log;
         }
-        int? firstRelease = new[] { row.A.Released, row.B.Released }.Min();
+        int? firstRelease = new[] { delta.A.Returned, delta.B.Returned }.Min() + ReleaseSteps;
         if (delta.FirstFrameDifference != null && (firstRelease == null || delta.FirstFrameDifference <= firstRelease))
             throw new InvalidDataException("MA-04 marker changed flight while both seats were overridden");
-        return new(row.Key, delay, row.Basis.Pilot, row.Basis.Assist, delta, Log(Seat.A), Log(Seat.B));
+        return new(reference, delay, basis.Pilot, basis.Assist, delta, Log(Seat.A), Log(Seat.B));
     }
 
     static object ProbeGroups(List<ReleaseProbe> probes) => probes.GroupBy(p =>

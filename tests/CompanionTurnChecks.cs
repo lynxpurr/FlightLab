@@ -212,6 +212,16 @@ static partial class CompanionBatch
         check("disable channel substitution without clearing local history",
             blindRaw is { Before: null, Next: { Side: -1, LastSeen: 95, Windows: 101 } } &&
             blindRaw.Signal[0] == 0 && LocalSearch(noMarker, remembered, Assist.LastSide, null).Signal[0] == -1);
+        var bothRaw = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, true, stop, stop);
+        var delayed = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, false, stop, stop, Trial.Both, 190);
+        VerifySearch(scene, delayed, Assist.LastSide, Assist.LastSide, null, stop, stop, Trial.Both, 190);
+        var probe = CompareProbe("fixture", basis, bothRaw, delayed, Trial.Both, 190);
+        check("delayed withdrawal leaves every preceding command and pose unchanged",
+            bothRaw.Run.Frames.Take(until + 601).SequenceEqual(delayed.Run.Frames.Take(until + 601)) &&
+            probe.Contrast.B.MaskFrom == until + 600 && probe.Contrast.FirstFrameDifference == until + 601 &&
+            probe.Contrast.B.FirstMarkerDifference == until + 600);
+        reject("late withdrawal replayed as immediate", "control differs", () =>
+            VerifySearch(scene, delayed, Assist.LastSide, Assist.LastSide, null, stop, stop, Trial.Both, 90));
         run.Actions[0][0] = run.Actions[0][0] with { Tick = 0 };
         reject("forged return action tick", "turn mismatch", () =>
             VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan));

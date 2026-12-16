@@ -43,16 +43,20 @@ def boundary(detail, seen, stop, release):
             require(b["Yaw"] == 0, "hold yaw")
 
 
-def intervals(post, field, label, stop):
-    start = post["From"]
+def span_bits(runs, start, stop):
     bits = set()
     prev = start - 2
-    runs = post["Spans"][field]
     for span in runs:
         x, y = span["Start"], span["Last"]
         require(prev + 1 < x <= y <= stop and span["Intervals"] == y - x, "noncanonical span")
         bits.update(range(x, y + 1))
         prev = y
+    return bits
+
+
+def intervals(post, field, label, stop):
+    start = post["From"]
+    bits = span_bits(post["Spans"][field], start, stop)
     entry = min(bits, default=None)
     exit_at = next((t + 1 for t in sorted(bits) if t < stop and t + 1 not in bits), None)
     require(post[label] == dict(AtStart=start in bits, FirstEnter=entry, FirstExit=exit_at,
@@ -134,10 +138,10 @@ def check_normal(r, held, old, stop=None):
     return seen
 
 
-def check_probe(p, base, seen):
+def check_probe(p, base, seen, delays=(1, 90)):
     c = p["Contrast"]
     delay, mask, stop = p["DelayWindows"], c["Mask"], c["Steps"]
-    require(base["Release"] == "Both" and delay in (1, 90) and mask in ARMS[1:] and
+    require(base["Release"] == "Both" and delay in delays and mask in ARMS[1:] and
             p["Pilot"] == base["Basis"]["Pilot"] and p["Assist"] == base["Basis"]["Assist"], "probe pairing")
     require(0 < stop <= 7200 and c["End"] in ("Complete", "Contact", "Boundary") and
             (c["End"] != "Complete" or stop == 7200), "probe horizon")
