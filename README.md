@@ -138,7 +138,7 @@ python setup.py
 
 **海岸神经驾驶**　[Coast-B0](docs/flybrain-coast-training.md) 使用独立研究环境。[CT-05 配对试飞](docs/flybrain-coast-controls.md#results)在新布局每引擎通过 20/20，屏蔽邻近实体后各降至 16/20。脉冲直传复现了 120 对回合的实际操纵和轨迹，尚未显示网络结构带来额外收益。
 
-**在 Godot 中观察与接管（CT-06）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。
+**在 Godot 中观察与接管（CT-06）**　准备好 Python 3.12 或更高版本后，用 `.\FlyBrain.cmd coast demo --teacher native` 观察规则驾驶。已有候选时，用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 启动 Coast-B0。按 **Enter** 开始、**F** 接管、**P** 回看。两引擎的 40 个公开回合均与原命令行记录一致。详见 [CT-06 指南与验收](docs/flybrain-coast-godot.md)。在引擎名后追加 [`--after-commit`](docs/flybrain-coast-timing.md#after-commit) 可试用第六步提交后派发，默认保持原调度。
 
 ## 无航门单机短测（AF-01）
 
@@ -180,7 +180,7 @@ python setup.py
 
 0.45 在[同一时刻比较判断](docs/flybrain-rates.md)后，独立登记并完成 [v6 闭环](docs/flybrain-rate-v6.md#results)。新布局中，区间速率判断让冲突组双向恢复达到 4/4，无冲突直行只有 2/4，未达标。全部 384 对神经与直传操纵、航迹一致。另用[80 场直传复核](docs/flybrain-wait-cost.md#results)比较不同等待时长的净距。
 
-0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。本地开发分支已完成[独立等时对照](docs/flybrain-rates.md#adaptive-replay)和[覆盖检查](docs/flybrain-spec.md#adaptive-coverage)。[海岸带界面基线](docs/flybrain-coast-timing.md)在两引擎、两种驾驶下均约 0.833×。
+0.46 [复核三批已见图像](docs/flybrain-rates.md#coverage)。每种驾驶的 1,536 条冲突历史都能在第 23 窗决定，260 条需要继续观察的历史全部来自无冲突层。尚无法估计未定冲突下自适应等待的净距代价。本地开发分支已完成[独立等时对照](docs/flybrain-rates.md#adaptive-replay)和[覆盖检查](docs/flybrain-spec.md#adaptive-coverage)。[海岸带界面调度对照](docs/flybrain-coast-timing.md#comparison)在本机 S5 上由约 0.833× 提高到约 0.999×。两引擎共 40 个公开回合与原记录逐例一致。
 
 ## 双机共享时钟（MA-01）
 

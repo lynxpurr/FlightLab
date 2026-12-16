@@ -2,7 +2,7 @@
 
 ## 开发中 · 尚未发布
 
-- [CT-07](docs/flybrain-coast-timing.md) 新增 `coast timing`，记录原调度下的带界面帧间隔、决策耗时和接管响应。两引擎、两种驾驶共 12 个计时回合，实测约 0.833×。
+- [CT-07](docs/flybrain-coast-timing.md) 新增 `coast timing` 和可选的 `--after-commit` 调度。本机 S5 带界面实测倍率从约 0.833× 提高至 0.99921×～0.99994×。另测两引擎 40 个公开回合，全部与 CT-04 一致。保留默认原调度。
 
 - [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 将 FlyBrain 0.41～0.46 合入 `develop`。加入纵向采样、区间精度、v6 避让评测与等待代价复核。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。该次合入包含自适应等待的验收计划。
 
