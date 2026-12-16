@@ -1,10 +1,12 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.47　|　2026-12-16　|　研究功能未发布**
+**FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.48　|　2026-12-16　|　研究功能未发布**
 
-**0.47 开发进展**　[CT-08 构图复建](flybrain-coast-topology.md#results)已通过，三图各两次保留了所有 18 条选定直连。[CT-09 诊断与匹配拟合](flybrain-coast-topology.md#signal-results)已完成，CT-10 新布局已登记并封存。
+**0.48 开发进展**　[CT-10 独立闭环](flybrain-coast-topology.md#paired-results)已完成 440 个回合。保留直连的三张重排图使用原读出或各自重新拟合的读出时，均在两引擎各通过 20/20，零接触。L1 改变了操纵和净距，原图未显示通过率优势。
 
-**0.46 开发复核**　[三批复盘](flybrain-rates.md#coverage)中，每种驾驶各有 260 条历史触发延迟，全部来自无冲突层。[独立等时对照](#adaptive-wait)和[覆盖反例](#adaptive-coverage)已通过开发复核。未登记 v7 或采集新布局。[任务清单](../ROADMAP.md#flybrain-tasks)
+**0.47 开发进展**　[CT-08 构图复建](flybrain-coast-topology.md#results)已通过，三图各两次保留了所有 18 条选定直连。[CT-09 诊断与匹配拟合](flybrain-coast-topology.md#signal-results)已完成，在开封 CT-10 布局前冻结全部读出。
+
+**0.46 开发复核**　[三批复盘](flybrain-rates.md#coverage)中，每种驾驶各有 260 条历史触发延迟，全部来自无冲突层。[独立等时对照](#adaptive-wait)和[覆盖反例](#adaptive-coverage)已通过开发复核。AF-04 未登记 v7 或采集新布局。[任务清单](../ROADMAP.md#flybrain-tasks)
 
 **当前结论**　B1 已用果蝇连接组模型的脉冲计数操纵虚构飞机，在两套求解器中分别恢复平飞。[AT-19 留出评测](flybrain-holdout.md#results)中，B1 与冻结直传在预登记容差内逐例打平。直接映射 D 通过数相同，恢复更快、跟踪误差更低。现有结果未显示原网络拓扑带来额外收益。B2 只作为平滑操纵的补充实验。
 
@@ -32,8 +34,9 @@
 | FLY-002 · [CT-05 配对试飞](flybrain-coast-controls.md) | 新留出每组 20 回合，另做原留出与公开回归 | 新留出 R、B、P、D 各 20/20，M 16/20，S、T、W1～3 各 4/20。不同布局、引擎单列 |
 | FLY-002 · [CT-06 游戏接入](flybrain-coast-godot.md) | 每引擎 20 个公开布局，另测 S5 接管与故障 | 双引擎各 20/20，复算与 CT-04 一致。仅作回归，不计为新增留出 |
 | FLY-002 · [CT-07 计时](flybrain-coast-timing.md) | 双引擎 × 规则教师及 B0，每组 1 次预热、3 次计时，另测接管 | 原调度 0.83273×～0.83384×，可选调度 0.99921×～0.99994×，两组共 32 个完整回合已复算。耐久待测 |
-| FLY-002 · [CT-08 构图](flybrain-coast-topology.md#results) | 冻结 Coast-B0 与 B1 映射，重建三图各两次 | 18/18 直连与权重保持，整图改边率 99.389808%～99.393526%。未评测驾驶表现 |
+| FLY-002 · [CT-08 构图](flybrain-coast-topology.md#results) | 冻结 Coast-B0 与 B1 映射，重建三图各两次 | 18/18 直连与权重保持，整图改边率 99.389808%～99.393526%。驾驶表现另见 CT-10 |
 | FLY-002 · [CT-09 同输入](flybrain-coast-topology.md#signal-results) | 原图与三张重排图共 285,540 窗，匹配拟合五组 | 固定原读出后，L1、L2、L3 与 B0 的单精度操纵差异分别为 12,958、0、12 窗 |
+| FLY-002 · [CT-10 新布局](flybrain-coast-topology.md#paired-results) | 每引擎 11 组各 20 回合，分别与 B0 配对 | 每引擎 10 组各通过 20/20，零输入仅通过 4/20。脉冲直传、L2、L3 逐步复现 B0 |
 | FLY-003 · [AF-01 无航门空场](flybrain-exploration.md#first) | Native 两个初态 × 两套输入 × 两次重复 | 8 次短测均可复算，另有连续观察越界记录。未接入神经策略 |
 | FLY-003 · [AF-02 地标响应](flybrain-landmarks.md) | Native 8 个示范，8 种策略 × 2 个镜像初态 × 5 种布置 | 拟合读出在交换地标后改变转向。神经与脉冲直传的 10 对中，7 对实际操纵与位置完全一致 |
 | FLY-003 · [AF-03～04 视觉避让](flybrain-avoidance.md#results) | 双眼图像和光流，六种驾驶方式，五个布局及镜像，三种输入 | 180 场复算与 6,004 个神经窗重算通过。完整视觉和单帧的神经驾驶均未避开横穿交通。神经和直传的 30 对中有 29 对逐帧一致 |
@@ -324,6 +327,7 @@ S 是切断有效输出的实验，报告中要区别于全脑神经元真正停
 | [CT-07](flybrain-coast-timing.md#run) | `coast timing` 各组的原始时钟、回调与游戏日志 | `python -B tests/coast_timing.py` 逐组核对四份计时日志，`--baseline` 比较两种调度，完整回合另用 CT-06 入口复算 |
 | [CT-08](flybrain-coast-topology.md#run) | 独立目录保存构图日志、目标数组、汇总和摘要 | `FlyBrain.cmd coast graphs <候选目录> <构图目录> --verify` 检查身份与结构，重建另用新目录 |
 | [CT-09](flybrain-coast-topology.md#signal-run) | 原始神经特征、冻结读出、逐窗命令和分层汇总 | `coast signals verify` 复算拟合及逐窗对照，重新采集须用新目录 |
+| [CT-10](flybrain-coast-topology.md#paired-run) | 冻结清单、闭环记录、400 对明细和离线报告 | `coast paired verify` 复算状态和计分，`recompute` 重跑神经决策，`verify-report` 逐字节核对报告 |
 
 逐步复算以原始记录为输入，重建观测、实际指令、误差和判定，再与汇总比对。应完整覆盖计划回合，数值差 ≤ 10⁻⁵，判定完全一致。缺项、未完成或校验失败时不得据此报告通过。复算不再推进物理或网络。A1 和 B1 的 `verify --run … --recompute` 还可用原环境按已记录观测重算神经响应。该选项不适用于 `study` 或耐久批次。
 
@@ -497,7 +501,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 本机对照 | [CT-07 带界面计时](flybrain-coast-timing.md#comparison) | 每种调度 12 个计时回合。第六步提交后派发提高约 20% 的有效倍率，另核对 40 个公开回合 |
 | 已复建 | [CT-08](flybrain-coast-topology.md#results) | 三图各两次目标摘要、修复记录和结构审计一致 |
 | 已冻结 | [CT-09](flybrain-coast-topology.md#signal-results) | 复核同输入差异，匹配拟合与原读出分列 |
-| 已登记 | [CT-10](#coast-next) | 11 组双引擎配对矩阵，开封前核对冻结证据 |
+| 已复核 | [CT-10](flybrain-coast-topology.md#paired-results) | 440 回合与 296,150 个决策窗全部核对，分引擎报告 400 对结果 |
 | 已集成 | [AF-01](#autonomy) | Native 无模型样例支持短测和连续观察。 |
 | 已集成 | [AF-02](flybrain-landmarks.md#results) | 已复核逐轴控制、地标移除与交换、示范拟合及直传对照。仅限单机合成感觉开发场景 |
 | 已集成 | [MA-01](flybrain-interaction.md#clock) | 双机共享时钟、故障回退、角色交换和反馈复算已通过。未接入神经模型 |
@@ -691,15 +695,19 @@ FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[协议 v2](flybr
 
 **CT-08～10 保留直连的对照。** [CT-08 登记](flybrain-coast-graphs-v1.json)在构图前独立提交。CT-09、CT-10 在抽取新布局前已[独立登记](flybrain-coast-signals-v1.json)，保持 CT-04、CT-05 原有计划与成绩不变。
 
-**0.47 结构复核已完成。** 三个已知 AT-12 种子各从只读 v783 原图复建两次。选定有向边的 18 个槽位和权重全部保持，逐节点入出度、ID、权重、重复构图摘要和修复记录均通过[独立核验](flybrain-coast-topology.md#results)。两种分母下改边率均超过 99.38%。这些结果只说明可以在保留直连的条件下重排其余连接，尚不能说明下游神经响应和任务表现是否改变。
+**0.47 结构复核已完成。** 三个已知 AT-12 种子各从只读 v783 原图复建两次。选定有向边的 18 个槽位和权重全部保持，逐节点入出度、ID、权重、重复构图摘要和修复记录均通过[独立核验](flybrain-coast-topology.md#results)。两种分母下改边率均超过 99.38%。结构复核只检验重排是否符合登记条件。下游神经响应和任务表现分两阶段检验。
 
 **0.47 同输入验证已完成。** 原图复现归档。固定读出时，只有第 17 路在 L1 或 L3 发生计数差异。每个发生计数差异的窗口也改变了单精度偏航。L2、L3 训练及验证计数一致，拟合权重相同，但评测时计数仍会分歧。见[计数和指令分层表](flybrain-coast-topology.md#signal-results)及[冻结清单](flybrain-coast-frozen-v1.json)。同输入比较不计作独立闭环成绩。
+
+**0.48 独立闭环已完成。** 冻结后开封一次，按登记矩阵完成 440 个回合，逐步复算状态与评分，并从原始观测重算 296,150 个决策窗，其中神经驾驶 192,094 窗。各引擎的零输入组通过 4/20，有 8 个回合发生接触。其余各组均通过 20/20，每类 4/4，零接触。见[逐组结果](flybrain-coast-topology.md#paired-results)与[复算命令](flybrain-coast-topology.md#paired-run)。
+
+固定原读出时，L1 与 B0 每引擎各有 16 对操纵不同。S2 最低净距在 Native 从 42.169 米降至 26.462 米，在 Chrono 从 42.073 米降至 26.380 米，均高于 15 米。S3～S5 各有 6 对净距增大、6 对减小。脉冲直传、L2 和 L3 的实际操纵与轨迹逐步复现 B0。镜像和共享布局会使回合相关，本轮结果仅说明各图在登记任务中通过数相同，不能推断图的功能等价。
 
 | 阶段 | 进入下一阶段前应有的证据 |
 |---|---|
 | [CT-08 构图](flybrain-coast-topology.md#graphs) | 三图逐一验证 18/18 锁定槽、入度、出度、权重、改边率与重复构图摘要，拒绝错配或被改写的图 |
 | [CT-09 同输入与拟合](flybrain-coast-topology.md#signals) | 先封存新布局。复现原图、直传和连续映射的参照结果，区分计数、双精度指令和实际操纵。冻结每图的匹配读出 |
-| [CT-10 独立闭环](flybrain-coast-topology.md#holdout) | 拟评测 11 组 × 20 回合 × 2 引擎。按第 10.4 节逐组判定完整性和通过线，分引擎、分图报告配对结果，单列 S3～S5。沿用平飞 E3 原结论 |
+| [CT-10 独立闭环](flybrain-coast-topology.md#holdout) | 已评测 11 组 × 20 回合 × 2 引擎。按第 10.4 节逐组判定完整性和通过线，分引擎、分图报告配对结果，单列 S3～S5。沿用平飞 E3 原结论 |
 
 <a id="autonomy"></a>
 
