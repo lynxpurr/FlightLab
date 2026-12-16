@@ -100,4 +100,4 @@ python -I -B flybrain/coast_reserve.py "$work\reserve"
 
 - `run` 不覆盖既有批次，结束后自动复算。并行数可取 1～4。复核已有记录从 `verify` 开始。检查成功只表示证据完整，策略是否达标另看 `meets`。改写冻结文件再重算本地摘要、修改封存布局、修改图缓存和缺失回合目录的副本均已验证会被拒绝。
 - `recompute` 和 `report` 均先从状态、场景和通信记录复算两个批次。前者另从种子重建三张图，核对训练特征摘要，在 CPU 上复算本轮 280 个神经回合、166,214 个决策窗的脉冲摘要、计数与动作。另用 Python 重建 P、D、T、S 共 155,022 个本地决策窗。旧 B 的 54,927 窗见 CT-04。
-- `report` 生成独立的离线 HTML、回合表、配对表和汇总。按引擎和布局筛选，可逐例查看门序、首次违规、最近净距和动作分歧。后续 [CT-06 游戏接入](flybrain-coast-godot.md#results)已通过公开布局复核。[后续计划](../ROADMAP.md#next)将带界面计时与[保留直连的重排](flybrain-coast-topology.md)分开验证。
+- `report` 生成独立的离线 HTML、回合表、配对表和汇总。按引擎和布局筛选，可逐例查看门序、首次违规、最近净距和动作分歧。后续 [CT-06 游戏接入](flybrain-coast-godot.md#results)已通过公开布局复核。本地已分别复核[带界面调度](flybrain-coast-timing.md#comparison)及[保留直连的重排与配对试飞](flybrain-coast-topology.md#paired-results)。

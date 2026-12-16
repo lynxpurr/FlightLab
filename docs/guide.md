@@ -160,6 +160,8 @@
 
 **观察外部驾驶（CT-06）**　在[开发分支](../ROADMAP.md#integration)用 `.\FlyBrain.cmd coast demo --teacher native` 看规则教师，或用 `.\FlyBrain.cmd coast demo "<候选目录>" native` 看冻结的 Coast-B0。最后一个参数可换成 `chrono`。从混合航路 S5 的预览开始，按 **Enter** 开始。左侧显示策略、偏航输入和仿真步。外部驾驶期间锁定 F2～F4 和 F6。按 **F** 转为手动，或按 **P** 回看并用 **Enter** 从选中帧接管。接管结束模型计分，按 **R** 开始全新回合。见[环境与操作说明](flybrain-coast-godot.md)。
 
+**本地研究功能**　[CT-07 调度对照](flybrain-coast-timing.md#comparison)保留原调度。含此改动的源码可在引擎名后加 `--after-commit`。在 [CT-10 离线报告](flybrain-coast-topology.md#paired-run)中切换 Native、Chrono，选择 L1 查看 S2 最低净距，再换到 L2 或 L3 核对与原图一致的操纵。该报告使用独立试飞记录，不需启动 Godot。
+
 **普通手动练习**　开发分支提供五条航路。按 **5–9**，也可点击顶部场景名称。飞机停在高度 600 m、空速 100 m/s 的配平起点。先看右侧俯视图，再按 **Enter** 开始。地图向上为前进方向，横向距离放大显示。橙色箭头是本机，实心青色标记是当前可选航门。
 
 - **5 海岸直航（S1）**　松开操纵键，观察飞机依次通过 A、B、C。必须在 44 秒内通过 3400 m 终点，最后 3 秒持续保持平飞。右侧显示已过航门数和连续达标时间。

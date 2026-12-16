@@ -1,5 +1,7 @@
 # FlightLab 开发路线图
 
+[代码与发布状态](#integration) · [游戏 v0.2.0 验收](docs/scenarios-v0.2.md#release-review) · [下一阶段开发清单](#flybrain-tasks) · [海岸试飞](#next) · [多机与探索](#autonomy)
+
 我们希望用同一架虚构飞机回答两个问题。更换物理模型后，同一组操纵会产生怎样的航迹？更换驾驶员后，谁能在相同的起始条件下稳定完成任务？
 
 [v0.1.0](CHANGELOG.md) 已提供四个教学场景、规则自动驾驶、回放、五项试飞和两种物理求解器。F4 可以回答第一个问题。第二个问题需要让每个驾驶员独立获得反馈、完成试飞，再比较结果。
@@ -8,6 +10,8 @@
 
 ## 代码与发布状态（2026-12-16）
 
+**本次盘点**　以本地 `develop` 的 `697fa05` 为基线，截至 `4f2a368`，功能分支有 23 笔本地提交。已验证功能到 0.48。[0.49 规格](docs/flybrain-spec.md#companion-stages)补充归档复核与[下一阶段任务](#flybrain-tasks)，尚未实现主动搜索。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
 | 正式发布 | `main` · `66db327` | [v0.1.0](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0)。v0.2.0 尚未发布 |
@@ -15,7 +19,7 @@
 | PR #11 | [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
 | PR #12 | [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
 | PR #13 | [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
-| 开发基线 | `develop` · [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。本地分支已复核自适应等待、海岸带界面调度与保留直连的构图 |
+| 开发基线 | `develop` · [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。合入后新增的本地验证分列如下 |
 | 已集成 · 0.41 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
 | 已集成 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 已集成 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
@@ -24,6 +28,10 @@
 | 本地验证 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
 | 本地验证 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
 | 本地验证 · 0.48 | [CT-10 新布局](docs/flybrain-coast-topology.md#paired-results) | 440 回合、400 对，三图配原读出或匹配读出均在每引擎通过 20/20。L1 相对原图的最低净距降低 |
+| 规划与复核 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-spec.md#companion-stages) | 已核对旧记录。双机逐场失败表待开发，未启动新试飞 |
+
+<details>
+<summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
 
 **PR #11 审查顺序**　先看 `f9b4721..0fb9c3c` 的双实例、共享时钟和 Godot 共飞，再看 `0fb9c3c..12af25c` 的 MA-04、单机视觉与避让，随后是 `12af25c..252951f` 的文档盘点。`252951f..6eb1bbd` 覆盖逐步报告、v3 登记、采集与复核。`6eb1bbd..06185fe` 覆盖固定感觉诊断、v4 登记、采集与双对照回放。`a99ff8d` 汇总规格 0.35 和验证结果。合并提交与该版本的文件树一致。
 
@@ -55,11 +63,15 @@
 
 **0.46 合入前盘点。** 截至 `50d7aa9`，功能分支有 26 笔本地提交未进入本地 `develop`，共同祖先为 `02740e1`。本次用独立脚本复核 [v6 的 768 场和网格](docs/flybrain-rate-v6.md#run)、[固定等待的 80 场](docs/flybrain-wait-cost.md#run)，并从 G、T、Q 归档及诊断表按驾驶复算延迟分布。沿用原网络重算与本机回归记录，未新增试飞或远端检查。
 
+</details>
+
 **0.46 合入后本地开发（2026-12-16）。** `4a54017` 增加独立等待状态，`fb50311` 从 G/T/Q 逐步复算，`6c1ac55` 核对覆盖分母和失败反例。`b67d392` 记录 CT-07 原调度。Native 831 项、含 PyChrono 的 1,029 项、相机 17 项、Python 标准库 43 项和研究环境 34 项通过。另查模拟协议、常规 Godot、Native 教师和 Chrono B0 的暂停、回放分支、接管与故障恢复。带界面计时与无窗口回归分开。未重跑 AF-04 神经网络，未新增正式留出或远端 CI。
 
 **CT-07 调度对照与 0.47 构图（2026-12-16）。** `2fdf5cb` 增加可选调度，`8544444` 复用并回收仪表样式。[调度对照](docs/flybrain-coast-timing.md#comparison)记录两引擎带界面实测和一次退出异常的复查。`ce1d5e1` 预登记后完成 [CT-08 全图复建](docs/flybrain-coast-topology.md#results)，另从日志复算 CT-04、CT-05 共 680 个回合。`6bc8c45` 修复部分参数错误被报告为成功的问题。本机通过 Native 841 项、含 PyChrono 的 1,039 项、Python 标准库 50 项、研究环境 41 项。常规游戏、模拟协议及接管、海岸双调度教师脚本通过。未运行新的远端 CI。
 
 **0.47 同输入诊断与 0.48 配对试飞（2026-12-16）。** `7112e65` 在开封前提交[读出与证据摘要](docs/flybrain-coast-frozen-v1.json)。`d625805` 运行并回放 440 回合，`d164de0` 从观测重算 296,150 个决策窗，逐字节核对[离线配对报告](docs/flybrain-coast-topology.md#paired-run)。另复算 CT-04 评测 120 回合与 CT-05 两批共 560 回合。本机通过 Native 846 项、含 PyChrono 的 1,044 项、Python 标准库 56 项、研究环境 48 项。常规 Godot 回归、海岸双调度教师脚本和离线报告交互检查通过。未运行新的远端 CI。
+
+**0.49 文档盘点（2026-12-16）。** 在 `4f2a368` 用 `companion verify` 复算四批归档。另从视野区间复核 356,704 个完整双机窗，重现原事件起点与分组，补充批次的 8 条重复记录只作交叉核对。对照 CT-10 报告摘要和 22 行分组数据。未重跑网络、采集新布局或触发远端 CI。
 
 [Windows 工作流](.github/workflows/windows.yml)默认检查 Native、安装、合成用例、常规 Godot 回归和[海岸规则教师交互与复算](tests/coast-teacher.ps1)。PyChrono 需另选，CT-06 的真实模型、双引擎海岸回归与交互检查见[本机记录](docs/flybrain-coast-godot.md#results)。
 
@@ -79,11 +91,35 @@
 <a id="flybrain-tasks"></a>
 ## FlyBrain 后续开发清单
 
-2026-12-16 · [规格 0.48](docs/flybrain-spec.md#coast-next) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
+2026-12-16 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-**优先验证什么时候可以继续等。** [v6](docs/flybrain-rate-v6.md#results)在 Q 组冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[已见 G、T、Q 网格](docs/flybrain-rates.md#coverage)中，每种驾驶的 1,536 条冲突历史都没有触发延迟。260 条触发延迟的历史全部来自无冲突层。[强制延后开放](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失了净距。当前无法从这些历史估计遇到未定冲突时自适应等待的代价。
+### P2 · 0.49　MA-04 的下一步
 
-0.46 已完成 AF-04 开发验证和 CT-07 调度对照。0.47 已复建 CT-08 三图并完成 CT-09。0.48 已完成 CT-10 新布局配对试飞、独立复算与报告。各项按交付物勾选，游戏发布另行验收。
+**先定位双机重聚失败的阶段。** 原 20 窗记忆能改变转向，首次留出仍为 0/8 组重聚。H01 的 A 席从未看到同伴，延长记忆无法为它提供初始方位。H02～H08 曾互见，分离后两席都没有再看到对方。先把这两类失败分别量出，再评估搜索。
+
+- [x] **核对归档。** `70629f0` 记录[三批 312 场与补充 16 场](docs/flybrain-companion.md#inventory)的离线复算、分母与重复条件。原始记录和计分不变。
+- [ ] **逐场失败表。** 按[§11.23](docs/flybrain-spec.md#companion-stages)从原记录重建可见段，列出首次互见、分离、单侧重见、双方重聚及结伴。区分起点与确认步，标出不适用和早停，复现 104 场遮蔽、16 场未互见、176 场分离后未重聚及 16 场接触。
+- [ ] **自动化边界检查。** 补充短窗、重聚后早停、角度跨零、镜像、乱序、记录篡改和错配反例。合成正例与历史负例分开。同一输入两次输出的数值明细须一致。
+- [ ] **已见布局的搜索对照。** 按[§11.24](docs/flybrain-spec.md#companion-search)分别验证从未看见时的主动发现、失去同伴后的方位搜索。先做规则驾驶与直传，验证本机信息隔离和双席重置，再决定是否做神经对照。Shallow 接触和单侧遮蔽单列。
+- [ ] **评估是否进入独立试飞。** 检查有效样本、方向配对、净距和新增失败。没有重聚时，重聚后的结伴能力留空。若推进，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
+
+### 0.50 提案与暂缓项
+
+- [ ] **P2 · AF-05 单机探索。** 先验收[无模型网格计分](docs/flybrain-exploration.md#baseline)，再用等时随机、零输入和局部规则对照，分别启停背景活动、新颖性与习惯化。覆盖、重访、存续与外部辅助分列。
+- **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
+- **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
+
+### 工程与游戏交付
+
+- [x] **P1 · 集成验证。** [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已合入 `develop`。[审查与回归](#integration)覆盖 0.41～0.46，分列本机验证与远端 CI。
+- [ ] **P1 · 游戏 v0.2.0。** 按[发布前复核清单](docs/scenarios-v0.2.md#release-review)评审参数，分引擎重放 S1～S5、53001～53004、54001～54002、55001～55003。保留预期接触对照，核对首次违规、终止、复飞和回放接管。
+- [ ] **P2 · 海岸耐久。** 固定机器、渲染负载、引擎、驾驶和种子，分开复测[两种调度](docs/flybrain-coast-timing.md#comparison)。记录长场倍率、等待分位数、内存、迟到回复、接管及退出回收，保留失败日志。
+- [ ] **P2 · 复现与分发。** 给报告补上跨版本对照及失败定位。分别验证普通游戏与可选研究环境的干净安装、模型边界和[回滚](docs/flybrain-spec.md#delivery)。
+- [ ] **P3 · 后续工具。** 按[游戏里程碑](#game-milestones)先统一重置、观测和操纵接口，再推进模仿学习与强化学习评测。
+
+<a id="flybrain-done"></a>
+<details>
+<summary>已完成的等待、海岸与避让工作 · 0.44～0.48</summary>
 
 ### P1 · 0.46　AF-04 自适应等待和独立等时对照
 
@@ -94,26 +130,13 @@
 - [x] **检查报告能否识别覆盖不足。** 按[§11.22](docs/flybrain-spec.md#adaptive-coverage)用合成样例验证零触发、仅单向、仅一个双向布局、多个双向布局、早停和对照失配。无样本时不填零损失，技术失败保留原记录。
 - [x] **评估是否进入下一轮闭环。** [审查结果](docs/flybrain-spec.md#adaptive-coverage)暂缓 v7，未定冲突无样本。若推进，单独提交正式登记，冻结候选、未见布局、最低覆盖、效果判据、预算与失败处理，再生成参考轨迹及采集。保留 v6 原成绩。
 
-### 海岸、互动与探索
+### 0.46～0.48　海岸调度与连接对照
 
 - [x] **P1 · 0.46 · CT-07 基线。** 保留原调度，[带界面计时](docs/flybrain-coast-timing.md#results)完成两个引擎、两种策略的 4 个预热和 12 个计时回合。由日志重算运行倍率、帧间隔和等待分位数，区分回调耗时与等待回复。
 - [x] **P1 · 0.46 · CT-07 回归。** [可选调度](docs/flybrain-coast-timing.md#comparison)同机复测为 0.99921×～0.99994×。两引擎另测 40 个公开回合全部对齐 CT-04，复核暂停、回看、接管、迟到回复和故障退出。
 - [x] **P1 · 0.47 · CT-08。** `ce1d5e1` 先登记，`02db708` 实施。三图各从原图复建两次，目标摘要、修复记录、18 条锁定直连和[结构判据](docs/flybrain-coast-topology.md#results)全部通过。
 - [x] **P2 · 0.47 · CT-09。** `e5454e6` 登记，`7baa537` 封存，`cbf5197` 复算 80 回合的信号传递，`7112e65` 冻结[匹配读出](docs/flybrain-coast-topology.md#signal-results)。
 - [x] **P2 · 0.48 · CT-10。** 按[登记矩阵](docs/flybrain-coast-topology.md#holdout)完成 440 回合。分图、分引擎报告[400 对结果](docs/flybrain-coast-topology.md#paired-results)，分别复核计数、实际操纵、净距和任务成绩。
-- [ ] **P2 · 0.49 · MA-04。** 按[视野诊断](docs/flybrain-companion.md#sight)区分 H01 从未互见与 H02～H08 分离后未重见。分步检验主动发现、按最后可见方位搜索和重聚后的持续结伴。遮蔽和 Shallow 接触单列。先交付分阶段失败表，再登记新布局、双席对照与独立复算。
-- [ ] **P2 · 0.50 · AF-05。** 在无指定航路下建立[探索基线](docs/flybrain-exploration.md#stages)。分别开关背景活动、新颖性和习惯化，同预算比较覆盖、重访与存续。单列外部记忆和辅助贡献，空间记忆、撤除辅助及多机扩容按后续阶段验收。
-
-### 工程与游戏交付
-
-- [x] **P1 · 集成验证。** [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已合入 `develop`。[审查与回归](#integration)覆盖 0.41～0.46，分列本机验证与远端 CI。
-- [ ] **P1 · 游戏 v0.2.0。** 按[场景规格](docs/scenarios-v0.2.md)评审风况、交通与判定参数，用相同种子复核进近、最近交会、复飞和多机回放。单独列出游戏发布前的缺项。
-- [ ] **P2 · 复现与分发。** 给报告补上跨版本对照及失败定位。分别验证普通游戏与可选研究环境的干净安装、模型边界和[回滚](docs/flybrain-spec.md#delivery)。
-- [ ] **P3 · 后续工具。** 按[游戏里程碑](#game-milestones)先统一重置、观测和操纵接口，再推进模仿学习与强化学习评测。
-
-<a id="flybrain-done"></a>
-<details>
-<summary>已完成的 AF-04 工作 · 0.44～0.45</summary>
 
 ### P1 · 0.44　AF-04 离线诊断（已集成）
 
@@ -137,7 +160,7 @@
 
 ## FlyBrain 研究进展（2026-12-16）
 
-[平飞 B1](docs/flybrain-spec.md) 和 [海岸 Coast-B0](docs/flybrain-coast-training.md#results) 都能用神经计数完成各自的任务。两者共用 18 对刺激与读出节点，观测、训练尺度和输出不同。现有对照未显示网络中其余连接带来额外收益。海岸试飞已验证任务成绩与回放一致性，[带界面 S5 速度](docs/flybrain-coast-timing.md#results)约 0.833×。
+[平飞 B1](docs/flybrain-spec.md) 和 [海岸 Coast-B0](docs/flybrain-coast-training.md#results) 都能用神经计数完成各自的任务。两者共用 18 对刺激与读出节点，观测、训练尺度和输出不同。现有对照未显示网络中其余连接带来额外收益。海岸试飞已验证任务成绩与回放一致性，[带界面 S5 同机短测](docs/flybrain-coast-timing.md#comparison)中，默认调度约 0.833×，可选调度约 0.999×。
 
 | 阶段 | 进展和验收依据 |
 |---|---|
@@ -158,8 +181,8 @@
 | CT-04 海岸神经闭环 | [Coast-B0](docs/flybrain-coast-training.md#results)只训练偏航读出。独立留出、公开回归在两引擎分别通过 20/20，零接触。54,927 个决策窗的下游计数都与输入刺激次数一致，未显示额外的拓扑收益 |
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
-| FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。下一步独立验证等待与回退 |
-| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。后续按首次互见、重聚和持续结伴分段检查 |
+| FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7 |
+| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。下一步按[分阶段判据](docs/flybrain-spec.md#companion-stages)定位失败时刻 |
 
 <a id="next"></a>
 
@@ -220,7 +243,7 @@
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
 
-AF-05、MA-05 和后续阶段仍是提案。AF-01 的零输入与预录操纵只用于工程验证。A1 的 [30 秒自由试飞](docs/flybrain-free.md)、海岸航门成绩和脚本交通均不计入自主探索或群体行为的验收。
+[AF-05 计分基线](docs/flybrain-exploration.md#baseline)、MA-05 和后续阶段仍是提案。AF-01 的零输入与预录操纵只用于工程验证。A1 的 [30 秒自由试飞](docs/flybrain-free.md)、海岸航门成绩和脚本交通均不计入自主探索或群体行为的验收。
 
 <a id="game-milestones"></a>
 ## 后续里程碑
