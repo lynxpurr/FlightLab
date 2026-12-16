@@ -4,6 +4,7 @@
 
 ### FlyBrain 0.49 补充 · 本机验证
 
+- [MA-04 固定观测复算](docs/flybrain-companion-channels.md#quantization)在 28 场完整参照上分开比较方位量化、机体量化和读出系数，逐窗复现 33,344 个原操纵。
 - [MA-04 短时中断](docs/flybrain-companion-channels.md#gaps)新增 `companion turns gaps`。252 场已见条件中，中断方位 1 窗未丢失原达标方向，100 窗后恢复输入仍未保住末段距离。
 - [MA-04 同伴标记](docs/flybrain-companion-channels.md)新增 `companion turns fixed|channels`。96 项固定对照和 1,036 场已见布局闭环中，交还并停搜后单清方位复现整枚撤除的操纵，单清仰角不改变操纵。
 - [MA-04 交还控制](docs/flybrain-companion-release.md)新增 `companion turns release|stop-search|delayed`。已见条件下，最后方位组交还控制并停止失联搜索后，教师、直传各有 5/7 个镜像对达到持续结伴。交还 5 秒或 15 秒后撤除标记会改变终场距离。单席干预和撤除条件下仍有接触。未更改原留出、冻结读出或默认驾驶。
