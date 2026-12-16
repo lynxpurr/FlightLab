@@ -105,7 +105,9 @@ static partial class CompanionBatch
             var mode = seat == Seat.A ? turnA : turnB;
             int? elapsed = request.Window - TurnHistory(seat).Returned - mode.Windows;
             bool stopSearch = mode.Release && mode.StopSearch && elapsed >= 0;
-            var zero = stopSearch && elapsed >= mode.Offset ? mode.Zero : Channel.Full;
+            int? since = elapsed - mode.Offset;
+            var zero = stopSearch && since >= 0 && (mode.Duration == null || since < mode.Duration)
+                ? mode.Zero : Channel.Full;
             var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
@@ -188,7 +190,8 @@ static partial class CompanionBatch
             }
             var expected = proposal.Decision;
             if (mode.Zero != Channel.Full && raw && marker.Visible &&
-                q.Tick >= (turn.Returned + mode.Windows + mode.Offset) * WindowSteps)
+                q.Tick >= (turn.Returned + mode.Windows + mode.Offset) * WindowSteps &&
+                (mode.Duration == null || q.Tick < (turn.Returned + mode.Windows + mode.Offset + mode.Duration) * WindowSteps))
             {
                 // Rebuild from the delivered marker and committed prefix, independently
                 // of the online encoder, window counter and local sign memory.

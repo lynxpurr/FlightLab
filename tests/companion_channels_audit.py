@@ -92,7 +92,13 @@ def fixed_rows(rows, weights):
     require(not expected, "missing fixed probes")
 
 
-def check_stream(samples, seat, weights, arm, seats, delay, back):
+def active_arm(arm, t, due, windows):
+    if due is None or t < due or windows is not None and t >= due + windows * 6:
+        return "Full"
+    return arm
+
+
+def check_stream(samples, seat, weights, arm, seats, delay, back, windows=None):
     # A returned sample is local and must have been delivered after a real gap.
     seen = {s["Tick"] for s in samples if s["Delivered"]["Visible"]}
     require(returned(seen) == back and back is not None, "local return")
@@ -101,7 +107,7 @@ def check_stream(samples, seat, weights, arm, seats, delay, back):
     first_side = last = side = None
     for i, s in enumerate(samples):
         t = i * 6
-        choice = arm if due is not None and t >= due else "Full"
+        choice = active_arm(arm, t, due, windows)
         m = delivery(s["Original"], choice)
         require(s["Tick"] == t and s["Delivered"] == m, f"{seat} delivery at {t}")
         search = turn = None
@@ -155,7 +161,7 @@ def compare(x, y, left, right, delta):
     first = min((v["FirstApplied"] for v in (a, b) if v["FirstApplied"] is not None), default=None)
     common = min(len(x["Distance"]), len(y["Distance"]))
     require(delta == dict(Left=left, Right=right, A=a, B=b, CommonFrames=common, FirstFrame=first), "channel deltas")
-    if left != "Full" or right == "Elevation":
+    if (left, right) in (("Full", "Elevation"), ("Bearing", "Angles"), ("Angles", "Withdrawn")):
         require(first is None and a["Readout"] is b["Readout"] is None, "unexpected control divergence")
     prefix = common if first is None else first
     require(first is not None or len(x["Distance"]) == len(y["Distance"]), "different horizon")
@@ -197,7 +203,7 @@ def bearing_onset(full, ref, seats, delay, delta):
     return (first - min(start) - 1) // 6
 
 
-def samples(journal, key, ref, weights, result, arm="Full", seats="Off", delay=0):
+def samples(journal, key, ref, weights, result, arm="Full", seats="Off", delay=0, windows=None):
     data = json.loads(next(journal))
     require(data["Key"] == key, "journal order")
     direct = weights if ref["Basis"]["Pilot"] == "Direct" else None
@@ -205,7 +211,7 @@ def samples(journal, key, ref, weights, result, arm="Full", seats="Off", delay=0
     try:
         for seat in "AB":
             require(len(data[seat]) == (stop + 5) // 6, "sample count")
-            seen = check_stream(data[seat], seat, direct, arm, seats, delay, ref[seat]["Returned"])
+            seen = check_stream(data[seat], seat, direct, arm, seats, delay, ref[seat]["Returned"], windows)
             if arm == "Full":
                 require(seen == timeline(ref["Flight"])[seat], "reference observations")
         start = max(ref[s]["Returned"] for s in "AB") + delay * 6

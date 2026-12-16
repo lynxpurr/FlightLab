@@ -41,23 +41,24 @@ static partial class CompanionBatch
             if (x.Frames[i] != y.Frames[i]) { first = i; break; }
         if (first != new[] { a.FirstApplied, b.FirstApplied }.Min() || first == null && x.Frames.Count != y.Frames.Count)
             throw new InvalidDataException($"MA-04 inconsistent first frame {key} {left}/{right} at {first}");
-        if ((left != Channel.Full || right == Channel.Elevation) && (first != null || a.Readout != null || b.Readout != null))
+        bool invariant = (left, right) is (Channel.Full, Channel.Elevation) or
+            (Channel.Bearing, Channel.Angles) or (Channel.Angles, Channel.Withdrawn);
+        if (invariant && (first != null || a.Readout != null || b.Readout != null))
             throw new InvalidDataException($"MA-04 unexpected channel response {key} {left}/{right}: {a} {b} frame {first}");
         return new(left, right, a, b, common, first);
     }
 
-    sealed class ChannelReport : IDisposable
+    sealed class ChannelJournal : IDisposable
     {
         const string Journal = "samples.jsonl.gz";
-        readonly List<ChannelBlock> blocks = [];
         readonly string folder;
         readonly bool verify;
         readonly FileStream file;
-        int count;
+        public int Count { get; private set; }
 
-        public ChannelReport(string root, string? previous)
+        public ChannelJournal(string root, string name, string? previous)
         {
-            folder = ReportDirectory(root, "turns-channels", previous);
+            folder = ReportDirectory(root, name, previous);
             verify = previous != null;
             var path = Path.Combine(folder, Journal);
             file = verify ? File.OpenRead(path) : File.Open(path, FileMode.CreateNew);
@@ -105,8 +106,36 @@ static partial class CompanionBatch
                 if (!bytes.SequenceEqual(expected)) throw new InvalidDataException($"MA-04 changed channel samples {key}");
             }
             else file.Write(bytes);
-            count++;
+            Count++;
         }
+
+        public string Finish(Dictionary<string, object> files)
+        {
+            if (verify && file.ReadByte() != -1) throw new InvalidDataException("MA-04 trailing channel samples");
+            return WriteReports(folder, verify, files, Journal);
+        }
+    }
+
+    static Trace FlyChannel(string root, SearchCase basis, LandmarkFit fit, Trial seats, int delay, Channel arm,
+        int? duration = null)
+    {
+        var scene = basis.Scene();
+        var direct = basis.Pilot == PilotType.Direct ? fit : null;
+        TurnRule Rule(Seat seat) => new(TurnMode.Opposite, SelectedWindows, true, true,
+            Enabled(seats, seat) ? arm : Channel.Full, delay - SelectedWindows, duration);
+        var a = Rule(Seat.A);
+        var b = Rule(Seat.B);
+        var pair = FlySearch(root, scene, basis.For(Seat.A), basis.For(Seat.B), direct, basis.Layout.Mirror, a, b);
+        VerifySearch(scene, pair, basis.For(Seat.A), basis.For(Seat.B), direct, a, b);
+        return pair.Run;
+    }
+
+    sealed class ChannelReport(string root, string? verify) : IDisposable
+    {
+        readonly ChannelJournal journal = new(root, "turns-channels", verify);
+        readonly List<ChannelBlock> blocks = [];
+        public void Dispose() => journal.Dispose();
+        public void Record(string key, SearchCase basis, Trace run) => journal.Record(key, basis, run);
 
         public void Compare(string root, LandmarkFit fit, LateControl control, SearchPilots full,
             SearchPilots withdrawn, LateTrial trial)
@@ -117,21 +146,13 @@ static partial class CompanionBatch
             int delay = p.DelayWindows;
             string key = p.Contrast.Key;
             Record(key, basis, withdrawn.Run);
-            var scene = basis.Scene();
-            var direct = basis.Pilot == PilotType.Direct ? fit : null;
             var runs = new List<ChannelRun>();
             Trace Fly(Channel arm)
             {
-                TurnRule Rule(Seat seat) => new(TurnMode.Opposite, SelectedWindows, true, true,
-                    Enabled(seats, seat) ? arm : Channel.Full, delay - SelectedWindows);
-                var a = Rule(Seat.A);
-                var b = Rule(Seat.B);
-                var pair = FlySearch(root, scene, basis.For(Seat.A), basis.For(Seat.B), direct, basis.Layout.Mirror, a, b);
-                VerifySearch(scene, pair, basis.For(Seat.A), basis.For(Seat.B), direct, a, b);
-                var run = pair.Run;
+                var run = FlyChannel(root, basis, fit, seats, delay, arm);
                 string name = $"{key}-{arm}";
-                if (ReleaseDetail(pair, Seat.A, true).Returned != control.A.Returned ||
-                    ReleaseDetail(pair, Seat.B, true).Returned != control.B.Returned)
+                if (TurnPrefix(run.A, default).Returned * WindowSteps != control.A.Returned ||
+                    TurnPrefix(run.B, default).Returned * WindowSteps != control.B.Returned)
                     throw new InvalidDataException($"MA-04 changed return prefix {name}");
                 var delta = ChannelDelta(name, Channel.Full, full.Run, arm, run);
                 Record(name, basis, run);
@@ -144,12 +165,12 @@ static partial class CompanionBatch
             blocks.Add(new(control.Key, basis.Pilot, seats, delay, runs.ToArray(),
                 ChannelDelta(key, Channel.Bearing, bearing, Channel.Angles, angles),
                 ChannelDelta(key, Channel.Angles, angles, Channel.Withdrawn, withdrawn.Run)));
-            if (blocks.Count % 36 == 0) Console.WriteLine($"MA-04 channels {count} flights, {blocks.Count} matched blocks");
+            if (blocks.Count % 36 == 0) Console.WriteLine($"MA-04 channels {journal.Count} flights, {blocks.Count} matched blocks");
         }
 
         public void Finish(List<LateControl> controls, List<LateTrial> trials, int[] offsets)
         {
-            if (verify && file.ReadByte() != -1) throw new InvalidDataException("MA-04 trailing channel samples");
+            int count = journal.Count;
             var runs = blocks.SelectMany(b => b.Runs.Select(r => new { b.Pilot, b.DelayWindows, b.Seats, r.Arm,
                 r.Terminal, r.AgainstFull })).ToArray();
             if (count != 1036 || controls.Count != 28 || trials.Count != 252 || runs.Length != 756)
@@ -165,7 +186,7 @@ static partial class CompanionBatch
                 Pulse = g.Count(r => r.AgainstFull.A.Pulse != null || r.AgainstFull.B.Pulse != null),
                 Changed = g.Count(r => r.AgainstFull.FirstFrame != null)
             }).ToArray();
-            WriteReports(folder, verify, new()
+            string folder = journal.Finish(new()
             {
                 ["controls.json"] = controls, ["trials.json"] = trials, ["channels.json"] = blocks,
                 ["summary.json"] = new
@@ -175,7 +196,7 @@ static partial class CompanionBatch
                     Offsets = offsets, Controls = controls.Count, Withdrawn = trials.Count, Channels = runs.Length,
                     Flights = count, Steps = steps, Ends = ends, Groups = groups
                 }
-            }, Journal);
+            });
             Console.WriteLine($"PASS MA-04 channels {count} flights with replay, {steps} steps: {folder}");
         }
     }

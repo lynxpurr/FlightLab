@@ -79,6 +79,17 @@ static partial class CompanionBatch
             pair.Run.A[4].Signal[0] == .25 && pair.Run.A[5].Signal[0] == 0 &&
             pair.Run.B[6].Signal[0] == .25 && pair.Run.B[7].Signal[7] == 0 &&
             pair.Run.B[7].Request.Sense.Other.Visible && pair.Run.B[7].Signal[5] == 1);
+        using var shortClock = new PairClock(root, 48, scene: new StaggeredMarkers());
+        var brief = rule with { Duration = 1 };
+        var bounded = new SearchPilots(shortClock, Assist.LastSide, Assist.LastSide, null, brief, brief);
+        while (shortClock.End == null)
+        {
+            if (shortClock.Tick % WindowSteps == 0 && (!bounded.Prepare(A) || !bounded.Prepare(B)) || !bounded.Step())
+                throw new InvalidDataException("MA-04 stalled short gap");
+        }
+        check("one-window interruption ends at the local exclusive boundary",
+            bounded.Run.A[5].Signal[0] == 0 && bounded.Run.A[6].Signal[0] == .25 &&
+            bounded.Run.B[6].Signal[0] == .25 && bounded.Run.B[7].Signal[0] == 0);
         using var fresh = new PairClock(root, 1, scene: new StaggeredMarkers());
         var reset = new SearchPilots(fresh, Assist.LastSide, Assist.LastSide, null, rule, rule);
         check("new channel flight has no prior deadline", reset.Prepare(A) && reset.Prepare(B) && reset.Step() &&
@@ -89,6 +100,7 @@ static partial class CompanionBatch
         var p = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, false, full, cut);
         void Replay(TurnRule b) => VerifySearch(scene, p, Assist.LastSide, Assist.LastSide, null, full, b);
         Replay(cut);
+        reject("permanent gap replayed as one window", "control differs B", () => Replay(cut with { Duration = 1 }));
         reject("missed single-seat channel", "control differs B", () => Replay(full));
         reject("early single-seat channel", "control differs B", () => Replay(cut with { Offset = 99 }));
         var d = p.Run.B.First(x => x.Request.Sense.Other.Azimuth != 0 && x.Signal[0] == 0);
