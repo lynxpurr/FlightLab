@@ -1,0 +1,63 @@
+{
+  "Format": "FLY-002/coast-signals-v1",
+  "Parent": "28A878F63760747C7DD1F5ABD23F790EB3C0436198B8FF4B69321246C75BD61A",
+  "Teacher": "4C537F564B8591301E9A39DAF1E4041D9A9572E4B5D20682BBFD8634F4A3A49A",
+  "Evaluation": "E647FE1634017E482EEF2CAFA603C2A4D6504D1167D7EE2251C59AC2CBB150B8",
+  "DirectFit": "CA0563A67DC645D678051B6AC518A0708F4A0A619CCB276695A7845C5D1CB544",
+  "Graphs": "C32D1F966D274577C0EAFF9E0788998712421551946D592CEA554BD6369F9489",
+  "Dependencies": {
+    "docs/flybrain-coast-v1.json": "78E19F153BC79CCA6413D82B45CBA8E1ADAD279577CA2AD4FFA06ABE60E01A36",
+    "docs/flybrain-coast-train-v1.json": "9C227BC1432F23489BC7A9B7F04D669B0F9431E735EDE272E1CB88B24958301C",
+    "docs/flybrain-coast-controls-v1.json": "06F61371AEE211037C850A81BE1D6C1CC3288AB7BA5DC21C8E09D9397144222E",
+    "docs/flybrain-coast-graphs-v1.json": "27DBD49E265767DFFD7E4E47DD66D8FE51401DE8137098E833F068572A141F8F",
+    "flybrain/coast_graphs.py": "90E2AF8199C613C4C117D8A147CB4D83D783459C77820544D556CC2D715EFC2E",
+    "flybrain/coast_audit.py": "D705C0554CE7F655D8F4539743C5977E43EEDC42F2EDEAFA6FE750EFB3DCAF7E",
+    "flybrain/coast_fit_controls.py": "AE34FFD0DF57561AE91DDDF000B47479EF2206369F5D3160BF18857D3518C934",
+    "flybrain/train_coast.py": "786C269806686A927B6D921351707C7305ABF68568661C31F466E62A5C95D263",
+    "flybrain/coast_model.py": "3D28C68199A81AEA4DDCE7B07C442FFB5C8F3BACA9B79CC7812513A3C14DF97E",
+    "tests/CoastCounterfactual.cs": "707CC1D5D10F4E01107E05714E7F82B9CA87A5CEF13111876CFA9390CD9B0E98",
+    "tests/CoastTraining.cs": "A893EEC7DFC07DDACBA7C8D665EF2DD6CDAC055DD50CDE02A0453234264FFEDC",
+    "core/CoastConfig.cs": "B9A75C742DE1554F113A371305DF1F021810B1BCD81F2CC59B2068B1A9B0C54D"
+  },
+  "LockedSeeds": {
+    "L1": 95201,
+    "L2": 95202,
+    "L3": 95203
+  },
+  "PhaseSeed": 86431,
+  "Steps": 500,
+  "Splits": {
+    "Train": [16, 10974],
+    "Validation": [8, 5484],
+    "Diagnostic": [80, 54927]
+  },
+  "Diagnostic": "CT-04 Coast-B0, both blind and public, per engine and split. Reset per episode. Reproduce B0 first.",
+  "Comparisons": ["P", "L1", "L2", "L3", "L1R", "L2R", "L3R"],
+  "Measures": ["all/nonzero/zero stimulus", "silent", "18 counts vs B0 and pulses", "raw double", "clipped double", "float32 control", "first sequence and physics tick per episode"],
+  "Ridge": [0.001, 0.01, 0.1, 1.0],
+  "Selection": "nine fixed train scales, no intercept, minimum clipped validation yaw MSE, first on ties; retain zero rank",
+  "Fresh": {
+    "A": [565, 585, 615, 635],
+    "B": [1645, 1675, 1725, 1755],
+    "C": [2735, 2765, 2795, 2825],
+    "Offset": [95, 97, 103, 105],
+    "Shift": [
+      [26, 29],
+      [85, 89]
+    ],
+    "Seed": 64501
+  },
+  "Draw": "independent uniform without replacement per column, inclusive shift ranges, two mirrored pairs, salted SHA-256, one draw, CT-04 geometric preflight",
+  "Policies": ["R", "Z", "Coast-B0", "P", "D", "L1", "L2", "L3", "L1R", "L2R", "L3R"],
+  "Engines": ["Native", "Chrono"],
+  "Cases": ["S1", "S2", "S3", "S4", "S5"],
+  "Variants": 4,
+  "Episodes": 440,
+  "Primary": ["L1", "L2", "L3"],
+  "Reference": "Coast-B0",
+  "MinPass": 17,
+  "MinPerCase": 3,
+  "MaxContact": 0,
+  "Pairing": "engine, case, seed. Report all and S3-S5: four outcomes, net wins, gates, first failure, clearance, contact, first action divergence, total variation, duration.",
+  "Failure": "Keep all failures. No substitution, resampling, tuning on diagnostic or holdout, or unblinding before freeze. On technical failure retain partial run and stop; corrected reruns use a new output and the same commitment."
+}
