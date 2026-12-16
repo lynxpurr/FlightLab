@@ -44,6 +44,7 @@ static class CoastProtocolChecks
         Counterfactuals(both, check);
         CoastProtocolBatch.CheckPartitions(root, check);
         CoastProtocolBatch.CheckSignalPartitions(root, check);
+        CoastProtocolBatch.CheckPaired(root, check);
         Clock(root, level, config, check);
         CommitClock(root, level, config, check);
         GameRecords(check);

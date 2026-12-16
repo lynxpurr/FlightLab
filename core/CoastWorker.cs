@@ -3,6 +3,8 @@ using System.Text;
 
 namespace FlightLab;
 
+internal sealed record CoastLocked(string Directory, string FitFile, string Arm);
+
 // One stdio worker per episode. No layout, scenario or trial ID in argv.
 sealed class CoastWorker : IDisposable
 {
@@ -15,8 +17,11 @@ sealed class CoastWorker : IDisposable
     int busy;
     internal int ProcessId => worker.Id;
 
-    public CoastWorker(string root, TextWriter log, string? model = null, string? rewire = null)
+    public CoastWorker(string root, TextWriter log, string? model = null, string? rewire = null,
+        CoastLocked? locked = null)
     {
+        if (locked != null && (model == null || rewire != null))
+            throw new ArgumentException("Expected only CT-10 model assets");
         this.log = log;
         var python = model == null ? Environment.GetEnvironmentVariable("FLIGHTLAB_MOCK_PYTHON") ?? "python" :
             Environment.GetEnvironmentVariable("FLIGHTLAB_BRAIN_PYTHON") ?? throw new InvalidOperationException("Set FLIGHTLAB_BRAIN_PYTHON");
@@ -25,7 +30,8 @@ sealed class CoastWorker : IDisposable
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             ArgumentList = { "-I", "-B", "-u", Path.Combine(root, "flybrain",
-                model == null ? "coast.py" : rewire == null ? "coast_worker.py" : "coast_rewired.py") }
+                model == null ? "coast.py" : locked != null ? "coast_locked.py" :
+                rewire == null ? "coast_worker.py" : "coast_rewired.py") }
         };
         foreach (string key in start.Environment.Keys.Where(k => k.StartsWith("FLIGHTLAB_", StringComparison.OrdinalIgnoreCase)).ToList())
             start.Environment.Remove(key);
@@ -33,6 +39,12 @@ sealed class CoastWorker : IDisposable
         {
             start.ArgumentList.Add(Path.GetFullPath(model));
             if (rewire != null) start.ArgumentList.Add(Path.GetFullPath(rewire));
+            if (locked != null)
+            {
+                start.ArgumentList.Add(Path.GetFullPath(locked.Directory));
+                start.ArgumentList.Add(Path.GetFullPath(locked.FitFile));
+                start.ArgumentList.Add(locked.Arm);
+            }
             start.Environment["OPENBLAS_NUM_THREADS"] = "1";
             foreach (string key in new[] { "FLIGHTLAB_BRAIN_DATA", "FLIGHTLAB_BRAIN_HOME" })
                 start.Environment[key] = Environment.GetEnvironmentVariable(key) ?? throw new InvalidOperationException("Set " + key);

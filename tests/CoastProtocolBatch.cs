@@ -27,7 +27,8 @@ static partial class CoastProtocolBatch
         ? input with { Scene = input.Scene with { Near = [new double[8], new double[8]] } } : input;
 
     static Episode Capture(string root, string dir, Id id, LevelSuite level, CoastConfig config, Dynamics physics,
-        CoastReadout? readout = null, string? model = null, CoastCounterfactual? local = null, string? rewire = null)
+        CoastReadout? readout = null, string? model = null, CoastCounterfactual? local = null, string? rewire = null,
+        CoastLocked? locked = null)
     {
         Directory.CreateDirectory(dir);
         string session = Guid.NewGuid().ToString("N");
@@ -38,7 +39,7 @@ static partial class CoastProtocolBatch
         using (var states = new StreamWriter(csv))
         using (var frames = new StreamWriter(world))
         using (var messages = new StreamWriter(wire))
-        using (var worker = local == null ? new CoastWorker(root, messages, model, rewire) : null)
+        using (var worker = local == null ? new CoastWorker(root, messages, model, rewire, locked) : null)
         {
             protocol?.Start(worker!.Exchange);
             var flight = new CoastSession(level, judge, physics, (obs, tick) => local != null
