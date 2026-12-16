@@ -2,7 +2,7 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.46～0.49
+### FlyBrain 0.46～0.49 · [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 已合入 `develop`
 
 - [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 新增 `companion stages` 和 `companion search`。复核 MA-04 三批共 312 场及补充 16 场，完成 [780 场已见条件搜索对照](docs/flybrain-companion-search.md#results)。双方按最后方位搜索时，规则驾驶和直传在 H02～H08 各重聚 14/14 个方向，均未持续结伴。首次独立留出成绩不变。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
 - [FlyBrain 规格 0.48](docs/flybrain-coast-topology.md#paired-results) 新增 `coast paired` 试飞、独立复算与离线配对报告。CT-10 完成 440 个回合。原图和三张重排图在两引擎各通过 20/20，L1 的最低净距降低。

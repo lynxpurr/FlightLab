@@ -24,6 +24,7 @@
 | 已集成 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 已集成 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
 | 已集成 · 0.45 | [第 23 窗判断](docs/flybrain-rates.md)与[v6 登记](docs/flybrain-rate-v6-plan.md) | `f8daeda` 开发筛选、`6caeaec` 独立登记、`ddb015f` 实现闭环。另有[等待轨迹复核](docs/flybrain-rate-v6.md#waiting)和[固定等待对照](docs/flybrain-wait-cost.md#results) |
+| PR #15 | `a6bd9b8` | [FlyBrain 0.46～0.49](https://github.com/lynxpurr/FlightLab/pull/15) 保留 29 笔提交。推送、PR 和[合入后的 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49801190129)均通过。以下各项列出本机验证范围 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) → [v6 区间速率](docs/flybrain-rate-v6.md#results) | 各批独立计分。v5、v6 无冲突直行均未达标。Original 仍为默认。MA-04 留出未改善重聚 |
 | 本地验证 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
 | 本地验证 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
@@ -103,7 +104,7 @@
 - [x] **自动化边界检查。** 补充短窗、重聚后早停、角度跨零、镜像、乱序、记录篡改和错配反例。合成正例与历史负例分开。同一输入两次输出的数值明细须一致。
 - [x] **已见布局的搜索对照。** [§11.24](docs/flybrain-spec.md#companion-search) 的规则驾驶和直传已完成。验证本机信息隔离、双席重置和遮蔽。保留 Shallow 既有接触以及扫视和固定方向的 20 场新增接触。
 - [x] **评估是否进入独立试飞。** [逐帧核对](docs/flybrain-companion-search.md#audit)表明两种驾驶均能复现重聚，结伴未达标。暂缓双神经对照和正式独立试飞。
-- [ ] **重见后的转向与结伴。** 仅用本机观测在已见条件检查同向时间、反复交会、净距及新增失败，保留双席与两种固定方向对照。单列 H01 镜像差异和单侧遮蔽。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
+- [ ] **[重见后的转向与结伴](docs/flybrain-companion-turns.md)。** 仅用本机观测在已见条件检查同向时间、反复交会、净距及新增失败，保留双席与两种固定方向对照。单列 H01 镜像差异和单侧遮蔽。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
 ### 0.50 提案与暂缓项
 
