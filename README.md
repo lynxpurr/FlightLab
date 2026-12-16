@@ -21,7 +21,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
 - **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-16，`develop` 的 `697fa05` 已包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
-- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的新命令已通过本机验证。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[重见后转向与反馈验证](docs/flybrain-companion-turns.md#feedback)，详见[开发任务](ROADMAP.md#flybrain-tasks)。
+- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的新命令已通过本机验证。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还横向控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)，详见[开发任务](ROADMAP.md#flybrain-tasks)。
 
 ```powershell
 python setup.py
@@ -216,6 +216,8 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 [首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。[视野复核](docs/flybrain-companion.md#inventory)显示，H01 只有 B 席看到 A，H02～H08 则在分离后没有重见。[后续开发对照](docs/flybrain-companion-search.md#audit)分开检验首次发现和失去同伴后的搜索。
 
 本地开发分支新增 [`companion turns`](docs/flybrain-companion-turns.md#pilot)。以 `pilot` 短测、`duration` 比较统一时长、`matrix` 核对单席与双方的效果、`feedback` 检验重见后的标记是否影响操纵。已见布局中，双方定时转弯后有部分方向达到持续结伴。接管横向操纵后，撤除后续标记未改变这些试飞的航迹。
+
+接着用 [`release`](docs/flybrain-companion-release.md#normal) 定时交还控制、[`stop-search`](docs/flybrain-companion-release.md#stop-search) 检验失联搜索，再用 [`delayed`](docs/flybrain-companion-release.md#delayed) 检验交还 5 秒及 15 秒后的反馈。已见布局中，最后方位组在双方交还并停搜后，教师与冻结直传各有 10/14 个方向在终场前 5 秒连续满足距离和航向要求。延迟撤除双方标记后均降至 0/14。作用来自单侧可见的反馈，初始搜索和定时转向仍有外部辅助。
 
 ## 参与开发
 

@@ -4,6 +4,7 @@
 
 ### FlyBrain 0.49 补充 · 本机验证
 
+- [MA-04 交还控制](docs/flybrain-companion-release.md)新增 `companion turns release|stop-search|delayed`。已见条件下，最后方位组交还控制并停止失联搜索后，教师、直传各有 5/7 个镜像对达到持续结伴。交还 5 秒或 15 秒后撤除标记会改变终场距离。单席干预和撤除条件下仍有接触。未更改原留出、冻结读出或默认驾驶。
 - [MA-04 重见后转向](docs/flybrain-companion-turns.md#matrix)新增 `companion turns pilot|duration|matrix|feedback`、逐帧重飞核验和独立统计检查。已见条件下，最后方位搜索配合双席定时反向转弯后，教师 12/14、直传 10/14 个方向达到重聚后持续结伴。[撤除标记对照](docs/flybrain-companion-turns.md#feedback)显示，接管期间后续标记未影响实际操纵。首次独立留出成绩、默认驾驶和冻结模型不变。
 
 ### FlyBrain 0.46～0.49 · [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 已合入 `develop`

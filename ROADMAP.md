@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-16）
 
-**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[重见后转向和撤除标记对照](docs/flybrain-companion-turns.md#feedback)。[下一阶段任务](#flybrain-tasks)关注交还横向控制后能否持续跟随。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[交还控制、停搜和延迟撤除对照](docs/flybrain-companion-release.md#delayed)。[下一阶段任务](#flybrain-tasks)关注各观测通道对单侧跟随的贡献。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -32,6 +32,7 @@
 | 本地验证 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-companion.md#stages) | `78d444e` 复核 312 场及补充 16 场，两次输出完全相同。Native 868 项通过 |
 | 本地验证 · 0.49 | [MA-04 已见条件搜索](docs/flybrain-companion-search.md#results) | `ebb0889` 完成 780 场规则和直传对照。H02～H08 双方按最后方位搜索时各重聚 14/14 个方向，无持续结伴。Native 892 项、含 PyChrono 1,090 项、Python 标准库 61 项及[独立交叉检查](docs/flybrain-companion-search.md#independent)通过 |
 | 本地验证 · 0.49 补充 | [重见后转向与反馈](docs/flybrain-companion-turns.md#matrix) | `397ce35` 比较五档时长，`6e64234` 完成 1,160 场矩阵，`5edcf93` 核对持续区间与实际可见位，`b7c0f04` 完成 224 场撤除标记对照。Native 913 项、含 PyChrono 1,111 项、Python 单测 67 项通过 |
+| 本地验证 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 
 <details>
 <summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
@@ -107,7 +108,9 @@
 - [x] **评估是否进入独立试飞。** [逐帧核对](docs/flybrain-companion-search.md#audit)表明两种驾驶均能复现重聚，结伴未达标。暂缓双神经对照和正式独立试飞。
 - [x] **[重见后的转向与结伴](docs/flybrain-companion-turns.md#matrix)。** 比较前段三种搜索与后段双席、单席开关及特殊视野。最后方位搜索、双席反向转弯时，教师 12/14、直传 10/14 个方向达到重聚后持续结伴。改平和单席同号转弯共新增 26 场接触。
 - [x] **[撤除标记检查](docs/flybrain-companion-turns.md#feedback)。** 原搜索 84 场均改变航迹。反向转弯接管后，撤除标记会改变原驾驶指令，84 场实际操纵和航迹均未变。
-- [ ] **交还横向控制后能否跟随。** 在已见条件比较固定接管和按本机统一时限释放的效果。复用撤除标记对照，分列退出距离带、航向偏离、可见覆盖和接触。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
+- [x] **[交还横向控制](docs/flybrain-companion-release.md#normal)。** 最后方位组交还后继续搜索，教师和直传各 0/14 个方向维持达标。[交还时停止失联搜索](docs/flybrain-companion-release.md#stop-search)后，两种驾驶各升至 10/14，均为 H04～H08 及其镜像。
+- [x] **[延迟撤除同伴标记](docs/flybrain-companion-release.md#delayed)。** 交还 5 秒或 15 秒后撤除双方标记，两种驾驶末段合格数均从 10/14 降至 0/14。成功方向只有单侧可见。原留出结果不变。
+- [ ] **观测通道的作用。** 按[规格 §11.24.3](docs/flybrain-spec.md#companion-late)保持原可见位，分别检验方位和仰角对驾驶输入、实际操纵与末段几何的影响。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
 ### 0.50 提案与暂缓项
 
@@ -188,7 +191,7 @@
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
 | FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7 |
-| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[原搜索](docs/flybrain-companion-search.md#audit)能重聚。[接管横向操纵](docs/flybrain-companion-turns.md#feedback)后部分方向达到持续结伴，未见持续跟随证据 |
+| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[原搜索](docs/flybrain-companion-search.md#audit)能重聚。[双方交还并停搜](docs/flybrain-companion-release.md#delayed)后，最后方位组观察到影响末段维持的单侧反馈，未验证双向合作 |
 
 <a id="next"></a>
 
