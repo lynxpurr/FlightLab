@@ -2,9 +2,9 @@
 
 ## 开发中 · 尚未发布
 
-### PR #14 之后的本地工作
+### FlyBrain 0.46～0.49
 
-- [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 复核 MA-04 三批共 312 场和补充 16 场。明确首次互见、分离、重聚和结伴的验收条件，主动搜索尚待开发。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
+- [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 新增 `companion stages` 和 `companion search`。复核 MA-04 三批共 312 场及补充 16 场，完成 [780 场已见条件搜索对照](docs/flybrain-companion-search.md#results)。双方按最后方位搜索时，规则驾驶和直传在 H02～H08 各重聚 14/14 个方向，均未持续结伴。首次独立留出成绩不变。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
 - [FlyBrain 规格 0.48](docs/flybrain-coast-topology.md#paired-results) 新增 `coast paired` 试飞、独立复算与离线配对报告。CT-10 完成 440 个回合。原图和三张重排图在两引擎各通过 20/20，L1 的最低净距降低。
 - [FlyBrain 规格 0.47](docs/flybrain-coast-topology.md#signal-results) 新增 `coast graphs` 与 `coast signals`。CT-08 三图各复建两次，保留 18/18 条指定直连。CT-09 复核同输入下的信号和指令，冻结匹配读出。
 - 修复 Windows 启动器在部分参数错误时仍返回成功的问题。仪表按颜色和圆角复用样式并在退出时释放，相关异常与复查见[交互回归](docs/flybrain-coast-timing.md#comparison)。

@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-16）
 
-**本地开发**　以本地 `develop` 的 `697fa05` 为基线，功能分支已完成 [0.49 分阶段诊断](docs/flybrain-companion.md#stages)和[已见条件搜索](docs/flybrain-companion-search.md#results)。[下一阶段任务](#flybrain-tasks)关注重聚后的持续结伴。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　以 PR #14 的 `697fa05` 为基线，已完成 [0.49 分阶段诊断](docs/flybrain-companion.md#stages)和[已见条件搜索](docs/flybrain-companion-search.md#results)。[下一阶段任务](#flybrain-tasks)关注重聚后的持续结伴。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
