@@ -134,9 +134,17 @@ static partial class CoastProtocolBatch
         JsonSerializer.Serialize(file, batch, Json);
     }
 
+    public static void PairedReport(string root, string action, string candidate, string graphs, string work,
+        string dir, string output)
+    {
+        string manifest = Hash(Path.Combine(dir, "summary.json"));
+        Paired(root, "verify", candidate, graphs, work, dir, 1);
+        SignalWorker(root, "coast_pair_report.py", action, dir, output, manifest);
+    }
+
     public static void Paired(string root, string action, string candidate, string graphs, string work, string dir, int jobs)
     {
-        if (jobs is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(jobs));
+        if (jobs < 1 || jobs > (action == "recompute" ? 8 : 4)) throw new ArgumentOutOfRangeException(nameof(jobs));
         bool run = action == "run";
         if (run && (Directory.Exists(dir) || new[] { root, candidate, graphs, work }.Any(basePath =>
             !Path.IsPathRooted(Path.GetRelativePath(basePath, dir)) &&
@@ -161,6 +169,7 @@ static partial class CoastProtocolBatch
             throw new InvalidDataException("Invalid CT-10 layouts");
         if (run) PairedFlights(root, spec, models, cases, dir, worker, jobs);
         string manifest = Path.Combine(dir, "summary.json");
+        var digest = Hash(manifest);
         var saved = JsonSerializer.Deserialize<PairedBatch>(File.ReadAllText(manifest), Json)!;
         if (saved.Format != PairedFormat || saved.Plan != SignalHash || saved.Freeze != FrozenHash ||
             saved.Worker != worker || saved.Commitment != models.Pin.Commitment || saved.Build == Guid.Empty ||
@@ -181,6 +190,9 @@ static partial class CoastProtocolBatch
                 throw new InvalidDataException("CT-10 teacher failed");
             Console.WriteLine($"{group.Key} {group.Count(e => e.Score.Passed)}/20, meets={Meets(spec, group)}");
         }
-        Console.WriteLine($"Verified {cases.Length} CT-10 episodes. SHA-256 {Hash(manifest)}");
+        if (digest != Hash(manifest)) throw new InvalidDataException("Changed CT-10 summary during replay");
+        Console.WriteLine($"Verified {cases.Length} CT-10 episodes. SHA-256 {digest}");
+        if (action == "recompute")
+            SignalWorker(root, "coast_pair_recompute.py", candidate, graphs, models.File, dir, digest, jobs.ToString());
     }
 }
