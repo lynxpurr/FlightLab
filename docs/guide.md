@@ -87,7 +87,17 @@
 
 0.45 的 [v6 离线报告](flybrain-rate-v6.md#run)中选 Q07、神经计数、完整视觉和“区间速率 23 窗”。点击“定位第 138 步”，核对区间跨过 0.1875 像素。依次切换等待 23 窗、漂移 23 窗、漂移 32 窗和不等待的航向辅助。前两个对照与当前操纵一致，漂移 32 窗则保持直行。换到 Q02 查看漂移 32 窗提前接触时的共同末步。选单帧或遮蔽时，Rate 不使用跨帧区间。
 
-这是单机试飞结束后的离线回放。上面的双脑共飞窗口使用同伴方位标记。
+**复查等待历史。** 下列入口读取已有归档，不启动新试飞。完整命令和所需目录见各行链接。
+
+| 目的 | 入口 | 查看什么 |
+|---|---|---|
+| 比较 G、T 两批的判断 | [`avoid rates`](flybrain-rates.md#run) | 对 v4、v5 分别生成 `rates.json`，用 `Extend` 区分固定与延后方案 |
+| 重建 Q 组等待历史 | [`avoid rate-windows`](flybrain-rate-v6.md#waiting) | `rate-windows.json` 为原位，`rate-grid.json` 含原位和偏移。复核网格还需同目录的 `rate-crops.json` |
+| 重算强制等待的实际净距 | [`avoid verify-cost`](flybrain-wait-cost.md#run) | 按窗号和方向检查 80 场已见冲突，比较第 23～32 窗开放的差异 |
+
+在 `rate-windows.json` 的 `Rows` 中选 `Flight=Q07-R-Neural-Full-Wait`、`Resolution=256`。`Readings[0].State` 应为 `Uncertain`，`IfWaiting.Window` 为 29。这个值来自等待轨迹上的离线推算。原 Rate 在第 23 窗已开放。可按[三批复算示例](flybrain-rates.md#coverage)检查哪些历史会触发延迟。
+
+`avoid rate` 和 `avoid wait-cost` 会创建新试飞批次。只查已有结果时请使用上表入口。这里的双眼回放用于单机试飞，双脑共飞窗口使用同伴方位标记。
 
 ## 在 Godot 里切换物理引擎
 

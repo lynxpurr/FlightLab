@@ -2,6 +2,8 @@
 
 ## 开发中 · 尚未发布
 
+- [FlyBrain 规格 0.46](docs/flybrain-spec.md#adaptive-wait)汇总[三批等待历史](docs/flybrain-rates.md#coverage)，列出独立等时对照、缺眼与截止回退、未定冲突覆盖的验收条件。[开发清单](ROADMAP.md#flybrain-tasks)分开安排海岸计时和调度改动后的回归。本次只更新文档与复算示例，未登记 v7 或改动驾驶和评分。
+
 - [FlyBrain 规格 0.45](docs/flybrain-spec.md#rate-trial)新增[同窗判据筛选](docs/flybrain-rates.md)与[独立登记的 v6 闭环](docs/flybrain-rate-v6.md#results)。768 场复算与网络重算通过。冲突净距和恢复达标，无冲突直行未达标。回放可切换四个主对照，另有[等待网格](docs/flybrain-rate-v6.md#grid)和[固定等待代价复核](docs/flybrain-wait-cost.md#run)。默认驾驶与旧评分保留。
 
 - [FlyBrain 规格 0.44](docs/flybrain-spec.md#duration)加入[离线时长诊断](docs/flybrain-duration.md#run)，比较逐窗状态、跨窗速率分界和完整布局移除的影响。明确 [v6 准备要求](docs/flybrain-spec.md#v6)，[后续开发清单](ROADMAP.md#flybrain-tasks)分列研究与游戏交付。
