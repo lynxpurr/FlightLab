@@ -6,7 +6,7 @@ static partial class CompanionBatch
     // These are lateral action overrides. Leave the input encoding and the
     // underlying pilot intact so the unassisted command is available to audit.
     enum TurnMode { Off, Level, FirstSide, Opposite }
-    readonly record struct TurnRule(TurnMode Mode, int Windows);
+    readonly record struct TurnRule(TurnMode Mode, int Windows, bool Release = false);
     readonly record struct TurnState(int? FirstSide, int? Returned);
     sealed record TurnAction(int Tick, int Steps, bool Visible, int Direction, float BeforeRoll, float BeforeYaw,
         float Roll, float Yaw);
@@ -44,6 +44,9 @@ static partial class CompanionBatch
         if (state.Returned is not int from) return pilot with { Turn = state };
         var d = pilot.Decision;
         var q = d.Request;
+        // The original pilot has kept its own observation history throughout.
+        // Retain the consumed trigger so another loss cannot restart the turn.
+        if (rule.Release && q.Window - from >= rule.Windows) return pilot with { Turn = state };
         int sign = mode switch
         {
             TurnMode.FirstSide => state.FirstSide!.Value,

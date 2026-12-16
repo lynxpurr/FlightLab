@@ -53,6 +53,31 @@ static partial class CompanionBatch
         check("90 active yaw windows stop exactly at 540 steps", ninety[91].Override?.Direction == -1 &&
             ninety[92].Override is { Tick: 552, Direction: 0 });
 
+        var release = new TurnRule(TurnMode.Opposite, SelectedWindows, Release: true);
+        float?[] stream = [.5f, null, -.4f, .. new float?[90], .2f, null, -.1f];
+        var restored = Drive(release, stream);
+        var plain = Drive(default, stream);
+        check("handover resumes the live pilot at the exact boundary and never rearms",
+            restored[91].Override?.Direction == -1 && restored[92].Adjustment?.BearingAfter == -1 &&
+            restored.Skip(92).Zip(plain.Skip(92)).All(p => p.First is { Override: null, Turn.Returned: 2 } &&
+                Encode(p.First.Decision) == Encode(p.Second.Decision)));
+        var later = Drive(release, [.5f, null, null, null, .3f, .. new float?[90]]);
+        check("independent release clocks under staggered loss", later[92].Override?.Direction == -1 &&
+            later[93].Override?.Direction == -1 && later[94].Override == null);
+        var filter = new MaskAfterReturn(new TwinScene(true, true, false), Trial.Both, 2);
+        var left = PairPose.Capture(filter.Start(A));
+        var right = PairPose.Capture(filter.Start(B));
+        bool Visible(Seat seat) => filter.Observe(seat, seat == A ? left : right, seat == A ? right : left).Other.Visible;
+        foreach (var i in new[] { 0, 1, 2, 3 })
+        {
+            filter.Commit(restored[i].Decision.Request);
+            if (i < 3) filter.Commit(restored[i].Decision.Request with { Seat = B, Session = id.B });
+        }
+        check("mask counts committed return windows per seat even across another loss",
+            !Visible(A) && Visible(B) && Visible(B));
+        filter.Commit(restored[3].Decision.Request with { Seat = B, Session = id.B });
+        check("second mask starts only after its own last commit", !Visible(B));
+
         using (var clock = new PairClock(root, 12, scene: new Occlusion()))
         {
             var pilots = new SearchPilots(clock, Assist.LastSide, Assist.LastSide, null, turn, turn);
@@ -143,6 +168,19 @@ static partial class CompanionBatch
             effect.A.FirstAppliedDifference == effect.A.MaskFrom + 1 &&
             effect.B.FirstAppliedDifference == effect.B.MaskFrom + 1 &&
             effect.FirstFrameDifference == effect.A.FirstAppliedDifference);
+        var released = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, false, release, release);
+        var lateCut = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, true, release, release,
+            Trial.Both, SelectedWindows);
+        VerifySearch(scene, lateCut, Assist.LastSide, Assist.LastSide, null, release, release, Trial.Both, SelectedWindows);
+        int until = changed.A.Trigger!.Value + 540;
+        check("late mask preserves turn prefix and first released sample has no override",
+            released.Actions.All(x => x.Count == 90) && TurnDetail(released, A).ActiveSteps == 540 &&
+            lateCut.Run.Frames.Take(until + 1).SequenceEqual(run.Run.Frames.Take(until + 1)) &&
+            lateCut.Run.B.Skip(until / 6).All(d => !d.Request.Sense.Other.Visible));
+        reject("continued override after release", "turn mismatch", () =>
+            VerifySearch(scene, released, Assist.LastSide, Assist.LastSide, null, plan, plan));
+        reject("early mask replayed as late mask", "turn mismatch", () =>
+            VerifySearch(scene, hidden, Assist.LastSide, Assist.LastSide, null, plan, plan, Trial.AOnly, SelectedWindows));
         run.Actions[0][0] = run.Actions[0][0] with { Tick = 0 };
         reject("forged return action tick", "turn mismatch", () =>
             VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan));

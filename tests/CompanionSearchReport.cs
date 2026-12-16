@@ -55,9 +55,9 @@ static partial class CompanionBatch
     }
 
     static SearchPilots FlySearch(string root, IPairScene scene, Assist a, Assist b, LandmarkFit? direct, bool reverse,
-        TurnRule turnA = default, TurnRule turnB = default, Trial mask = Trial.Off)
+        TurnRule turnA = default, TurnRule turnB = default, Trial mask = Trial.Off, int maskWindows = 1)
     {
-        var filter = mask == Trial.Off ? null : new MaskAfterReturn(scene, mask);
+        var filter = mask == Trial.Off ? null : new MaskAfterReturn(scene, mask, maskWindows);
         using var clock = new PairClock(root, ShortSteps, reverse: reverse, scene: filter ?? scene);
         var pair = new SearchPilots(clock, a, b, direct, turnA, turnB);
         Seat first = reverse ? Seat.B : Seat.A;

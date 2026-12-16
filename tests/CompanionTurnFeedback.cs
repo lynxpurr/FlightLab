@@ -6,13 +6,14 @@ static partial class CompanionBatch
 {
     // Deliver the first local return, then suppress subsequent markers.
     // Observe is pure. Only successful joint steps advance the two filters.
-    sealed class MaskAfterReturn(IPairScene scene, Trial mask) : IPairScene
+    sealed class MaskAfterReturn(IPairScene scene, Trial mask, int maskWindows) : IPairScene
     {
-        enum Phase { Waiting, Seen, Lost, Hidden }
+        enum Phase { Waiting, Seen, Lost, Returned }
+        readonly int[] elapsed = new int[2];
         readonly Phase[] phases = new Phase[2];
         public Flight Start(Seat seat) => scene.Start(seat);
         public PairSense Observe(Seat seat, PairPose self, PairPose other) =>
-            phases[(int)seat] == Phase.Hidden ? new(self.Local, default, PairSignal.None) : scene.Observe(seat, self, other);
+            elapsed[(int)seat] >= maskWindows ? new(self.Local, default, PairSignal.None) : scene.Observe(seat, self, other);
 
         public void Commit(PairRequest request)
         {
@@ -22,9 +23,10 @@ static partial class CompanionBatch
             {
                 (Phase.Waiting, true) => Phase.Seen,
                 (Phase.Seen, false) => Phase.Lost,
-                (Phase.Lost, true) => Phase.Hidden,
+                (Phase.Lost, true) => Phase.Returned,
                 _ => state
             };
+            if (state == Phase.Returned) elapsed[(int)request.Seat]++;
         }
     }
 
@@ -33,7 +35,17 @@ static partial class CompanionBatch
     sealed record FeedbackRow(string Key, TurnMode Mode, Trial Mask, int Steps, OpenEnd End, int CommonFrames,
         FeedbackSeat A, FeedbackSeat B, int? FirstFrameDifference, bool SameFlight);
 
-    static FeedbackRow CompareFeedback(string key, TurnMode mode, Trial mask, SearchPilots control, SearchPilots test)
+    static Controls UnderlyingPilot(SearchPilots p, Seat seat, Decision d)
+    {
+        var actions = p.Actions[(int)seat];
+        if (actions.Count == 0 || d.Request.Tick < actions[0].Tick || d.Request.Tick > actions[^1].Tick) return d.Applied;
+        var a = actions[(d.Request.Tick - actions[0].Tick) / WindowSteps];
+        if (a.Tick != d.Request.Tick) throw new InvalidDataException("MA-04 feedback action timing");
+        return d.Applied with { Roll = a.BeforeRoll, Yaw = a.BeforeYaw };
+    }
+
+    static FeedbackRow CompareFeedback(string key, TurnMode mode, Trial mask, SearchPilots control, SearchPilots test,
+        int maskWindows = 1, Trial releaseChange = Trial.Off)
     {
         var x = control.Run;
         var y = test.Run;
@@ -44,16 +56,8 @@ static partial class CompanionBatch
 
         FeedbackSeat Compare(Seat seat)
         {
-            static Controls Pilot(SearchPilots p, Seat seat, Decision d)
-            {
-                var actions = p.Actions[(int)seat];
-                if (actions.Count == 0 || d.Request.Tick < actions[0].Tick) return d.Applied;
-                var a = actions[(d.Request.Tick - actions[0].Tick) / WindowSteps];
-                if (a.Tick != d.Request.Tick) throw new InvalidDataException("MA-04 feedback action timing");
-                return d.Applied with { Roll = a.BeforeRoll, Yaw = a.BeforeYaw };
-            }
             var back = TurnDetail(test, seat).Reacquired;
-            int? from = Enabled(mask, seat) ? back + WindowSteps : null;
+            int? from = Enabled(mask, seat) ? back + maskWindows * WindowSteps : null;
             int? marker = null, pulse = null, pilot = null, applied = null;
             int changed = 0, flown = 0;
             foreach (var (a, b) in x.Log(seat).Zip(y.Log(seat)))
@@ -63,7 +67,7 @@ static partial class CompanionBatch
                     throw new InvalidDataException("MA-04 marker leaked after return");
                 if (a.Request.Sense.Other != b.Request.Sense.Other) marker ??= t;
                 if (!a.Pulses.SequenceEqual(b.Pulses)) pulse ??= t;
-                if (Pilot(control, seat, a) != Pilot(test, seat, b)) { pilot ??= t + 1; changed++; }
+                if (UnderlyingPilot(control, seat, a) != UnderlyingPilot(test, seat, b)) { pilot ??= t + 1; changed++; }
                 if (a.Applied != b.Applied) { applied ??= t + 1; flown++; }
             }
             return new(back, from, marker, pulse, pilot, applied, changed, flown);
@@ -71,7 +75,9 @@ static partial class CompanionBatch
         var left = Compare(Seat.A);
         var right = Compare(Seat.B);
         int? first = new[] { left.FirstAppliedDifference, right.FirstAppliedDifference }.Min();
-        int? from = new[] { left.MaskFrom, right.MaskFrom }.Min();
+        int? from = new[] { left.MaskFrom, right.MaskFrom,
+            Enabled(releaseChange, Seat.A) ? left.Returned + SelectedWindows * WindowSteps : null,
+            Enabled(releaseChange, Seat.B) ? right.Returned + SelectedWindows * WindowSteps : null }.Min();
         if (frame != first || frame == null && x.Frames.Count != y.Frames.Count ||
             first != null && (from == null || first <= from))
             throw new InvalidDataException($"MA-04 unexplained feedback divergence {key}");

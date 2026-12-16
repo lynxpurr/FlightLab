@@ -25,7 +25,7 @@ static partial class CompanionBatch
         var change = actions.FirstOrDefault(a => a.Roll != a.BeforeRoll || a.Yaw != a.BeforeYaw);
         var trigger = actions.FirstOrDefault()?.Tick;
         return new(Azimuth(first), Azimuth(back), Sample(back), Sample(next), trigger, change?.Tick + 1,
-            pair.Run.Frames[^1].Tick - trigger ?? 0, Turn(pair.Run, seat));
+            actions.Sum(a => Math.Min(a.Steps, pair.Run.Frames[^1].Tick - a.Tick)), Turn(pair.Run, seat));
     }
 
     static (TurnRow Row, SearchPilots Pair) TurnFlight(string root, TurnCase c, LandmarkFit fit, int windows = TurnWindows)
@@ -50,6 +50,11 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
+        if (stage == "release")
+        {
+            RunRelease(root, model.Readout, verify);
+            return;
+        }
         if (stage == "feedback")
         {
             RunFeedback(root, model.Readout, verify);

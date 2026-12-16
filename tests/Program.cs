@@ -20,7 +20,7 @@ if (args.FirstOrDefault() == "flybrain")
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
-        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback", var turnSource, .. var verifyTurn] &&
+        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback" or "release", var turnSource, .. var verifyTurn] &&
             verifyTurn is [] or ["--verify", _])
             CompanionBatch.Turns(Directory.GetCurrentDirectory(), args[3], turnSource, verifyTurn.LastOrDefault());
         else if (args is ["flybrain", "companion", "search", var searchModel, .. var verifySearch] &&
@@ -186,7 +186,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
-            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback <AF-02> [--verify <report>]");
+            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback|release <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion search <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion stages <AF-02> <dual> <layouts> <holdout> <visibility> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");

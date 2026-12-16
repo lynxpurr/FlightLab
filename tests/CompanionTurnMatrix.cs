@@ -44,6 +44,11 @@ static partial class CompanionBatch
     static PostSpans? Ranges(Trace run, TurnRow row)
     {
         if (row.Post is not { } post) return null;
+        return Ranges(run, post, row.Flight.AfterReunion!);
+    }
+
+    static PostSpans Ranges(Trace run, PostMeeting post, Maintenance score)
+    {
         var band = new List<SpanSteps>();
         var aligned = new List<SpanSteps>();
         var joint = new List<SpanSteps>();
@@ -66,8 +71,8 @@ static partial class CompanionBatch
         static int Count(List<SpanSteps> ranges) => ranges.Sum(r => r.Intervals + 1);
         if (Count(band) != post.InBand || Count(aligned) != post.Aligned || Count(joint) != post.Joint ||
             joint.Select(r => r.Intervals).DefaultIfEmpty().Max() != post.LongestSteps ||
-            joint.FirstOrDefault(r => r.Intervals >= TogetherSteps)?.Start != row.Flight.AfterReunion!.Start)
-            throw new InvalidDataException($"MA-04 inconsistent post-turn spans {row.Case.Key}");
+            joint.FirstOrDefault(r => r.Intervals >= TogetherSteps)?.Start != score.Start)
+            throw new InvalidDataException($"MA-04 inconsistent post-turn spans {post.Key}");
         return new(band.ToArray(), aligned.ToArray(), joint.ToArray());
     }
 
