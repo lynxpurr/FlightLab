@@ -2,7 +2,7 @@
 
 2026-12-16 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 先验证[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)，未新增正式留出。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 已验证[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)，未新增正式留出。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -121,7 +121,7 @@
 | AF-04 时长诊断 | [全网格速率分界](flybrain-duration.md#layouts)的最早起点随精度和布局改变。[同窗比较](flybrain-rates.md#fixed)后另行[登记 v6](flybrain-rate-v6-plan.md) |
 | AF-04 v6 | [区间速率](flybrain-rate-v6.md#results)恢复 4/4，无冲突直行 2/4。Q07、Q08 均在未定时开放，联合目标未达成 |
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
-| AF-04 等时对照（计划） | 给两个独立实例逐窗送达相同图像，核对决定窗和操纵生效步。验证[覆盖不足](flybrain-spec.md#adaptive-coverage)的报告规则，再决定是否登记新布局 |
+| AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | AF-05 探索驱动 | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |

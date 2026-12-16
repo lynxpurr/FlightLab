@@ -8,6 +8,8 @@ import json
 from math import ceil
 from pathlib import Path
 
+from avoid_wait_coverage import Pair, Prefix, coverage
+
 FORMATS = {"G": "bearing-v4", "T": "timing-v5", "Q": "rate-v6"}
 DRIVERS = ("Direct", "Neural")
 PHASES = [Decimal(i) / 8 for i in range(-4, 4)]
@@ -80,6 +82,25 @@ def audit_pair(row, expected):
             and control["Masked"] is False, k)
 
 
+def prefix(side):
+    choice = side["Choice"]
+    return Prefix(len(side["Elapsed"]), side["FirstUncertain"] == 23, choice["Window"], choice["State"],
+                  side["Masked"], side["FailedAt"], side["Failure"])
+
+
+def phase_coverage(rows, flights, layers, pilot, conflict):
+    names = [f for f in flights if layers[f] is conflict and f.split("-")[2] == pilot]
+    layouts = sorted({f.split("-")[0] for f in names})
+    require(len(layouts) == 4, "reference layer")
+    for x, y in product(PHASES, repeat=2):
+        pairs = []
+        for flight in names:
+            row = rows[flight, x, y]
+            layout, direction = flight.split("-")[:2]
+            pairs.append(Pair(layout, direction, prefix(row["Adaptive"]), prefix(row["EqualTime"])))
+        yield x, y, coverage(layouts, pairs)
+
+
 def audit(batch, archive, old, new):
     source = read(archive / "summary.json")
     layers = {r["Name"]: r["Conflict"] for r in read(archive / "routes.json", source["RoutesHash"])["Runs"]}
@@ -111,7 +132,11 @@ def audit(batch, archive, old, new):
         target = (0, 512, 512, 0) if conflict else {"G": (0, 0, 0, 0), "T": (4, 4, 0, 0),
                                                    "Q": (256, 256, 2, 2)}[batch]
         require(len(group) == 512 and counts == target, (batch, pilot, conflict, counts))
-        print(batch, pilot, "conflict" if conflict else "clear", counts, dict(sorted(delays.items())))
+        phases = list(phase_coverage(rows, flights, layers, pilot, conflict))
+        origin, = [r for x, y, r in phases if x == y == 0]
+        require(all(r["reached"] == r["valid"] == 8 and not r["early"] for _, _, r in phases), "prefix")
+        print(batch, pilot, "conflict" if conflict else "clear", counts, dict(sorted(delays.items())),
+              "origin", origin, "phase labels", dict(Counter(r["label"] for _, _, r in phases)))
     return report
 
 
