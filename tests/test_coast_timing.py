@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from coast_timing import percentiles, reconstruct, takeover
+from coast_timing import CELLS, compare, percentiles, reconstruct, takeover
 
 
 def episode():
@@ -23,7 +23,77 @@ def episode():
                          dict(Tick=6, Dispatch=181, Available=185, Apply=191)])
 
 
+def combined():
+    row = episode()
+    # Callback 7 commits the sixth step at tick 6. Callback 8 sees
+    # the same outstanding request and must wait, without dispatching.
+    row["Calls"][7]["InFlight"] = True
+    row["Calls"][8]["Pending"] = True
+    row["Windows"][1]["Dispatch"] = 173
+    row["PendingDispatch"] = None
+    return row
+
+
 class TimingTests(unittest.TestCase):
+    def test_commit_dispatch_with_a_wait_and_a_partial_last_window(self):
+        row = combined()
+        counts, ms, wall = reconstruct(row, 1000, True)
+        self.assertEqual(counts, dict(dispatch=1, combined=1, wait=2, commit=7))
+        self.assertEqual(wall, .1)
+        self.assertEqual(ms["to_ready"], [15, 12])
+        self.assertEqual(ms["to_apply"], [20, 18])
+        self.assertEqual(ms["ready_to_apply"], [5, 6])
+        with self.assertRaises(ValueError):
+            reconstruct(row, 1000)
+        with self.assertRaises(ValueError):
+            reconstruct(episode(), 1000, True)
+
+    def test_no_dispatch_on_terminal_sixth_step(self):
+        row = combined()
+        row.update(Tick=6, Finish=174, Frames=[95, 107], Calls=row["Calls"][:8], Windows=row["Windows"][:1])
+        with self.assertRaises(ValueError):
+            reconstruct(row, 1000, True)
+        row["Calls"][-1]["InFlight"] = False
+        self.assertEqual(reconstruct(row, 1000, True)[0], dict(dispatch=1, wait=1, commit=6))
+        with self.assertRaises(ValueError):
+            reconstruct(dict(row, PendingDispatch=173), 1000, True)
+
+    def test_no_wait_when_next_action_ready_and_no_early_apply(self):
+        good = combined()
+        del good["Calls"][8]
+        self.assertEqual(reconstruct(good, 1000, True)[0]["wait"], 1)
+        for change in (dict(Dispatch=175), dict(Dispatch=169), dict(Apply=174), dict(Available=192)):
+            row = deepcopy(good)
+            row["Windows"][1].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                reconstruct(row, 1000, True)
+
+    def test_commit_dispatch_canceled_on_takeover(self):
+        row = dict(combined(), Tick=12, Finish=0, Key=270, Confirmed=281, Closed=299,
+                   Frames=[95, 107, 176, 274], PendingDispatch=243)
+        for tick in range(7, 12):
+            begin = 200 + (tick - 7)*10
+            row["Calls"].append(dict(Begin=begin, End=begin+4, Steps=1, Tick=tick, Pending=False, InFlight=tick == 11))
+        self.assertTrue(takeover(row, 1000, True))
+        row["Calls"].append(dict(Begin=250, End=254, Steps=0, Tick=12, Pending=True, InFlight=True))
+        self.assertTrue(takeover(row, 1000, True))
+        for invalid in (None, 239, 250):
+            with self.assertRaises(ValueError):
+                takeover(dict(row, PendingDispatch=invalid), 1000, True)
+
+    def test_comparison_requires_matched_settings_and_commands(self):
+        cells = {key: (("state", "world", "score", "protocol"), .83) for key in CELLS}
+        old = ("CT-07/baseline-v1", "A", cells)
+        tag = "CT-07/after-commit-v1"
+        with self.assertRaises(ValueError):
+            compare(old, old)
+        with self.assertRaises(ValueError):
+            compare(old, (tag, "B", cells))
+        changed = cells.copy()
+        changed[sorted(CELLS)[0]] = (("state", "world", "score", "wrong"), .99)
+        with self.assertRaises(ValueError):
+            compare(old, (tag, "A", changed))
+
     def test_extra_wait_and_partial_window(self):
         counts, ms, wall = reconstruct(episode(), 1000)
         self.assertEqual(counts, dict(dispatch=2, wait=1, commit=7))

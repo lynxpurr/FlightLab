@@ -49,7 +49,14 @@ foreach ($engine in 'native','chrono') {
 }
 ```
 
-两份 `Coast game set` 索引分别按 [CT-06 的命令](flybrain-coast-godot.md)加 `--against` 复算。新调度在索引和每个回合摘要中写入 `AfterCommit=true`。复算拒绝混用两种调度，原摘要没有该字段。计时另按上方四条 `coast timing` 命令追加同一开关，单独保存四份日志。
+两份 `Coast game set` 索引分别按 [CT-06 的命令](flybrain-coast-godot.md)加 `--against` 复算。新调度在索引和每个回合摘要中写入 `AfterCommit=true`。复算拒绝混用两种调度，原摘要没有该字段。计时另按上方四条 `coast timing` 命令追加同一开关，单独保存四份日志。将其路径依次赋给 `$newNativeR`、`$newNativeB0`、`$newChronoR`、`$newChronoB0`。
+
+```powershell
+$changed = @($newNativeR, $newNativeB0, $newChronoR, $newChronoB0)
+python -B tests/coast_timing.py @changed --baseline @logs
+```
+
+两组日志分别使用 `CT-07/baseline-v1` 和 `CT-07/after-commit-v1`。核验器逐回调检查在途状态及派发时刻。新调度只允许首窗单独派发，后续派发必须在提交第六步的回调内，末步终止时不得派发。若接管取消在途请求，保留其派发时间，不能计作一次应用。比较时要求渲染配置与计时频率相同，按引擎和驾驶逐项核对状态、世界、得分及统一会话号后的请求回复。用 `$changed` 替换上面逐场复算循环中的 `$logs` 再核对所有完整回合。
 
 ## 计时边界
 
