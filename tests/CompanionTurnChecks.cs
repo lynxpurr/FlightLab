@@ -88,6 +88,40 @@ static partial class CompanionBatch
         check("return turn is independent of request and solver order", run.Actions.All(l => l.Count > 90) &&
             run.Run.Frames.SequenceEqual(reverse.Run.Frames) && run.Actions[0].SequenceEqual(reverse.Actions[0]));
         VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan);
+        var matrix = TurnMatrix().ToArray();
+        check("turn matrix preserves distinct reference flights and seat controls",
+            matrix.Length == 1160 && matrix.DistinctBy(c => c.Key).Count() == matrix.Length &&
+            matrix.GroupBy(c => c.Basis).Count() == 244 && matrix.GroupBy(c => c.Basis).All(g =>
+                g.Count(c => c.Mode == TurnMode.Off && c.Seats == Trial.Off) == 1 &&
+                g.Count() == (PairName(g.Key.Layout) is "H01" or "Shallow" ? 2 : 10)));
+        var live = FlySearch(root, new TwinScene(true, true, false), Assist.LastSide, Assist.LastSide, null, false, plan);
+        var swap = FlySearch(root, new TwinScene(true, true, true), Assist.LastSide, Assist.LastSide, null, true, default, plan);
+        check("single-seat turn follows exchanged aircraft",
+            live.Actions[0].Count > 0 && live.Actions[1].Count == 0 && swap.Actions[0].Count == 0 &&
+            live.Actions[0].SequenceEqual(swap.Actions[1]) &&
+            live.Run.Frames.Select(f => f with { A = f.B, B = f.A }).SequenceEqual(swap.Run.Frames));
+
+        var basis = MainTurns().First(c => c.Layout == scene.Layout && c.Pilot == PilotType.Teacher);
+        var control = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, false);
+        TurnRow TestRow(SearchPilots pilots, TurnCase c)
+        {
+            var f = Assess(pilots.Run, true, true, c.Key);
+            return new(c, f, TurnDetail(pilots, A), TurnDetail(pilots, B),
+                InspectPost(c.Key, pilots.Run, f.Events.Reunion!.Confirmed, f.AfterReunion!));
+        }
+        var original = TestRow(control, new(basis, TurnMode.Off, Trial.Off));
+        var changed = TestRow(run, new(basis, TurnMode.Opposite, Trial.Both));
+        var contrast = CompareTurns(changed, run.Run, original, control.Run);
+        check("H02 first real action and contiguous intervals agree with the observer",
+            contrast.FirstChangedFrame == changed.A.Trigger + 1 && !contrast.AddedFailure &&
+            Ranges(run.Run, changed)?.Joint is [{ Start: var first, Last: 7200, Intervals: >= 600 }] &&
+            changed.Flight.AfterReunion is { Sustained: true } kept && kept.Confirmed == first + 600 &&
+            Ranges(control.Run, original)?.Joint.Length == 0);
+        reject("crossed turn references", "wrong turn reference", () =>
+            CompareTurns(changed, run.Run, original with { Case = original.Case with
+                { Basis = basis with { Assist = Assist.FixedRight } } }, control.Run));
+        reject("fabricated joint frame", "inconsistent post-turn spans", () =>
+            Ranges(run.Run, changed with { Post = changed.Post! with { Joint = 0 } }));
         run.Actions[0][0] = run.Actions[0][0] with { Tick = 0 };
         reject("forged return action tick", "turn mismatch", () =>
             VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan));

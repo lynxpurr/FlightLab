@@ -1,5 +1,4 @@
 using FlightLab;
-using System.Numerics;
 using static ExplorationBatch;
 
 static partial class CompanionBatch
@@ -36,8 +35,10 @@ static partial class CompanionBatch
         var model = basis.Pilot == PilotType.Direct ? fit : null;
         var a = c.For(Seat.A, windows);
         var b = c.For(Seat.B, windows);
-        var pair = FlySearch(root, scene, basis.Assist, basis.Assist, model, basis.Layout.Mirror, a, b);
-        VerifySearch(scene, pair, basis.Assist, basis.Assist, model, a, b);
+        var searchA = basis.For(Seat.A);
+        var searchB = basis.For(Seat.B);
+        var pair = FlySearch(root, scene, searchA, searchB, model, basis.Layout.Mirror, a, b);
+        VerifySearch(scene, pair, searchA, searchB, model, a, b);
         var f = Assess(pair.Run, scene.SeeA, scene.SeeB, c.Key);
         var post = f.Events.Reunion == null ? null : InspectPost(c.Key, pair.Run, f.Events.Reunion.Confirmed, f.AfterReunion!);
         return (new(c, f, TurnDetail(pair, Seat.A), TurnDetail(pair, Seat.B), post), pair);
@@ -49,6 +50,11 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
+        if (stage == "matrix")
+        {
+            RunTurnMatrix(root, model.Readout, verify);
+            return;
+        }
         if (stage == "duration")
         {
             var trials = new List<object>();
