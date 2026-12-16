@@ -67,11 +67,15 @@ static partial class ExplorationBatch
         public AvoidInput Filter(AvoidInput input, out BearingSample sample)
         {
             sample = Update(input.Request.Tick, input.Delivered, input.Signal[0], input.Signal[1], input.Pixels);
-            if (!sample.Suppressed) return input;
-            var signal = input.Signal.ToArray();
-            signal[0] = signal[1] = 0;
-            return input with { Signal = signal, Pulses = LandmarkControl.Stimulus(signal) };
+            return sample.Suppressed ? SuppressMotion(input) : input;
         }
+    }
+
+    static AvoidInput SuppressMotion(AvoidInput input)
+    {
+        var signal = input.Signal.ToArray();
+        signal[0] = signal[1] = 0;
+        return input with { Signal = signal, Pulses = LandmarkControl.Stimulus(signal) };
     }
 
     static AvoidLayout[] BearingLayouts()

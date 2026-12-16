@@ -15,7 +15,7 @@
 | PR #11 | [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
 | PR #12 | [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
 | PR #13 | [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
-| 开发基线 | `develop` · [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。自适应等待尚待实现 |
+| 开发基线 | `develop` · [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。本地分支继续验证自适应等待 |
 | 已集成 · 0.41 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
 | 已集成 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 已集成 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
@@ -80,8 +80,8 @@
 ### P1 · 0.46　AF-04 自适应等待和独立等时对照
 
 - [x] **盘点已见样本。** [分批、分层复算](docs/flybrain-rates.md#coverage)固定与延后判断。原位和网格分列，保留[早期同图搜索](docs/flybrain-precision.md#transitions)中每种驾驶的 574 项未解记录。
-- [ ] **逐窗测试。** 按[§11.21](docs/flybrain-spec.md#adaptive-wait)给两个实例逐窗送入合成双眼输入。覆盖正负阈值相等、首次确定、缺眼、截止、提前终止、锁定及重置。验证第 23～32 窗的决定与操纵最早生效步。
-- [ ] **独立计算等待长度。** 开发策略和等时对照只读各自已送达图像。交换执行顺序和修改未来帧均不得改变决定。记录等待结束窗和首次分歧，核对决定前的脉冲、操纵及世界状态。对照结束等待即开放。
+- [x] **逐窗测试。** 按[§11.21](docs/flybrain-spec.md#adaptive-wait)给两个实例逐窗送入合成双眼输入。覆盖正负阈值相等、首次确定、缺眼、截止、提前终止、锁定及重置。验证第 23～32 窗的决定与操纵最早生效步。
+- [x] **独立计算等待长度。** 开发策略和等时对照只读各自已送达图像。交换执行顺序和修改未来帧均不得改变决定。记录等待结束窗和首次分歧，核对决定前的脉冲、操纵及世界状态。对照结束等待即开放。
 - [ ] **回放并量出开销。** 按批次、驾驶、布局、方向及相位逐条核对决定窗。开发策略复现延后方案的屏蔽标记，等时对照一律开放。核对原位 Q07、Q08 的第 29、31 窗。报告每窗耗时、记忆开销和最迟决定路径，复算 v6 与固定等待原批次。
 - [ ] **检查报告能否识别覆盖不足。** 按[§11.22](docs/flybrain-spec.md#adaptive-coverage)用合成样例验证零触发、仅单向、仅一个双向布局、多个双向布局、早停和对照失配。无样本时不填零损失，技术失败保留原记录。
 - [ ] **评估是否进入下一轮闭环。** 先审查以上测试、逐历史对照表和覆盖报告。若推进，单独提交正式登记，冻结候选、未见布局、最低覆盖、效果判据、预算与失败处理，再生成参考轨迹及采集。保留 v6 原成绩。
