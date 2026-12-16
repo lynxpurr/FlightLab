@@ -105,10 +105,11 @@ def contrast(c, base, key, mask, stop, end):
         require(first <= common and first > min(base[a]["Due"] for a in "AB"), "early divergence")
 
 
-def check_normal(r, held, old):
+def check_normal(r, held, old, stop=None):
     f, prev = r["Flight"], held["Flight"]
     seen = timeline(f)
-    require(r["Basis"] == old["Case"]["Basis"] == held["Basis"] and prev == old["Flight"], "matrix control")
+    basis = old["Case"]["Basis"] if stop is None else old["Basis"]
+    require(r["Basis"] == basis == held["Basis"] and prev == old["Flight"], "matrix control")
     require((r["GapChangeM"], r["AddedFailure"], r["RemovedFailure"]) ==
             (f["MinimumM"] - prev["MinimumM"], prev["End"] == "Complete" and f["End"] != "Complete",
              prev["End"] != "Complete" and f["End"] == "Complete"), "release cost")
@@ -125,7 +126,8 @@ def check_normal(r, held, old):
             require(seat["Before"] == ref["Before"], "changed before handover")
             if seat["AtDue"] is not None:
                 x, y = seat["AtDue"], ref["AtDue"]
-                require(x["Pilot"] == y["Pilot"] and x["Visible"] == y["Visible"], "pilot prefix")
+                changed = stop is not None and enabled(stop, a) and not x["Visible"]
+                require(x["Visible"] == y["Visible"] and (changed or x["Pilot"] == y["Pilot"]), "pilot prefix")
                 if x["Applied"] != y["Applied"]:
                     require(c[a]["FirstAppliedDifference"] == seat["Due"] + 1, "effect onset")
     observe(r, seen)
@@ -166,12 +168,12 @@ def check_probe(p, base, seen):
         require(log["Applied"] == [t for t in log["Pilot"] if t >= base[a]["Due"]], "authority change")
 
 
-def groups(rows, probes, summary):
+def normal_groups(rows, groups, count):
     normal = defaultdict(list)
     for r in rows.values():
         normal[r["Basis"]["Pilot"], r["Basis"]["Assist"], r["Release"]].append(r)
-    require(len(normal) == len(summary["Groups"]) == 24, "release groups")
-    for g in summary["Groups"]:
+    require(len(normal) == len(groups) == count, "release groups")
+    for g in groups:
         key = g["Key"]
         members = normal.pop((key["Pilot"], key["Assist"], key["Release"]))
         flights = [m["Flight"] for m in members]
@@ -193,11 +195,14 @@ def groups(rows, probes, summary):
                           Neither=sum(p["Neither"] for p in post), MinimumM=min(f["MinimumM"] for f in flights),
                           Added=sum(m["AddedFailure"] for m in members), Removed=sum(m["RemovedFailure"] for m in members)),
                 "group totals")
+
+
+def probe_groups(probes, groups, count):
     masked = defaultdict(list)
     for p in probes:
         masked[p["Pilot"], p["Assist"], p["DelayWindows"], p["Contrast"]["Mask"]].append(p)
-    require(len(masked) == len(summary["ProbeGroups"]) == 36, "probe groups")
-    for g in summary["ProbeGroups"]:
+    require(len(masked) == len(groups) == count, "probe groups")
+    for g in groups:
         k = g["Key"]
         entries = masked.pop((k["Pilot"], k["Assist"], k["DelayWindows"], k["Mask"]))
         counts = {f: [len(p["A"][f]) + len(p["B"][f]) for p in entries] for f in ("Marker", "Pilot", "Applied")}
@@ -235,7 +240,8 @@ def audit(matrix, release):
         require(k in expected, "duplicate probe")
         expected.remove(k)
         check_probe(p, rows[ref], seen[ref])
-    groups(rows, probes, s)
+    normal_groups(rows, s["Groups"], 24)
+    probe_groups(probes, s["ProbeGroups"], 36)
     print("PASS MA-04 release", len(controls), "controls,", len(rows), "flights,", len(probes), "probes,",
           s["Steps"] + s["ProbeSteps"], "steps")
 

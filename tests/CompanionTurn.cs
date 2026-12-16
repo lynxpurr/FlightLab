@@ -6,7 +6,7 @@ static partial class CompanionBatch
     // These are lateral action overrides. Leave the input encoding and the
     // underlying pilot intact so the unassisted command is available to audit.
     enum TurnMode { Off, Level, FirstSide, Opposite }
-    readonly record struct TurnRule(TurnMode Mode, int Windows, bool Release = false);
+    readonly record struct TurnRule(TurnMode Mode, int Windows, bool Release = false, bool StopSearch = false);
     readonly record struct TurnState(int? FirstSide, int? Returned);
     sealed record TurnAction(int Tick, int Steps, bool Visible, int Direction, float BeforeRoll, float BeforeYaw,
         float Roll, float Yaw);

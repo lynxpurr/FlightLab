@@ -20,11 +20,11 @@ static partial class CompanionBatch
         c.Assist is Assist.LastSide or Assist.FixedLeft or Assist.FixedRight);
 
     static SearchPilots ReleaseFlight(string root, SearchCase c, LandmarkFit fit, Trial release,
-        Trial mask = Trial.Off, int maskWindows = 1)
+        Trial mask = Trial.Off, int maskWindows = 1, Trial stop = Trial.Off)
     {
         var scene = c.Scene();
         var model = c.Pilot == PilotType.Direct ? fit : null;
-        TurnRule Rule(Seat seat) => new(TurnMode.Opposite, SelectedWindows, Enabled(release, seat));
+        TurnRule Rule(Seat seat) => new(TurnMode.Opposite, SelectedWindows, Enabled(release, seat), Enabled(stop, seat));
         var a = Rule(Seat.A);
         var b = Rule(Seat.B);
         var pair = FlySearch(root, scene, c.For(Seat.A), c.For(Seat.B), model, c.Layout.Mirror, a, b, mask, maskWindows);
@@ -83,19 +83,25 @@ static partial class CompanionBatch
             Describe(spans.InBand), Describe(spans.Aligned), Describe(spans.Joint), score);
     }
 
+    static string ReleaseKey(SearchCase basis, Trial release, Trial? stop) =>
+        $"{basis.Key}-Release-{release}" + (stop == null ? "" : $"-Stop-{stop}");
+
     static ReleaseRow MeasureRelease(SearchCase basis, Trial release, SearchPilots pair, SearchPilots held,
-        ReleaseRow? reference)
+        ReleaseRow? reference, Trial? stop = null)
     {
-        if (release == Trial.Off ? reference != null || held != pair :
-            reference == null || reference.Release != Trial.Off || reference.Basis != basis)
+        Trial intervention = stop ?? release;
+        Trial baseline = stop == null ? Trial.Off : Trial.Both;
+        if (intervention == Trial.Off ? reference != null || held != pair :
+            reference == null || reference.Release != baseline || reference.Basis != basis ||
+            reference.Key != ReleaseKey(basis, baseline, stop == null ? null : Trial.Off))
             throw new InvalidDataException("MA-04 wrong release reference");
-        string key = $"{basis.Key}-Release-{release}";
+        string key = ReleaseKey(basis, release, stop);
         var run = pair.Run;
         var flight = Assess(run, true, true, key);
         var a = ReleaseDetail(pair, Seat.A, Enabled(release, Seat.A));
         var b = ReleaseDetail(pair, Seat.B, Enabled(release, Seat.B));
         var post = ObserveRelease(key, run, flight, a, b);
-        var delta = CompareFeedback(key, TurnMode.Opposite, Trial.Off, held, pair, releaseChange: release);
+        var delta = CompareFeedback(key, TurnMode.Opposite, Trial.Off, held, pair, releaseChange: intervention);
         var prev = reference?.Flight ?? flight;
         return new(key, basis, release, flight, a, b, post, delta, flight.MinimumM - prev.MinimumM,
             a.TurnDegrees - (reference?.A ?? a).TurnDegrees, b.TurnDegrees - (reference?.B ?? b).TurnDegrees,

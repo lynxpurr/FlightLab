@@ -181,6 +181,37 @@ static partial class CompanionBatch
             VerifySearch(scene, released, Assist.LastSide, Assist.LastSide, null, plan, plan));
         reject("early mask replayed as late mask", "turn mismatch", () =>
             VerifySearch(scene, hidden, Assist.LastSide, Assist.LastSide, null, plan, plan, Trial.AOnly, SelectedWindows));
+        var held = MeasureRelease(basis, Trial.Off, run, run, null);
+        var both = MeasureRelease(basis, Trial.Both, released, run, held);
+        check("release compares the first pilot command and retains the old score separately",
+            both.A.Before is { Overridden: true } && both.A.AtDue is { Overridden: false } sample &&
+            sample.Applied == sample.Pilot && both.Contrast.FirstFrameDifference == until + 1 &&
+            both.Post?.From == until && both.Post.Score.LongestSteps < TogetherSteps &&
+            held.Post?.Score.Sustained == true);
+        reject("mismatched release contrast", "wrong release reference", () =>
+            MeasureRelease(basis with { Pilot = PilotType.Direct }, Trial.Both, released, run, held));
+        reject("wrong marker horizon", "invalid release probe", () =>
+            MeasureProbe(both, released, lateCut, Trial.Both, SelectedWindows - 1));
+        var stop = release with { StopSearch = true };
+        var stopped = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, null, true, stop, release);
+        VerifySearch(scene, stopped, Assist.LastSide, Assist.LastSide, null, stop, release);
+        var detail = ReleaseDetail(stopped, A, true);
+        var streamA = EncodingLog(stopped, released, A, detail, true);
+        check("stop search restores raw input exactly on the invisible seat's release",
+            streamA.FirstDifferentSample == until && streamA.PostWindows == 0 &&
+            stopped.Run.A[until / 6].Signal[0] == 0 && released.Run.A[until / 6].Signal[0] != 0 &&
+            stopped.Run.Frames.Take(until + 1).SequenceEqual(released.Run.Frames.Take(until + 1)) &&
+            stopped.Run.B[until / 6].Applied == released.Run.B[until / 6].Applied);
+        reject("mistaken continued search after release", "control differs", () =>
+            VerifySearch(scene, stopped, Assist.LastSide, Assist.LastSide, null, release, release));
+        reject("search assistance exported as stopped", "invalid post-release search", () =>
+            EncodingLog(released, released, A, both.A, true));
+        var noMarker = local with { Other = default };
+        var remembered = new SearchState(100, 95, -1, null);
+        var blindRaw = LocalSearch(noMarker, remembered, Assist.LastSide, null, true);
+        check("disable channel substitution without clearing local history",
+            blindRaw is { Before: null, Next: { Side: -1, LastSeen: 95, Windows: 101 } } &&
+            blindRaw.Signal[0] == 0 && LocalSearch(noMarker, remembered, Assist.LastSide, null).Signal[0] == -1);
         run.Actions[0][0] = run.Actions[0][0] with { Tick = 0 };
         reject("forged return action tick", "turn mismatch", () =>
             VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, null, plan, plan));
