@@ -70,12 +70,13 @@ static partial class CompanionBatch
     }
 
     static Trace FlyRecovery(string root, SearchCase c, LandmarkFit fit, int delay, bool gap,
-        RecoveryMode mode, bool swap)
+        RecoveryMode mode, bool swap, SwitchAt at = SwitchAt.Restore)
     {
         var scene = c.Scene();
         var direct = c.Pilot == PilotType.Direct ? fit : null;
         var rule = new TurnRule(TurnMode.Opposite, SelectedWindows, true, true,
-            gap ? Channel.Bearing : Channel.Full, delay - SelectedWindows, GapWindows, mode, swap ? fit : null);
+            gap ? Channel.Bearing : Channel.Full, delay - SelectedWindows, GapWindows,
+            at == SwitchAt.Restore ? mode : null, swap ? fit : null, at);
         var pair = FlySearch(root, scene, c.For(Seat.A), c.For(Seat.B), direct, c.Layout.Mirror, rule, rule);
         VerifySearch(scene, pair, c.For(Seat.A), c.For(Seat.B), direct, rule, rule);
         return pair.Run;

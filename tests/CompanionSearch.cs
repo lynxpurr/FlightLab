@@ -128,8 +128,14 @@ static partial class CompanionBatch
                 ? mode.Zero : Channel.Full;
             var recovery = stopSearch && since >= mode.Duration ? mode.Recovery : null;
             // The teacher is represented by null. Select coefficients for this proposal only.
-            var coefficients = recovery != null && mode.SwapCoefficients != null
-                ? (direct == null ? mode.SwapCoefficients : null) : direct;
+            bool swap = mode.SwapCoefficients != null && stopSearch && mode.Switch switch
+            {
+                SwitchAt.Release => true,
+                SwitchAt.GapStart => since >= 0,
+                SwitchAt.Restore => recovery != null,
+                _ => throw new InvalidDataException("MA-04 invalid switch time")
+            };
+            var coefficients = swap ? (direct == null ? mode.SwapCoefficients : null) : direct;
             var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, coefficients, stopSearch, zero, recovery);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
@@ -201,8 +207,17 @@ static partial class CompanionBatch
             // Independently decode the original, unmodified marker at and after release.
             bool raw = mode.Release && mode.StopSearch && turn.Returned is int start &&
                 q.Tick >= (start + mode.Windows) * WindowSteps;
+            var coefficients = direct;
+            if (raw && mode.SwapCoefficients is { } fit)
+            {
+                int release = (turn.Returned!.Value + mode.Windows) * WindowSteps;
+                int due = release + mode.Offset * WindowSteps;
+                if (mode.Switch == SwitchAt.Release || mode.Switch == SwitchAt.GapStart && q.Tick >= due ||
+                    mode.Switch == SwitchAt.Restore && mode.Recovery != null && q.Tick >= due + mode.Duration * WindowSteps)
+                    coefficients = direct == null ? fit : null;
+            }
             var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory),
-                raw ? Assist.Off : assist, direct);
+                raw ? Assist.Off : assist, coefficients);
             if (mode.Mode != TurnMode.Off)
             {
                 proposal = ApplyTurn(proposal, mode, turn);
@@ -221,7 +236,7 @@ static partial class CompanionBatch
                 if (mode.Zero != Channel.Elevation) values[0] = 0;
                 if (mode.Zero != Channel.Bearing) values[7] = 0;
                 var pulses = Stimulus(values);
-                var output = Output.Decode(q, direct?.FromCounts(pulses) ?? Teacher(values));
+                var output = Output.Decode(q, coefficients?.FromCounts(pulses) ?? Teacher(values));
                 expected = expected with { Pulses = pulses, Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
             }
             if (raw && mode.Recovery is { } recovery &&
@@ -232,8 +247,6 @@ static partial class CompanionBatch
                 if (recovery is RecoveryMode.Continuous or RecoveryMode.Body) features[0] = expected.Signal[0];
                 if (recovery is RecoveryMode.Continuous or RecoveryMode.Bearing)
                     Array.Copy(expected.Signal, 2, features, 2, 3);
-                var coefficients = direct;
-                if (mode.SwapCoefficients is { } fit) coefficients = direct == null ? fit : null;
                 var output = Output.Decode(q, coefficients?.Continuous(features) ?? Teacher(features));
                 expected = expected with { Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
             }

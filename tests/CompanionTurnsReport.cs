@@ -50,9 +50,9 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
-        if (stage == "coefficients")
+        if (stage is "coefficients" or "switch-time")
         {
-            RunCoefficients(root, model.Readout, verify);
+            RunCoefficients(root, model.Readout, verify, stage == "switch-time");
             return;
         }
         if (stage == "gaps")
