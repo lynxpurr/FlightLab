@@ -104,6 +104,10 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
+### P2 · 0.49　MA-04 交还前的距离差
+
+- [ ] **[核对时钟对齐](docs/flybrain-spec.md#companion-clock-alignment)。** 从原有 28 场逐席定位失联、重见和交还，比较同一步和各自事件步的距离差，分开报告 14 个方向。
+
 ### 0.49　MA-04 切换时刻
 
 - [x] **[区分交还、中断和恢复时段](docs/flybrain-spec.md#companion-switch-time)。** 复用两批参照，新飞 196 场。按方向比较交还和中断开始时切换、恢复时切换以及全程原驾驶。分别核回两条路径上的余量变化。
