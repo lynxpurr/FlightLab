@@ -2,6 +2,10 @@
 
 ## 开发中 · 尚未发布
 
+### FlyBrain 0.49 本地开发 · 方位恢复
+
+- [恢复时序复算](docs/flybrain-companion-channels.md#recovery)逐席重建 84 场记录。新增 [`companion turns recovery`](docs/flybrain-companion-channels.md#recovery-run) 与独立检查，420 场已见条件下固定读出系数，只切换恢复后的方位与机体量化。直传 5 秒组的四个丢失方向在四种表示下均超距。未更改默认驾驶或原评分。
+
 ### FlyBrain 0.49 补充 · [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`
 
 2026-12-17 合并于 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。保留 21 笔提交，[常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49946209720)通过。九批开发试飞合计 4,632 场，含重复参照。未更改首轮独立留出结果。

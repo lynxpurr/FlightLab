@@ -37,7 +37,7 @@ def encode(own, marker, arm, search=None):
             clip(f32(rate["Y"]) / .2), clip(f32(rate["Z"]) / .6), int(marker["Visible"]), 0, el, 0]
 
 
-def decode(sample, signal, weights, turn=None):
+def decode(sample, signal, weights, turn=None, readout=None):
     require(sample["Signal"] == signal, "encoded channels")
     counts = [0] * 18
     for i, value in enumerate(signal):
@@ -46,6 +46,8 @@ def decode(sample, signal, weights, turn=None):
     if turn is not None:
         own = sample["Own"]
         roll, yaw = -f32(own["Bank"]) + .12 * f32(own["BodyRate"]["Z"]), turn
+    elif readout is not None:
+        roll, yaw = readout(signal, counts, weights)
     elif weights is None:
         roll = .46 * signal[0] - .35 * signal[2] + .11 * signal[4]
         yaw = .58 * signal[0] + .07 * signal[3]
@@ -98,7 +100,7 @@ def active_arm(arm, t, due, windows):
     return arm
 
 
-def check_stream(samples, seat, weights, arm, seats, delay, back, windows=None):
+def check_stream(samples, seat, weights, arm, seats, delay, back, windows=None, *, recovery=None):
     # A returned sample is local and must have been delivered after a real gap.
     seen = {s["Tick"] for s in samples if s["Delivered"]["Visible"]}
     require(returned(seen) == back and back is not None, "local return")
@@ -120,7 +122,8 @@ def check_stream(samples, seat, weights, arm, seats, delay, back, windows=None):
         if back <= t < release:
             turn = -first_side
         try:
-            decode(s, encode(s["Own"], m, choice, search), weights, turn)
+            readout = recovery[1] if recovery is not None and t >= recovery[0] else None
+            decode(s, encode(s["Own"], m, choice, search), weights, turn, readout)
         except ValueError as exc:
             raise ValueError(f"{seat} sample {t}: {exc}") from exc
     return seen

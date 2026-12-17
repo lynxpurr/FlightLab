@@ -7,7 +7,7 @@
 <a id="inventory"></a>
 ## 开发试飞的计数与结论
 
-2026-12-17 在 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e) 逐场复核下表。表中每场是一次双机闭环，步数为共同物理步。接触按该场终止原因计，包含参照已有的接触。各批参照和不同干预可能共享初始条件，不能合并为独立样本或接触率。
+2026-12-17 在 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e) 逐场复核下表前九批。最后一批来自本地补充。表中每场是一次双机闭环，步数为共同物理步。接触按该场终止原因计，包含参照已有的接触。各批参照和不同干预可能共享初始条件，不能合并为独立样本或接触率。
 
 | `companion turns` 子命令 | 场次 | 物理步 | 接触 | 本批回答的问题 |
 |---|---:|---:|---:|---|
@@ -20,9 +20,11 @@
 | [delayed](#delayed) | 280 | 2,016,000 | 0 | 28 个完整参照、84 个交还当窗对照、168 个延迟撤除条件 |
 | [channels](flybrain-companion-channels.md#results) | 1,036 | 7,459,200 | 0 | 复现 delayed 全部 280 场，另有 756 场编码干预 |
 | [gaps](flybrain-companion-channels.md#gaps) | 252 | 1,814,400 | 0 | 复现 84 个条件，另有 168 场短时中断 |
-| 合计 | 4,632 | 32,653,816 | 156 | 前七批共 3,344 场、23,380,216 步。固定输入单列 |
+| 已集成九批 | 4,632 | 32,653,816 | 156 | 前七批共 3,344 场、23,380,216 步。固定输入单列 |
+| [recovery](flybrain-companion-channels.md#recovery-results)（本地） | 420 | 3,024,000 | 0 | 84 场原路径、336 场改变恢复后的量化 |
+| 含本地补充共十批 | 5,052 | 35,677,816 | 156 | 复飞和复算不重复计数 |
 
-**复核口径。** 按顺序读取 `pilot.json` 的 Rows、`duration.json` 各档 Rows、矩阵 `flights.json`、`feedback.json` 的 Rows、交还和停搜各自的 `flights.json` 与 `probes.json`、延迟撤除的 `controls.json` 与 `trials.json`。通道批次另读两份同名文件和 `channels.json` 的 Runs。中断批次读取 `controls.json` 和 `gaps.json` 的 Permanent、Interruptions。每场按 Steps 或 EndTick 计一次，终止原因按 End。未计入文件复飞、原三批历史归档 312 场、补充 16 场或原搜索 780 场。原独立留出包含在 312 场内，记忆全开与全关均为 0/8。
+**复核口径。** 按顺序读取 `pilot.json` 的 Rows、`duration.json` 各档 Rows、矩阵 `flights.json`、`feedback.json` 的 Rows、交还和停搜各自的 `flights.json` 与 `probes.json`、延迟撤除的 `controls.json` 与 `trials.json`。通道批次另读两份同名文件和 `channels.json` 的 Runs。中断批次读取 `controls.json` 和 `gaps.json` 的 Permanent、Interruptions。恢复批次读取 `summary.json` 的 Entries 并核对逐步日志，复用的 28 场只计一次。每场按 Steps 或 EndTick 计一次，终止原因按 End。未计入文件复飞、原三批历史归档 312 场、补充 16 场或原搜索 780 场。原独立留出包含在 312 场内，记忆全开与全关均为 0/8。
 
 **三个不能互换的数字。** 只看最后方位搜索、双方反向转弯的 28 个已见方向。持续改平时 22 个方向连续合格至少 5 秒。交还并停搜后有 20 个方向达到这一要求，其中 14 个从首段达标一直维持到结束，另 6 个中断后恢复。终场 5 秒合格的仍有 20 个。延迟撤除整枚标记表明后续反馈影响这些结果，[分通道对照](flybrain-companion-channels.md#results)进一步定位到交还并停搜后的方位输入。
 
