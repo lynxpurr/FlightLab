@@ -223,7 +223,9 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。三批合计 1,064 场，均为已见条件。用[逐席时钟复算](docs/flybrain-companion-channels.md#clock-alignment)可检查两种驾驶在同一物理步和各自事件步的机距差。
 
-本地的 [`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。五批本地试飞合计 1,148 场，未更改默认驾驶。
+本地的 [`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。
+
+[`search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补飞 168 场，将搜索期的机体量化和横向系数分开比较。固定连续机体输入时，换用直传系数早 24 或 30 步重见。机体输入量化后，同样换系数只早 6 步或不变。六批本地试飞合计 1,316 场，均为已见条件，未更改默认驾驶。
 
 ## 参与开发
 
