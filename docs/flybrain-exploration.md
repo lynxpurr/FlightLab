@@ -2,7 +2,7 @@
 
 2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)、[分段重放](#checkpoint-audit)与[长记录复算](#segment-audit)。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)、[分段重放](#checkpoint-audit)、[长记录复算](#segment-audit)与[合成采样](#sampling)。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -463,6 +463,33 @@ python -B -X utf8 tests/exploration_segments_audit.py "$d/segments" "$d/results.
 
 [手算与反例](../tests/test_exploration_segments_audit.py)覆盖末段不足一段、每段仅一窗、终点无探针以及读出或后继状态偏离。即使为篡改的习惯化计数重新计算断点摘要，[增量校验仍会拒绝](../tests/test_exploration_segments.py)。两批完整写入与一批中断续写的报告逐字节相同，Python 3.12 与 3.14 复算一致。报告 SHA-256 为 `a998e5b9d53f262ac8ab02818eca06bd640b83352783d9b373d50b6a7de6dca1`。
 
+<a id="sampling"></a>
+### 读出已经不同，要到第几步才能采到
+
+按[规格 §11.25.13](flybrain-spec.md#exploration-sampling)（`cd5624f`），[离线采样](../tests/exploration_sampling.py)先复核[算术读出详表](#readout-run)。仅观察已经限幅的值，不提交命令。第 k 窗在第 6k 步得到读出，无延迟时从第 6k+1 步开始采样，延迟一窗则从第 6k+7 步开始。每个数值最多采六步。延迟条件的前六步无样本。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-sampling-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_readout.py "$d/traces.json"
+python -B -X utf8 tests/exploration_sampling.py "$d/traces.json" "$d/sampling.json"
+```
+
+**截断会隐藏首差。** 以正向 Base 的 Gain.Off 与 Gain.Novelty 为例，第 3、7 窗不同。第 18 步刚得到第 3 窗的差异。无延迟时第 19 步首次采到，延迟一窗则要到第 25 步。第 7 窗的差异在延迟条件下要到第 49 步才可取，超出本次记录。表内对数按截至末步至少出现一次差异计算。
+
+| 配对 | 末步 | 限幅读出不同 | 无延迟采到差异 | 延迟一窗采到差异 |
+|---|---:|---:|---:|---:|
+| 固定输入，84 对 | 18 | 40 | 24 | 14 |
+| 固定输入，84 对 | 48 | 48 | 48 | 48 |
+| 扰动，48 对 | 12 | 20 | 2 | 0 |
+| 扰动，48 对 | 48 | 20 | 20 | 20 |
+
+**终点对数相同也可能少采一窗。** 第 48 步，固定输入共 164 个差异窗，无延迟时采满 984 个差异步。延迟一窗时，26 个末窗差异未采到，只剩 828 个差异步。扰动组有 34 个差异窗，延迟后 2 个末窗差异未采到，均来自同档扰动下的连续角度对照，差异步由 204 降至 192。两种时钟每对分别可比 48、42 步。步数为逐对相加，不能推断控制收益。
+
+[手算测试](../tests/test_exploration_sampling.py)覆盖首差尚未采到、部分采到、全窗采满、限幅相同、镜像、后窗隔离和错配拒绝。两个时钟下逐一截到第 0～48 步，12,936 次检查的逐步计数与按区间求交相同。另逐侧展开数值序列，核回所有逐对摘要和逐末步汇总。报告中 `Waiting` 统计未采到的差异窗，`WaitingPairs` 只统计尚未采到任何差异的配对。同一对可以已有差异步，同时还有尚未采到的末窗。
+
+两次独立生成与 Python 3.12、3.14 的复算报告逐字节一致，SHA-256 为 `e49a31d167666a686bfe4f8a757b6fe6e9bc9c93153a04bd9ded3c470d4690d5`。这里的延迟是人为指定的观察条件，实际提交和操纵均未测。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -484,7 +511,7 @@ python -B -X utf8 tests/exploration_segments_audit.py "$d/segments" "$d/results.
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)与[增量校验](#segment-audit)，尚未验证实际操纵、共同末步和同预算覆盖 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)、[增量校验](#segment-audit)与[采样时刻](#sampling)，尚未验证实际操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |

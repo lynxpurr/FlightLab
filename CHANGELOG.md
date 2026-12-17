@@ -13,6 +13,7 @@
 - [回看长度检查](docs/flybrain-exploration.md#readout-depth)表明，固定窗数的后缀无法保证复现习惯化读出，连续三个未观察窗可清除外部计数。
 - [外部状态断点与分段重放](docs/flybrain-exploration.md#checkpoint-audit)核回 54 个断点和 9,331 个合成前缀。完整恢复重现了连续读出，只保存末段可能丢失习惯化计数。
 - [长记录增量校验](docs/flybrain-exploration.md#segment-audit)核回 84 个段末和 960 个首窗读出。写入中断后可在新进程核验已有段并补齐尾段，无须反复读取同一前缀。
+- [限幅读出的采样时刻](docs/flybrain-exploration.md#sampling)比较两种合成时钟下的 49 个截止时刻。终点已有差异的配对数相同，延迟一窗仍会漏掉末窗的差异。
 
 ### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
 
