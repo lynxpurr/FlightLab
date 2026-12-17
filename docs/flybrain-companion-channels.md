@@ -1,6 +1,6 @@
 # MA-04　同伴方位如何改变实际操纵
 
-2026-12-16～17 · [短时中断](#gaps) · [恢复时刻](#recovery) · [离线量化](#quantization) · [试飞前规格 §11.24.4](flybrain-spec.md#companion-channels) · [交还与撤除](flybrain-companion-release.md#delayed) · [路线图](../ROADMAP.md#flybrain-tasks)
+2026-12-16～17 · [短时中断](#gaps) · [恢复时刻](#recovery) · [闭环复现](#recovery-run) · [离线量化](#quantization) · [试飞前规格 §11.24.4](flybrain-spec.md#companion-channels) · [交还与撤除](flybrain-companion-release.md#delayed) · [路线图](../ROADMAP.md#flybrain-tasks)
 
 **持续清零的结果。** 双方交还横向控制、停止失联搜索后，只把方位编码置零，就逐帧复现了整枚标记撤除的航迹。只把仰角置零则逐帧复现完整标记。只看交还 5 秒或 15 秒后开始、持续到结束的双席方位置零，教师和冻结直传的末段合格方向都从 10/14 降至 0/14。
 
@@ -139,3 +139,15 @@ python -B tests/companion_recovery_audit.py "<AF-02>" "<通道报告>" "<短时�
 ```
 
 请使用独立报告目录和新文件名。两次输出逐字节一致，标准库 99 项通过，未新增飞行。
+
+<a id="recovery-run"></a>
+## 恢复后的量化对照
+
+[试飞入口](../tests/CompanionRecovery.cs)读取上一步输出，先按原顺序复飞 28 场完整参照和 56 场中断。全部 84 场的逐步、逐窗记录与原行指纹一致后，再飞 336 场。无中断组和中断组都从各席的 R 开始改变读出。全连续、只量化方位、只量化机体、全量化分别记为 `Continuous`、`Bearing`、`Body`、`Both`。教师和冻结直传分别使用各自的固定系数。未切换的原路径分别是全连续和全量化。
+
+```powershell
+.\FlyBrain.cmd companion turns recovery "<AF-02>" "<上一步输出>.json"
+.\FlyBrain.cmd companion turns recovery "<AF-02>" "<上一步输出>.json" --verify "<恢复闭环报告>"
+```
+
+每场先重建本机观测、历史、指令并从初态重放。`summary.json` 按场记录顺序、压缩字节数、终止和分组。`samples.jsonl.gz` 各场为独立成员，`Sample` 沿用原逐步、逐窗格式，`Geometry` 为旁观者在每步记录的 A、B 两席各自的 X、Y、Z 和航向角。`pairs.json` 分列同模式有无中断的差异和相对各自原路径的差异。比较中的 A、B 为首次操纵差异的采样步，`FirstFrame` 为含实际操纵的完整物理帧首次不同的步。`--verify` 逐字节核对三个文件，包括压缩成员与尾部。

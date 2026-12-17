@@ -1,6 +1,7 @@
 using FlightLab;
 using System.IO.Compression;
 using System.Numerics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using static FlightLab.Exploration;
 using static ExplorationBatch;
@@ -68,7 +69,7 @@ static partial class CompanionBatch
 
         // One gzip member per completed flight bounds memory on both generation
         // and byte verification. The original projection is observer-only.
-        public void Record(string key, SearchCase basis, Trace run)
+        public int Record(string key, SearchCase basis, Trace run, bool recovery = false, string? expectedHash = null)
         {
             var scene = basis.Scene();
             object[] Samples(Seat seat) => run.Log(seat).Select(d =>
@@ -95,7 +96,20 @@ static partial class CompanionBatch
             using var buffer = new MemoryStream();
             using (var gzip = new GZipStream(buffer, CompressionLevel.Fastest, leaveOpen: true))
             {
-                JsonSerializer.Serialize(gzip, row, Json);
+                if (expectedHash != null &&
+                    Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(row, Json))) != expectedHash)
+                    throw new InvalidDataException($"MA-04 recovery reference drift {key}");
+                if (recovery)
+                {
+                    // Observer-only coordinates and headings for independent geometry reconstruction.
+                    var geometry = run.Frames.Select(f => new float[]
+                    {
+                        f.A.Position.X, f.A.Position.Y, f.A.Position.Z, TwinObservation.Heading(f.A),
+                        f.B.Position.X, f.B.Position.Y, f.B.Position.Z, TwinObservation.Heading(f.B)
+                    });
+                    JsonSerializer.Serialize(gzip, new { Sample = row, Geometry = geometry }, Json);
+                }
+                else JsonSerializer.Serialize(gzip, row, Json);
                 gzip.WriteByte(10);
             }
             var bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
@@ -107,6 +121,7 @@ static partial class CompanionBatch
             }
             else file.Write(bytes);
             Count++;
+            return bytes.Length;
         }
 
         public string Finish(Dictionary<string, object> files)

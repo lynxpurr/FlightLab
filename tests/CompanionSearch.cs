@@ -15,9 +15,26 @@ static partial class CompanionBatch
     sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment,
         TurnState Turn = default, TurnAction? Override = null);
 
-    static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false, Channel zero = Channel.Full)
+    // Only the lateral readout changes. Keep the observation and stimulus immutable.
+    enum RecoveryMode { Continuous, Bearing, Body, Both }
+
+    static Steering Recovered(double[] signal, int[] pulses, LandmarkFit? direct, RecoveryMode mode)
     {
+        if (signal[1] != 0 || pulses[2] != 0 || pulses[3] != 0 || !Enum.IsDefined(mode))
+            throw new InvalidDataException("MA-04 invalid recovery input");
+        var x = signal[..5];
+        double Quantized(int i) => (pulses[2*i] - pulses[2*i+1]) / 8d;
+        if (mode is RecoveryMode.Bearing or RecoveryMode.Both) x[0] = Quantized(0);
+        if (mode is RecoveryMode.Body or RecoveryMode.Both)
+            for (int i = 2; i < x.Length; i++) x[i] = Quantized(i);
+        return direct?.Continuous(x) ?? Teacher(x);
+    }
+
+    static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct,
+        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null)
+    {
+        if (recovery != null && (!stopSearch || zero != Channel.Full))
+            throw new InvalidDataException("MA-04 recovery before restoration");
         int window = prior.Windows;
         var other = sense.Other;
         var memory = CompanionMemory.Observe(assist == Assist.Decay, prior.Memory, other);
@@ -55,7 +72,8 @@ static partial class CompanionBatch
 
         Output DecodeLocal(double[] input, int[] pulses)
         {
-            var lateral = direct == null ? Teacher(input) : direct.FromCounts(pulses);
+            var lateral = recovery is { } mode ? Recovered(input, pulses, direct, mode) :
+                direct == null ? Teacher(input) : direct.FromCounts(pulses);
             var (requested, applied) = Combine(sense.Own, lateral);
             return new(lateral, requested, applied);
         }
@@ -75,11 +93,11 @@ static partial class CompanionBatch
     }
 
     static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false, Channel zero = Channel.Full)
+        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null)
     {
         if (q.Window != prior.Windows || q.Tick != prior.Windows * WindowSteps)
             throw new InvalidDataException("Out-of-order MA-04 search observation");
-        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero);
+        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero, recovery);
         var command = p.Command;
         var applied = command.Applied;
         Adjustment? change = p.Before == null ? null : new(q.Tick, WindowSteps, p.RawBearing, p.Signal[0],
@@ -108,7 +126,8 @@ static partial class CompanionBatch
             int? since = elapsed - mode.Offset;
             var zero = stopSearch && since >= 0 && (mode.Duration == null || since < mode.Duration)
                 ? mode.Zero : Channel.Full;
-            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero);
+            var recovery = stopSearch && since >= mode.Duration ? mode.Recovery : null;
+            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero, recovery);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
@@ -201,6 +220,17 @@ static partial class CompanionBatch
                 var pulses = Stimulus(values);
                 var output = Output.Decode(q, direct?.FromCounts(pulses) ?? Teacher(values));
                 expected = expected with { Pulses = pulses, Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
+            }
+            if (raw && mode.Recovery is { } recovery &&
+                q.Window >= turn.Returned + mode.Windows + mode.Offset + mode.Duration)
+            {
+                // Rebuild the five readout features independently using the archived count decoder.
+                var features = Differences(expected.Pulses);
+                if (recovery is RecoveryMode.Continuous or RecoveryMode.Body) features[0] = expected.Signal[0];
+                if (recovery is RecoveryMode.Continuous or RecoveryMode.Bearing)
+                    Array.Copy(expected.Signal, 2, features, 2, 3);
+                var output = Output.Decode(q, direct?.Continuous(features) ?? Teacher(features));
+                expected = expected with { Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
             }
             var recorded = actual.Log(seat)[log.Count];
             if (recorded with { Signal = expected.Signal, Pulses = expected.Pulses } != expected ||
