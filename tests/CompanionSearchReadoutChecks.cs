@@ -1,0 +1,90 @@
+using FlightLab;
+using static FlightLab.Exploration;
+using static FlightLab.LandmarkControl;
+using static FlightLab.Seat;
+
+static partial class CompanionBatch
+{
+    sealed class FirstLossScene : IPairScene
+    {
+        public Flight Start(Seat seat) => PairClock.StartPlane(seat, false);
+        public PairSense Observe(Seat seat, PairPose self, PairPose peer)
+        {
+            int w = (int)Math.Round(self.Time * 120 / WindowSteps);
+            bool visible = seat == A ? w is 1 or 3 : w is 1 or 2 or 5;
+            float azimuth = seat == B && w == 2 ? 0 : .08f;
+            return new(self.Local, visible ? new(true, azimuth, 0, 0) : default, PairSignal.None);
+        }
+    }
+
+    static void CheckSearchReadout(string root, Action<string, bool> check, Action<string, string, Action> reject)
+    {
+        var fit = Fixture().Readout;
+        var prior = new SearchState(604, 4, 0, null);
+        check("first search includes zero bearing at 600 windows and expires at 601",
+            InFirstSearch(prior, new(1, null), default) &&
+            !InFirstSearch(prior with { Windows = 605 }, new(1, null), default));
+        check("first search requires acquisition and excludes return and later losses",
+            !InFirstSearch(prior with { LastSeen = null }, default, default) &&
+            !InFirstSearch(prior, new(1, null), new(true, 0, 0, 0)) &&
+            !InFirstSearch(prior, new(1, 3), default));
+
+        foreach (bool fromTeacher in new[] { true, false })
+        {
+            var direct = fromTeacher ? null : fit;
+            var rule = new TurnRule(TurnMode.Opposite, 2, true, true, SearchExchange: fit);
+            using var clock = new PairClock(root, 60, scene: new FirstLossScene());
+            var pair = new SearchPilots(clock, Assist.LastSide, Assist.LastSide, direct, rule, rule);
+            while (clock.End == null)
+            {
+                if (clock.Tick % WindowSteps == 0)
+                {
+                    int windows = clock.Windows;
+                    if (!pair.Prepare(B) || pair.Step()) throw new InvalidDataException("early search commit");
+                    clock.Paused = true;
+                    if (pair.Prepare(A) || pair.Step() || pair.State(A).Windows != windows ||
+                        pair.State(B).Windows != windows) throw new InvalidDataException("paused search advanced");
+                    clock.Paused = false;
+                    if (!pair.Prepare(A)) throw new InvalidDataException("lost first search sample");
+                }
+                if (!pair.Step()) throw new InvalidDataException("stalled search");
+            }
+            bool Valid(Seat seat, int lost, int back, int side)
+            {
+                var log = pair.Run.Log(seat);
+                for (int w = 0; w < log.Count; w++)
+                {
+                    var d = log[w];
+                    bool searching = w >= lost && w < back;
+                    var coefficients = fromTeacher == searching ? fit : null;
+                    var lateral = coefficients?.FromCounts(d.Pulses) ?? Teacher(d.Signal);
+                    if (w >= back && w < back+2)
+                    {
+                        var action = pair.Actions[(int)seat][w-back];
+                        var before = Output.Decode(d.Request, lateral).Applied;
+                        if (action.BeforeYaw != before.Yaw || action.BeforeRoll != before.Roll) return false;
+                    }
+                    else if (d.Lateral != lateral) return false;
+                    if (searching && (d.Signal[0] != side || d.Request.Sense.Other.Visible)) return false;
+                }
+                return pair.Actions[(int)seat].Count == 2;
+            }
+            check($"first search local switch, return and second loss from teacher={fromTeacher}",
+                Valid(A, 2, 3, 1) && Valid(B, 3, 5, 0));
+            using var fresh = new PairClock(root, 1, scene: new FirstLossScene());
+            var reset = new SearchPilots(fresh, Assist.LastSide, Assist.LastSide, direct, rule, rule);
+            check($"first search cleared on reset from teacher={fromTeacher}",
+                reset.Prepare(A) && reset.Prepare(B) && reset.Step() &&
+                reset.State(A).LastSeen == null && reset.State(B).LastSeen == null &&
+                reset.TurnHistory(A) == default && reset.TurnHistory(B) == default);
+
+            var scene = new Scene(HoldoutPlan().Layouts[2]);
+            var real = rule with { Windows = SelectedWindows };
+            var run = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, direct, true, real, real);
+            VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, direct, real, real);
+            reject($"missing B search exchange from teacher={fromTeacher}", "control differs B",
+                () => VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, direct,
+                    real, real with { SearchExchange = null }));
+        }
+    }
+}

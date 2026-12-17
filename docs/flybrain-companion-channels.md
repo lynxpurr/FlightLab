@@ -364,3 +364,15 @@ python -B tests/companion_early_readout.py "<AF-02>" "<短时中断报告>" "<�
 首次看见前出现的微小浮点差也计入有差窗，不能只凭数量判断操纵影响。没有搜索超时窗。两种读出的操纵均未触发限幅。失联时填入的方位符号可由计数精确表示，单独量化方位不会改变读出。两种完整读出在全部 23,588 个搜索窗都有差异，仍有机体量化和系数差异。
 
 逐席看直传减教师的偏航差，H02 及镜像 A 席在整个搜索期保持同号，教师来源为 423 窗，直传来源为 419 窗。另 52 条记录均有正有负。横滚差在 56 条记录中均有变号。这里固定了输入，不能由某轴的连续差直接推断闭环轨迹。
+
+<a id="search-readout"></a>
+## 只在本席第一次失联搜索时交换读出
+
+[设计 §11.24.13](flybrain-spec.md#companion-search-readout)（`c4a86d9`）限定两席各自首次失联的搜索窗。教师起飞时在搜索期间用冻结直传，直传起飞时在搜索期间用教师。首次重见或搜索超时便恢复原读出，交还后不再切换。对侧输入、轨迹和参照报告都不传入驾驶。
+
+```powershell
+.\FlyBrain.cmd companion turns search-readout "<AF-02>"
+.\FlyBrain.cmd companion turns search-readout "<AF-02>" --verify "<搜索读出报告>"
+```
+
+[试飞程序](../tests/CompanionSearchReadout.cs)在新目录保存 `summary.json` 和 `samples.jsonl.gz`，包含每席采样与旁观几何。每场重放后核对实际操纵和物理帧。运行 `--verify` 从初态复飞，按原顺序验证文件字节。

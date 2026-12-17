@@ -50,6 +50,11 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
+        if (stage == "search-readout")
+        {
+            RunSearchReadout(root, model.Readout, verify);
+            return;
+        }
         if (stage is "coefficients" or "switch-time")
         {
             RunCoefficients(root, model.Readout, verify, stage == "switch-time");

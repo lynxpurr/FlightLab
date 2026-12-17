@@ -28,6 +28,7 @@ static partial class CompanionBatch
         CheckRecovery(root, check, reject);
         CheckCoefficients(root, check, reject);
         CheckSwitchTime(root, check, reject);
+        CheckSearchReadout(root, check, reject);
         CheckTurns(root, check, reject);
         var plan = DualPlan(Layout.Development, "dual");
         var holdout = HoldoutPlan();

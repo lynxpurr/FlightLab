@@ -136,7 +136,11 @@ static partial class CompanionBatch
                 _ => throw new InvalidDataException("MA-04 invalid switch time")
             };
             var coefficients = swap ? (direct == null ? mode.SwapCoefficients : null) : direct;
-            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, coefficients, stopSearch, zero, recovery);
+            var assist = seat == Seat.A ? a : b;
+            if (mode.SearchExchange is { } fit && assist == Assist.LastSide &&
+                InFirstSearch(State(seat), TurnHistory(seat), request.Sense.Other))
+                coefficients = direct == null ? fit : null;
+            var proposal = Propose(request, State(seat), assist, coefficients, stopSearch, zero, recovery);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
@@ -208,6 +212,11 @@ static partial class CompanionBatch
             bool raw = mode.Release && mode.StopSearch && turn.Returned is int start &&
                 q.Tick >= (start + mode.Windows) * WindowSteps;
             var coefficients = direct;
+            // Rebuild the first loss interval from delivered samples, independently
+            // of the online last-seen state and the proposed search direction.
+            if (mode.SearchExchange is { } searchFit && assist == Assist.LastSide &&
+                previous >= 0 && age <= SearchLimit && !marker.Visible && turn.Returned == null)
+                coefficients = direct == null ? searchFit : null;
             if (raw && mode.SwapCoefficients is { } fit)
             {
                 int release = (turn.Returned!.Value + mode.Windows) * WindowSteps;

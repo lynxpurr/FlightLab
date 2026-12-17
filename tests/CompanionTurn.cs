@@ -9,7 +9,7 @@ static partial class CompanionBatch
     enum SwitchAt { Restore, Release, GapStart }
     readonly record struct TurnRule(TurnMode Mode, int Windows, bool Release = false, bool StopSearch = false,
         Channel Zero = Channel.Full, int Offset = 0, int? Duration = null, RecoveryMode? Recovery = null,
-        LandmarkFit? SwapCoefficients = null, SwitchAt Switch = SwitchAt.Restore);
+        LandmarkFit? SwapCoefficients = null, SwitchAt Switch = SwitchAt.Restore, LandmarkFit? SearchExchange = null);
     readonly record struct TurnState(int? FirstSide, int? Returned);
     sealed record TurnAction(int Tick, int Steps, bool Visible, int Direction, float BeforeRoll, float BeforeYaw,
         float Roll, float Yaw);
