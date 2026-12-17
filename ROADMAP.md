@@ -110,6 +110,8 @@
 - [x] **[验证切换与原路径](docs/flybrain-companion-channels.md#recovery-run)。** 已测固定输入、异步、暂停、共同提交与重置。84 场原路径逐行指纹相同。
 - [x] **[完成闭环与独立复算](docs/flybrain-companion-channels.md#recovery-results)。** 另飞 336 场，含参照共 420 场。复飞和独立复算均逐字节一致。224 对中保持 142、丢失 18、新增 0、均未合格 64。直传 5 秒组只量化机体时另失去 H06 及镜像。
 
+- [ ] **[复核超距区间与峰值时刻](docs/flybrain-spec.md#companion-recovery-tail)。** 沿用同批 420 场，核对 224 对的超距起止、完整区间与峰值错位。只做事后诊断。
+
 ### 0.49　MA-04 已完成的开发验证
 
 **[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 420 场共 5,052 场、35,677,816 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
