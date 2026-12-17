@@ -419,6 +419,27 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_checkpoint*
 
 两批断点及报告逐字节一致。复算报告 SHA-256 为 `18d8f8f5c5c794df3dfcecd14c2a5528ec3df33504551b1e6451081ac9986f6b`。这里核对的是外部状态和算术读出，未涉及模型、操纵或飞行覆盖。
 
+<a id="segment-recovery"></a>
+### 长记录写到一半如何恢复
+
+按[规格 §11.25.12](flybrain-spec.md#exploration-segments)（`9dd6ee8`），[分段写入器](../tests/exploration_segment_storage.py)使用两条镜像合成序列，每条 4,099 窗。按 127 窗分段时每条 33 段，按 512 窗分段时每条 9 段，共 84 个文件。每段将前一断点、起止窗号、观测摘要和末断点绑定在一起。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-segments-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_segment_storage.py "$d/segments"
+```
+
+若上述写入中断，保留目录，在同一位置执行以下命令。
+
+```powershell
+python -B -X utf8 tests/exploration_segment_storage.py "$d/segments" --resume
+```
+
+新进程从第 0 窗起核对已写段，每段只读本段可信输入。缺中段、乱序、替换、来源角度变化或文件损坏均报错。仅显式续写可补齐尚未提交的尾段。文件先在同目录写入临时文件并刷新，再通过硬链接排他创建正式文件，因此文件系统需支持硬链接。中断留下的临时文件不算作正式段，续写不删除这些文件。
+
+**进程中断实测。** 前两批的 84 个文件逐一相同。第三批在写第 35 段时只写入临时文件的前 575 字节，刷新进程缓冲后退出。重启核验前 34 段，再写余下 50 段，所有正式文件与完整批次字节相同，前 34 段修改时间未变。[自动测试](../tests/test_exploration_segment_storage.py)还覆盖刷新失败、同名文件保护、已完成目录重试和跨组缺段。测试只覆盖进程退出与注入的写入故障，不能推断突然断电时的持久性。
+
 <a id="stages"></a>
 
 ## 实施与验收
