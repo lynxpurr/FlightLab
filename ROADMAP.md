@@ -198,7 +198,7 @@
 - [x] **[合成记录的分层计数](docs/flybrain-exploration.md#layer-run)。** 四对手填记录验证读出未变、限幅抵消、提交尚未生效及末窗截断。未测层与无差异分列。
 - [x] **[算术读出对照](docs/flybrain-exploration.md#readout-audit)。** 按[登记](docs/flybrain-exploration-readout-plan.md)复算 132 对、311,040 个穷举读出窗。限幅后仍有历史差异的组数为增益新颖性 8/30、习惯化 16/30。
 - [x] **[读出需要多少前史](docs/flybrain-exploration.md#readout-depth)。** 新颖性增益只需上一窗。习惯化即使共享最近 512 窗仍可能不同，状态遍历和反例证明没有固定有限回看长度。
-- [ ] **P2 · [外部状态与分段重放](docs/flybrain-spec.md#exploration-readout-depth)。** 对比完整恢复、截短回看与重置计数，验证断点配对与重试。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
+- [ ] **P2 · [外部状态与分段重放](docs/flybrain-spec.md#exploration-checkpoint)。** 对比完整恢复、截短回看与重置计数，验证断点配对与重试。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 
