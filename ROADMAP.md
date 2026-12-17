@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[观测通道对照](docs/flybrain-companion-channels.md#results)及[短时中断后恢复方位](docs/flybrain-companion-channels.md#gaps)，详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。[输入恢复](docs/flybrain-companion-channels.md#gaps)后仍有末段超距，详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -19,23 +19,24 @@
 | PR #11 | [`082247d`](https://github.com/lynxpurr/FlightLab/commit/082247d524141c2d0e33adcadc6f11bfbc9918eb) | [PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 保留 50 笔提交，合入 [MA-03 共飞](docs/flybrain-twin.md#validation)、[MA-04 同伴记忆](docs/flybrain-companion.md#holdout)、[AF-03～04 视觉避让](docs/flybrain-avoidance.md)和[回放](docs/guide.md#vision)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49514742804)通过 |
 | PR #12 | [`2f014aa`](https://github.com/lynxpurr/FlightLab/commit/2f014aa45c5d1412635da53e200316c3986ec915) | [PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 保留 6 笔提交，合入 [v5 提前判断](docs/flybrain-timing-v5.md#results)、逐窗灰度核验和三个对照的回放。常规 Windows 检查通过 |
 | PR #13 | [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3) | [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 保留 6 笔提交，合入[观测时长与像素采样诊断](docs/flybrain-sampling.md#run)和[两行估计](docs/flybrain-sampling.md#symmetry)。原驾驶和评分不变 |
-| 开发基线 | `develop` · [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。合入后新增的本地验证分列如下 |
+| PR #14 | [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29) | [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 保留 28 笔提交，合入 0.41～0.45 诊断、评测与 0.46 验收计划。后续试飞见 PR #15 和 #16 |
 | 已集成 · 0.41 | [纵向偏移与区间](docs/flybrain-vertical.md#run) | `a0aa4f1`、`7a5b9da` 验证非对称亮斑和跨阈值未定项。原评分保留，无新增留出 |
 | 已集成 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 已集成 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
 | 已集成 · 0.45 | [第 23 窗判断](docs/flybrain-rates.md)与[v6 登记](docs/flybrain-rate-v6-plan.md) | `f8daeda` 开发筛选、`6caeaec` 独立登记、`ddb015f` 实现闭环。另有[等待轨迹复核](docs/flybrain-rate-v6.md#waiting)和[固定等待对照](docs/flybrain-wait-cost.md#results) |
-| PR #15 | `a6bd9b8` | [FlyBrain 0.46～0.49](https://github.com/lynxpurr/FlightLab/pull/15) 保留 29 笔提交。推送、PR 和[合入后的 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49801190129)均通过。以下各项列出本机验证范围 |
+| PR #15 | `a6bd9b8` | [FlyBrain 0.46～0.49](https://github.com/lynxpurr/FlightLab/pull/15) 保留 29 笔提交。推送、PR 和[合入后的 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49801190129)均通过 |
+| 开发基线 | `develop` · [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e) | [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 保留 21 笔提交，合入 MA-04 转向、交还、通道与中断对照。[推送](https://github.com/lynxpurr/FlightLab/actions/runs/49945593238)、[PR](https://github.com/lynxpurr/FlightLab/actions/runs/49945627355) 和[合并后](https://github.com/lynxpurr/FlightLab/actions/runs/49946209720)的常规 Windows 检查均通过。以下分列本机实测范围 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) → [v6 区间速率](docs/flybrain-rate-v6.md#results) | 各批独立计分。v5、v6 无冲突直行均未达标。Original 仍为默认。MA-04 留出未改善重聚 |
-| 本地验证 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
-| 本地验证 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
-| 本地验证 · 0.48 | [CT-10 新布局](docs/flybrain-coast-topology.md#paired-results) | 440 回合、400 对，三图配原读出或匹配读出均在每引擎通过 20/20。L1 相对原图的最低净距降低 |
-| 本地验证 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-companion.md#stages) | `78d444e` 复核 312 场及补充 16 场，两次输出完全相同。Native 868 项通过 |
-| 本地验证 · 0.49 | [MA-04 已见条件搜索](docs/flybrain-companion-search.md#results) | `ebb0889` 完成 780 场规则和直传对照。H02～H08 双方按最后方位搜索时各重聚 14/14 个方向，无持续结伴。Native 892 项、含 PyChrono 1,090 项、Python 标准库 61 项及[独立交叉检查](docs/flybrain-companion-search.md#independent)通过 |
-| 本地验证 · 0.49 补充 | [重见后转向与反馈](docs/flybrain-companion-turns.md#matrix) | `397ce35` 比较五档时长，`6e64234` 完成 1,160 场矩阵，`5edcf93` 核对持续区间与实际可见位，`b7c0f04` 完成 224 场撤除标记对照。Native 913 项、含 PyChrono 1,111 项、Python 单测 67 项通过 |
-| 本地验证 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
-| 本地验证 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
-| 本地验证 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地验证 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
+| 已集成 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
+| 已集成 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
+| 已集成 · 0.48 | [CT-10 新布局](docs/flybrain-coast-topology.md#paired-results) | 440 回合、400 对，三图配原读出或匹配读出均在每引擎通过 20/20。L1 相对原图的最低净距降低 |
+| 已集成 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-companion.md#stages) | `78d444e` 复核 312 场及补充 16 场，两次输出完全相同。Native 868 项通过 |
+| 已集成 · 0.49 | [MA-04 已见条件搜索](docs/flybrain-companion-search.md#results) | `ebb0889` 完成 780 场规则和直传对照。H02～H08 双方按最后方位搜索时各重聚 14/14 个方向，无持续结伴。Native 892 项、含 PyChrono 1,090 项、Python 标准库 61 项及[独立交叉检查](docs/flybrain-companion-search.md#independent)通过 |
+| 已集成 · 0.49 补充 | [重见后转向与反馈](docs/flybrain-companion-turns.md#matrix) | `397ce35` 比较五档时长，`6e64234` 完成 1,160 场矩阵，`5edcf93` 核对持续区间与实际可见位，`b7c0f04` 完成 224 场撤除标记对照。Native 913 项、含 PyChrono 1,111 项、Python 单测 67 项通过 |
+| 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
+| 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
+| 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 已集成 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
 
 <details>
 <summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
@@ -98,7 +99,7 @@
 <a id="flybrain-tasks"></a>
 ## FlyBrain 后续开发清单
 
-2026-12-16 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
+2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
 ### P2 · 0.49　MA-04 的下一步
 
@@ -128,7 +129,7 @@
 
 ### 工程与游戏交付
 
-- [x] **P1 · 集成验证。** [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已合入 `develop`。[审查与回归](#integration)覆盖 0.41～0.46，分列本机验证与远端 CI。
+- [x] **P1 · 集成验证。** PR #14～16 已合入 `develop`。[审查与回归](#integration)覆盖 0.41～0.49。PR #16 的三轮常规 CI 均跳过可选 PyChrono。本机复查 Native 947 项、含 PyChrono 1,145 项和 Python 标准库 91 项通过。集成数包含 Native。
 - [ ] **P1 · 游戏 v0.2.0。** 按[发布前复核清单](docs/scenarios-v0.2.md#release-review)评审参数，分引擎重放 S1～S5、53001～53004、54001～54002、55001～55003。保留预期接触对照，核对首次违规、终止、复飞和回放接管。
 - [ ] **P2 · 海岸耐久。** 固定机器、渲染负载、引擎、驾驶和种子，分开复测[两种调度](docs/flybrain-coast-timing.md#comparison)。记录长场倍率、等待分位数、内存、迟到回复、接管及退出回收，保留失败日志。
 - [ ] **P2 · 复现与分发。** 给报告补上跨版本对照及失败定位。分别验证普通游戏与可选研究环境的干净安装、模型边界和[回滚](docs/flybrain-spec.md#delivery)。
@@ -243,6 +244,7 @@
 | 已集成 · AF-04 v2 | [独立横穿留出](docs/flybrain-avoidance-v2.md#results)与[编码切换](docs/flybrain-avoidance-v2.md#viewer) | 回归 180 场、留出 288 场，合计重算 43,804 个神经窗。原版与双边缘各完成 4/8 组，宽方向完成 8/8 组。神经与直传 144 对留出逐步一致。Godot 追加两场匹配 |
 | 已集成 · MA-04 视野诊断 | [原始标记与分离段](docs/flybrain-companion.md#sight) | 复算三批 312 场。H01 正常视野只有 B 看见 A，其他留出正常视野场次分离后均未重见。未修改留出成绩 |
 | 已集成 · 交会后航迹 | [旁观测量与回放](docs/flybrain-route-recovery.md#replay)，逐步复核 48 场 | 32 场完成复现全部 12 个区间。16 场接触保留末步，检查镜像符号、共同末步和单方提前终止 |
+| 已集成 · MA-04 搜索与反馈 | [搜索](docs/flybrain-companion-search.md#results)、[转向与控制交还](docs/flybrain-companion-release.md#inventory)、[方位与仰角](docs/flybrain-companion-channels.md#results) | 搜索 780 场另计。后续九批 4,632 场含重复参照，156 场因接触终止。完整标记下的维持结果仅支持已见条件的单侧跟随 |
 | 已集成 · AF-04 v3 | [新几何的分层验证](docs/flybrain-route-v3.md#results) | 288 场。外部辅助使冲突组恢复从 0/4 提至 4/4。无冲突完成且未过度转向仍为 0/4 |
 | 已集成 · 交会前转向 | [方向与运动脉冲逐对清零](docs/flybrain-route-v3.md#probe) | 48 份固定历史、60,576 个神经窗。操纵变化均与直传一致 |
 | 已集成 · AF-04 v4 | [视线漂移与等时等待](docs/flybrain-bearing-v4.md#results) | 480 场。保持 4/4 冲突恢复，无冲突双向完成且未过度转向从 0/4 提到 4/4 |

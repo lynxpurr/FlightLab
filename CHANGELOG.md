@@ -2,7 +2,9 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.49 补充 · 本机验证
+### FlyBrain 0.49 补充 · [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`
+
+2026-12-17 合并于 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。保留 21 笔提交，[常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49946209720)通过。九批开发试飞合计 4,632 场，含重复参照。未更改首轮独立留出结果。
 
 - [MA-04 固定观测复算](docs/flybrain-companion-channels.md#quantization)在 28 场完整参照上分开比较方位量化、机体量化和读出系数，逐窗复现 33,344 个原操纵。
 - [MA-04 短时中断](docs/flybrain-companion-channels.md#gaps)新增 `companion turns gaps`。252 场已见条件中，中断方位 1 窗未丢失原达标方向，100 窗后恢复输入仍未保住末段距离。

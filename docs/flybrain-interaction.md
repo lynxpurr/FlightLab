@@ -91,6 +91,7 @@
 | MA-04 互动对照 | [规则教师首批](flybrain-companion.md#first)及[分层开发对照](flybrain-companion.md#matrix)已完成。主实验的 152 场闭环中，136 场完成、16 场接触终止。另做 16 场单侧视野诊断。[独立留出](flybrain-companion.md#holdout)中 192 场完成，主比较双方记忆全开与全关均为 0/8 组重聚，未达标。已对[四批归档](flybrain-companion.md#inventory)做离线复核 |
 | MA-04 原搜索 | [分阶段报告](flybrain-companion.md#stages)复现旧场次。[已见条件搜索](flybrain-companion-search.md#results)中 H02～H08 双方按最后方位搜索时，规则与直传各重聚 14/14 个方向，未持续结伴。该轮没有重见后的横向接管 |
 | MA-04 控制与反馈 | [本机对照](flybrain-companion-release.md#inventory)中，最后方位组在反向转弯后交还横向控制并停止失联搜索，教师和冻结直传各有 5/7 对达到持续结伴。延迟撤除标记后，单侧可见场次的终场距离发生变化。[方位清零](flybrain-companion-channels.md#results)复现整枚撤除，尚未独立评测 |
+| MA-04 方位中断 | [短时清零](flybrain-companion-channels.md#gaps)后恢复真实观测。中断 20 窗时，交还 5 秒后开始的直传组失去 4 个原达标方向。两种驾驶的航迹、读出和原有距离余量不同，[固定观测量化](flybrain-companion-channels.md#quantization)不支持直接归因 |
 | MA-05 群体与长期观察 | 两机复核通过后逐个增加参与者，另测人机互动。记录群体分布、相遇与离散、资源增长以及任何失效实例。长期生态实验留给 FLY-006 |
 
 **接入单机候选。** [MA-02](flybrain-encounter.md) 先复现空场和仅塔的 AF-02 单机记录，再将同伴的塔标记投影到原感觉分区。驾驶员只获得视野内标记，不获得对方身份和相对速度。若需要新增邻机速度或通信通道，单独登记观测版本、候选和对照，保留原有槽位的含义。
