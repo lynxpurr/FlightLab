@@ -196,7 +196,7 @@
 - [x] **[独立复算与信息隔离](docs/flybrain-exploration.md#drive-audit)。** 核对全部 7,776 条五窗序列、155,520 个模式窗，重置、暂停、饱和、恢复、镜像、缺失拒绝和信息隔离通过。两次报告字节一致。
 - [x] **[合成横滚角映射](docs/flybrain-exploration.md#bank-run)。** 16 对扰动、5,832 条三窗边界历史通过。跨档后新颖性和习惯化的刺激差延续到下一窗。
 - [x] **[合成记录的分层计数](docs/flybrain-exploration.md#layer-run)。** 四对手填记录验证读出未变、限幅抵消、提交尚未生效及末窗截断。未测层与无差异分列。
-- [ ] **P2 · [读出对照设计](docs/flybrain-spec.md#exploration-readout-plan)。** 先明确读出权限、状态、时序和对照，再核对真实读出的各层首差。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
+- [ ] **P2 · [算术读出对照](docs/flybrain-spec.md#exploration-readout)。** 依照[合成登记](docs/flybrain-exploration-readout-plan.md)核回直传、增益和四种对照，分开报告量化和限幅的影响。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 
