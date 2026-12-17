@@ -4,6 +4,7 @@
 
 ### FlyBrain 0.49 本地开发 · 方位恢复
 
+- [`companion turns search-readout`](docs/flybrain-companion-channels.md#search-readout)只在首次失联搜索期切换既有驾驶。新增 28 场完整参照，复飞与独立复算通过。
 - [重见前固定输入复算](docs/flybrain-companion-channels.md#early-readout)核回 28,816 个单机窗，分开统计首次可见前、连续可见与失联搜索期的操纵差异。
 - [重见和交还时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)从原有 28 场复算 14 对，逐步定位交还操纵生效前的机距差反转。
 - [`companion turns switch-time`](docs/flybrain-companion-channels.md#switch-time)在交还或中断开始时切换横向读出。新增 196 场和独立复算，按两条路径分解余量差。三批本地报告复飞逐字节一致。

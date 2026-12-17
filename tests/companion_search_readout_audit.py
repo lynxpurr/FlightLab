@@ -1,0 +1,124 @@
+"""Validate first-search-only readout swaps against unmodified MA-04 controls."""
+import argparse
+from collections import Counter
+from pathlib import Path
+
+from companion_audit import read, require
+from companion_channels_audit import decode, delivery, encode, sign
+from companion_clock_alignment import align, controls, events
+from companion_coefficients_audit import compare_runs
+from companion_recovery_audit import PROTOCOL, difference, references, save, tail, verify_vertical
+from companion_recovery_trials import member, verify_geometry
+
+
+def schedule(log):
+    # Reconstruct the intervals from visibility, independently of the C# pilot.
+    times = events(log)
+    loss, back = times["Lost"], times["Returned"]
+    first = last = side = None
+    for row in log:
+        t = row["Tick"]
+        marker = row["Delivered"]
+        if marker["Visible"]:
+            side = sign(marker["Azimuth"])
+            last = t
+            if first is None:
+                first = side
+        search = None
+        if not marker["Visible"] and last is not None and t-last <= 3600 and (back is None or t < back+540):
+            search = side
+        turn = -first if back is not None and back <= t < back+540 else None
+        exchanged = loss is not None and loss <= t < loss+3600 and (back is None or t < back)
+        require(not exchanged or search is not None, "exchange outside search")
+        yield search, turn, exchanged
+
+
+def verify_seat(log, frames, seat, pilot, weights):
+    require(len(log) == (len(frames)+4)//6, "search seat length")
+    changed = 0
+    for row, (search, turn, exchanged) in zip(log, schedule(log), strict=True):
+        marker = delivery(row["Original"], "Full")
+        require(marker == row["Delivered"], "search marker")
+        direct = (pilot == "Direct") != exchanged
+        decode(row, encode(row["Own"], marker, "Full", search), weights if direct else None, turn)
+        verify_vertical(row)
+        require(row["Own"]["Height"] == frames[row["Tick"]][1 if seat == "A" else 5], "search seat height")
+        changed += exchanged
+    return changed
+
+
+def verify(row, entry, basis, outcome, weights):
+    data, frames = row["Sample"], row["Geometry"]
+    key = basis["Key"] + "-SearchReadout"
+    end = entry["End"]
+    require(entry["Key"] == data["Key"] == key and entry["Steps"] == len(frames)-1 and
+            end in ("Complete", "Contact", "Boundary", "Fault"), "search flight")
+    verify_geometry(data, frames, basis["Layout"])
+    counts = {s: verify_seat(data[s], frames, s, basis["Pilot"], weights) for s in "AB"}
+    require(outcome == dict(Key=key, ReturnA=events(data["A"])["Returned"], ReturnB=events(data["B"])["Returned"],
+                            MeetsLimit=tail(data, end)["Pass"]), "search outcome")
+    return data | dict(Frames=frames, End=end), counts
+
+
+def compare_event(x, y, a, b):
+    # The first trajectory here is always the intervention, even when it
+    # launched with the teacher. Preserve both physical time comparisons.
+    point = align(x, y, a, b)
+    return dict(ExchangeTick=a, OriginalTick=b, TickDelta=point["TickDelta"],
+                ExchangeDistance=point["DirectDistance"], OriginalDistance=point["TeacherDistance"],
+                Own=point["Own"], AtExchange=point["AtDirect"], AtOriginal=point["AtTeacher"],
+                OriginalDrift=point["TeacherDrift"], ExchangeDrift=point["DirectDrift"],
+                SignReversal=point["SignReversal"])
+
+
+def compare(original, changed, counts):
+    clocks = {s: (events(changed[s]), events(original[s])) for s in "AB"}
+    first = min((c["Lost"] for pair in clocks.values() for c in pair if c["Lost"] is not None), default=None)
+    if first is None:
+        require(all(original[k] == changed[k] for k in ("Frames", "A", "B", "End")), "change without loss")
+    else:
+        require(any(x["Lost"] == y["Lost"] == first for x, y in clocks.values()), "first loss mismatch")
+    before = tail(original, original["End"])
+    after = tail(changed, changed["End"])
+    report = dict(Original=before, Exchange=after, SwitchedWindows=counts,
+                  MarginChange=difference(after["Margin"], before["Margin"]),
+                  FirstLoss=first, AgainstOriginal=compare_runs(original, changed, first or 0))
+    for seat, (x, y) in clocks.items():
+        report[seat] = {k: compare_event(changed["Distance"], original["Distance"], x[k], y[k]) for k in x}
+    return report
+
+
+def audit(model, gaps, recovery, trials):
+    s = read(trials / "summary.json")
+    protocol = {k: v for k, v in PROTOCOL.items() if k != "Delays"}
+    entries = s["Entries"]
+    require(s["Format"] == "FLY-004/ma-04-turns-search-readout-v1" and s["SearchLimit"] == 600 and
+            all(s[k] == v for k, v in protocol.items()) and s["Flights"] == len(entries) == 28,
+            "search protocol")
+    weights = read(model / "candidate.json", PROTOCOL["FrozenCandidate"])["CountReadout"]
+    pairs = []
+    with (trials / "samples.jsonl.gz").open("rb") as stream:
+        old = controls(model, gaps, recovery)
+        for basis, (layout, pilot, original), entry, outcome in zip(references(), old, entries, s["Outcomes"], strict=True):
+            require((layout, pilot) == (basis["Layout"]["Name"], basis["Pilot"]) and entry["Bytes"] > 0,
+                    "search reference order")
+            changed, counts = verify(member(stream.read(entry["Bytes"])), entry, basis, outcome, weights)
+            pairs.append(dict(Layout=layout, Pilot=pilot, OriginalKey=original["Key"], ExchangeKey=changed["Key"],
+                              **compare(original, changed, counts)))
+        require(stream.read(1) == b"", "trailing search samples")
+    steps = sum(e["Steps"] for e in entries)
+    ends = Counter(e["End"] for e in entries)
+    require(s["Steps"] == steps and s["Ends"] == ends, "search totals")
+    missing = {k: sum(p[seat][k]["ExchangeTick"] is None for p in pairs for seat in "AB")
+               for k in ("Lost", "Returned", "Released")}
+    return dict(Format="FLY-004/ma-04-search-readout-audit-v1", **protocol, SearchLimit=600,
+                Flights=len(entries), Steps=steps, Rows=2*len(pairs), Pairs=pairs, MissingSeats=missing,
+                Ends={k: ends[k] for k in ("Complete", "Boundary", "Contact", "Fault")})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("model", "gaps", "recovery", "trials", "output"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    save(audit(args.model, args.gaps, args.recovery, args.trials), args.output)
