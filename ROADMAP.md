@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地[恢复后量化对照](docs/flybrain-companion-channels.md#recovery-results)完成 420 场，改变表示仍未挽回四个丢失方向，详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[三批共 1,064 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -36,6 +36,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 本地 · 0.49 离线 | [逐席时钟对齐](docs/flybrain-companion-channels.md#clock-alignment) | `842b709` 从 28 场原驾驶参照复算 14 对，输出两次一致。标准库 120 项、研究环境 48 项通过。未新增试飞 |
 | 本地 · 0.49 补充 | [切换时刻](docs/flybrain-companion-channels.md#switch-results) | `188dc7a` 完成 196 场，三批共 1,064 场复飞一致。Native 998 项、含 PyChrono 1,196 项、标准库 115 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [恢复时交换系数](docs/flybrain-companion-channels.md#coefficient-results) | `c6330c6` 完成 448 场和复飞。复核前一批 420 场。Native 978 项、含 PyChrono 1,176 项、标准库 112 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [方位恢复后的量化](docs/flybrain-companion-channels.md#recovery-results) | `7033430` 重建 56 对，`0fb1282` 完成 420 场闭环和逐字节复飞。`4eac9c3` 独立复算 224 对。完成末段诊断后，Native 964 项、含 PyChrono 1,162 项、Python 标准库 108 项和研究环境 48 项通过 |

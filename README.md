@@ -221,7 +221,7 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 用 [`fixed` 与 `channels`](docs/flybrain-companion-channels.md#verify) 分开检验方位和仰角，用 [`gaps`](docs/flybrain-companion-channels.md#gaps) 检查输入中断后恢复。交还并停搜后，单清方位就复现了撤除整枚标记的航迹。参见[开发试飞计数](docs/flybrain-companion-release.md#inventory)及[固定观测量化复算](docs/flybrain-companion-channels.md#quantization)。本地补充的 [`recovery` 对照](docs/flybrain-companion-channels.md#recovery-run)在 420 场已见条件下检验恢复后的量化。直传改为全连续仍未挽回丢失的四个方向。
 
-本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。
+本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。三批合计 1,064 场，均为已见条件。用[逐席时钟复算](docs/flybrain-companion-channels.md#clock-alignment)可检查两种驾驶在同一物理步和各自事件步的机距差。
 
 ## 参与开发
 

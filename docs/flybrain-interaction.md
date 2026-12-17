@@ -94,6 +94,7 @@
 | MA-04 方位中断 | [短时清零](flybrain-companion-channels.md#gaps)后恢复真实观测。中断 20 窗时，交还 5 秒后开始的直传组失去 4 个原达标方向。两种驾驶的航迹、读出和原有距离余量不同，[固定观测量化](flybrain-companion-channels.md#quantization)不支持直接归因 |
 | MA-04 方位恢复（本地） | [420 场闭环](flybrain-companion-channels.md#recovery-results)固定各自系数。恢复后的量化能改变余量，四种表示均未挽回直传 5 秒组丢失的 H04、H05 及镜像。仅机体量化又失去 H06 及镜像。[交换横向系数](flybrain-companion-channels.md#coefficient-results)另飞 448 场，逐方向合格判定不变 |
 | MA-04 [切换时刻](flybrain-companion-channels.md#switch-results)（本地） | 另飞 196 场。直传起飞且交还 5 秒后中断，交还时切教师保住 H04 及镜像，中断开始时切教师另失去 H06 及镜像。已见条件，保留外部辅助 |
+| MA-04 [逐席时钟](flybrain-companion-channels.md#clock-alignment)（本地） | 同一步比较，重见时直传场机距均较小，交还时均较大。按各自重见时刻比较会使 10/14 个方向的差值换号。固定取样时刻仍无法消除两场轨迹差异 |
 | MA-05 群体与长期观察 | 两机复核通过后逐个增加参与者，另测人机互动。记录群体分布、相遇与离散、资源增长以及任何失效实例。长期生态实验留给 FLY-006 |
 
 **接入单机候选。** [MA-02](flybrain-encounter.md) 先复现空场和仅塔的 AF-02 单机记录，再将同伴的塔标记投影到原感觉分区。驾驶员只获得视野内标记，不获得对方身份和相对速度。若需要新增邻机速度或通信通道，单独登记观测版本、候选和对照，保留原有槽位的含义。

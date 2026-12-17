@@ -26,6 +26,8 @@
 | [switch-time](flybrain-companion-channels.md#switch-results)（本地） | 196 | 1,411,200 | 0 | 交还时或中断开始时切换完整横向读出 |
 | 含本地补充共十二批 | 5,696 | 40,314,616 | 156 | 复飞和复算不重复计数 |
 
+**本地复核（2026-12-17，`842b709`）。** 三批共 1,064 场、7,660,800 个共同物理步，全部完成。按 `summary.json` 逐批核对唯一场次键、终止、步数与压缩日志长度。三批配对分别为 224、224、112 对。完整参照有复用，配对数不能乘二当作试飞场数。[逐席时钟复算](flybrain-companion-channels.md#clock-alignment)的 28 场来自第一批原驾驶参照，不另计数。
+
 **复核口径。** 按顺序读取 `pilot.json` 的 Rows、`duration.json` 各档 Rows、矩阵 `flights.json`、`feedback.json` 的 Rows、交还和停搜各自的 `flights.json` 与 `probes.json`、延迟撤除的 `controls.json` 与 `trials.json`。通道批次另读两份同名文件和 `channels.json` 的 Runs。中断批次读取 `controls.json` 和 `gaps.json` 的 Permanent、Interruptions。恢复、交换系数与切换时刻三批读取 `summary.json` 的 Entries 并核对逐步日志，恢复与切换时刻两批各自复用的 28 场在各批只计一次。每场按 Steps 或 EndTick 计一次，终止原因按 End。未计入文件复飞、原三批历史归档 312 场、补充 16 场或原搜索 780 场。原独立留出包含在 312 场内，记忆全开与全关均为 0/8。
 
 **三个不能互换的数字。** 只看最后方位搜索、双方反向转弯的 28 个已见方向。持续改平时 22 个方向连续合格至少 5 秒。交还并停搜后有 20 个方向达到这一要求，其中 14 个从首段达标一直维持到结束，另 6 个中断后恢复。终场 5 秒合格的仍有 20 个。延迟撤除整枚标记表明后续反馈影响这些结果，[分通道对照](flybrain-companion-channels.md#results)进一步定位到交还并停搜后的方位输入。
