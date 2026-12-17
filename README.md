@@ -219,7 +219,9 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 接着用 [`release`](docs/flybrain-companion-release.md#normal) 定时交还控制、[`stop-search`](docs/flybrain-companion-release.md#stop-search) 检验失联搜索，再用 [`delayed`](docs/flybrain-companion-release.md#delayed) 检验交还 5 秒及 15 秒后的反馈。已见布局中，最后方位组在双方交还并停搜后，教师与冻结直传各有 10/14 个方向在终场前 5 秒连续满足距离和航向要求。延迟撤除双方标记后均降至 0/14。成功方向均为单侧可见，初始搜索和定时转向仍有外部辅助。
 
-用 [`fixed` 与 `channels`](docs/flybrain-companion-channels.md#verify) 分开检验方位和仰角，用 [`gaps`](docs/flybrain-companion-channels.md#gaps) 检查输入中断后恢复。交还并停搜后，单清方位就复现了撤除整枚标记的航迹。参见[九批开发试飞计数](docs/flybrain-companion-release.md#inventory)及[固定观测量化复算](docs/flybrain-companion-channels.md#quantization)。本地补充的 [`recovery` 对照](docs/flybrain-companion-channels.md#recovery-run)在 420 场已见条件下检验恢复后的量化。直传改为全连续仍未挽回丢失的四个方向。
+用 [`fixed` 与 `channels`](docs/flybrain-companion-channels.md#verify) 分开检验方位和仰角，用 [`gaps`](docs/flybrain-companion-channels.md#gaps) 检查输入中断后恢复。交还并停搜后，单清方位就复现了撤除整枚标记的航迹。参见[开发试飞计数](docs/flybrain-companion-release.md#inventory)及[固定观测量化复算](docs/flybrain-companion-channels.md#quantization)。本地补充的 [`recovery` 对照](docs/flybrain-companion-channels.md#recovery-run)在 420 场已见条件下检验恢复后的量化。直传改为全连续仍未挽回丢失的四个方向。
+
+本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。
 
 ## 参与开发
 

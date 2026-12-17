@@ -36,6 +36,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 本地 · 0.49 补充 | [切换时刻](docs/flybrain-companion-channels.md#switch-results) | `188dc7a` 完成 196 场，三批共 1,064 场复飞一致。Native 998 项、含 PyChrono 1,196 项、标准库 115 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [恢复时交换系数](docs/flybrain-companion-channels.md#coefficient-results) | `c6330c6` 完成 448 场和复飞。复核前一批 420 场。Native 978 项、含 PyChrono 1,176 项、标准库 112 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [方位恢复后的量化](docs/flybrain-companion-channels.md#recovery-results) | `7033430` 重建 56 对，`0fb1282` 完成 420 场闭环和逐字节复飞。`4eac9c3` 独立复算 224 对。完成末段诊断后，Native 964 项、含 PyChrono 1,162 项、Python 标准库 108 项和研究环境 48 项通过 |
 | 已集成 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
@@ -103,9 +104,10 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 切换时刻
+### 0.49　MA-04 切换时刻
 
-- [ ] **[区分交还、中断和恢复时段](docs/flybrain-spec.md#companion-switch-time)。** 复用两批参照，新飞 196 场。按方向比较交还和中断开始时切换、恢复时切换以及全程原驾驶。分别核回两条路径上的余量变化。
+- [x] **[区分交还、中断和恢复时段](docs/flybrain-spec.md#companion-switch-time)。** 复用两批参照，新飞 196 场。按方向比较交还和中断开始时切换、恢复时切换以及全程原驾驶。分别核回两条路径上的余量变化。
+- [x] **[核对时段差异](docs/flybrain-companion-channels.md#switch-results)。** 直传起飞、交还 5 秒后中断，在交还、中断开始、恢复时切教师或不切换时依次合格 8、4、6、6 个方向。两条路径的绝对余量差均以交还前一项最大。
 
 ### 0.49　MA-04 恢复后的读出系数
 
@@ -123,7 +125,7 @@
 
 ### 0.49　MA-04 已完成的开发验证
 
-**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 868 场共 5,500 场、38,903,416 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 1,064 场共 5,696 场、40,314,616 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
 
 **持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 

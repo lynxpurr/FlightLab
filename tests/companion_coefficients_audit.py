@@ -74,7 +74,7 @@ def history_effects(original, switched):
     return result
 
 
-def audit(model, gaps, recovery, coefficients):
+def audit(model, gaps, recovery, coefficients, *, visit_match=None):
     summary = read(coefficients / "summary.json")
     entries = summary["Entries"]
     saved = read(coefficients / "pairs.json")
@@ -109,6 +109,8 @@ def audit(model, gaps, recovery, coefficients):
             p["OriginalStatus"] = old["Status"]
             p["OriginalDeltaMargin"] = old["DeltaMargin"]
             p["Change"] = compare_scores(old, p)
+            if visit_match is not None:
+                visit_match(old, control, cut, p, full, gap)
             pairs.append(p)
 
         # Revalidate every old flight while the matching original pair is in memory.

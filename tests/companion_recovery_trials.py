@@ -57,7 +57,7 @@ def verify_geometry(data, frames, layout):
             raise ValueError(f"MA-04 incorrect geometry at {i}")
 
 
-def verify_run(row, entry, basis, mode, delay, gap, weights, *, after=None):
+def verify_run(row, entry, basis, mode, delay, gap, weights, *, after=None, switch="R"):
     d, frames = row["Sample"], row["Geometry"]
     stop, end = entry["Steps"], entry["End"]
     require(d["Key"] == entry["Key"] and end in ("Complete", "Boundary", "Contact", "Fault") and
@@ -65,6 +65,8 @@ def verify_run(row, entry, basis, mode, delay, gap, weights, *, after=None):
     verify_geometry(d, frames, basis["Layout"])
     decode = readout(mode)
     require(after is None or after in ORIGINAL, "post-recovery pilot")
+    require(switch == "R" or switch in ("Released", "S") and mode == ORIGINAL.get(after),
+            "early switch must use the complete target readout")
 
     def recovered(signal, pulses, original):
         if after is None:
@@ -77,7 +79,7 @@ def verify_run(row, entry, basis, mode, delay, gap, weights, *, after=None):
         times = clock(log, delay)
         check_stream(log, seat, weights if basis["Pilot"] == "Direct" else None,
                      "Bearing" if gap else "Full", "Both", delay, times["Returned"], 20,
-                     recovery=(times["R"], recovered))
+                     recovery=(times[switch], recovered))
         for s in log:
             verify_vertical(s)
             require(s["Own"]["Height"] == frames[s["Tick"]][1 if seat == "A" else 5], "seat height")

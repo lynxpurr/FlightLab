@@ -4,7 +4,7 @@
 
 **0.49 已合入开发分支**　[MA-04 逐场失败表](flybrain-companion.md#stages)已复算三批 312 场及补充 16 场。176 场分离确认后没有重见。[已见条件搜索](#companion-search)在 H02～H08 观察到重聚。后续增加[本机转向辅助](flybrain-companion-turns.md#matrix)后，部分方向达到持续结伴。[撤除标记](flybrain-companion-turns.md#feedback)显示，接管后该批航迹不依赖同伴的后续标记。[交还后保留失联搜索](#companion-release)时，没有完整镜像对持续达标。交还后停止搜索，最后方位组两种驾驶各有 5/7 对达标。[延迟撤除标记](#companion-late)显示后续单侧反馈影响末段维持。[分通道对照](#companion-channels)表明交还并停搜后，单清方位就能复现整枚撤除的航迹。[短时中断](#companion-gaps)中恢复方位后仍有末段超距。[固定输入量化复算](#companion-quantization)已核对 33,344 个单机窗。
 
-**0.49 本地补充**　[方位恢复后的量化对照](#companion-recovery)已完成 420 场。直传 5 秒组中，恢复后改为全连续仍失去 H04、H05 及镜像。只量化机体时另失去 H06 及镜像，[末段前 33 个端点超距](#companion-recovery-tail)。[恢复时交换系数](#companion-coefficients)另飞 448 场，合格方向不变，相同后续读出下的两种前段仍有余量差。[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
+**0.49 本地补充**　[方位恢复后的量化对照](#companion-recovery)已完成 420 场。直传 5 秒组中，恢复后改为全连续仍失去 H04、H05 及镜像。只量化机体时另失去 H06 及镜像，[末段前 33 个端点超距](#companion-recovery-tail)。[恢复时交换系数](#companion-coefficients)另飞 448 场，合格方向不变，相同后续读出下的两种前段仍有余量差。[提前切换读出](#companion-switch-time)新增 196 场，两条路径的完整场和中断场余量差均以交还前一项最大。[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
 
 **0.48 开发进展**　[CT-10 独立闭环](flybrain-coast-topology.md#paired-results)已完成 440 个回合。保留直连的三张重排图使用原读出或各自重新拟合的读出时，均在两引擎各通过 20/20，零接触。L1 改变了操纵和净距，原图未显示通过率优势。
 
@@ -60,7 +60,7 @@
 | FLY-004 · [60 秒连续共飞](flybrain-twin.md#free) | 同一初态延长到 7,200 步，每机 1,200 窗 | 最小净距 16.80 m，交错后双方均未重见。固定场景的开发观察，未作独立留出 |
 | FLY-004 · [MA-04 方位记忆](flybrain-companion.md#matrix) | 规则教师首批，固定输入，预录和实时同伴，原场与四种扩展布局及其镜像 | 本机转向改变。主实验 76 对神经与直传双机状态逐帧相同，无重见。Shallow 的接触另作[单侧视野诊断](flybrain-companion.md#visibility) |
 | FLY-004 · [MA-04 独立留出](flybrain-companion.md#holdout) | 8 组新几何及镜像，192 场完整结束 | 记忆全开与全关均为 0/8 组重聚，未达到预登记目标。96 对神经与直传状态一致 |
-| FLY-004 · [MA-04 已见布局开发](flybrain-companion-release.md#inventory) | 搜索 780 场，九批已集成 4,632 场，本地补充 868 场，含重复条件 | 最后方位组双方转弯后交还并停搜，教师和直传末段合格各 10/14。延迟持续清方位后各 0/14。只观察到单侧反馈 |
+| FLY-004 · [MA-04 已见布局开发](flybrain-companion-release.md#inventory) | 搜索 780 场，九批已集成 4,632 场，本地补充 1,064 场，含重复条件 | 最后方位组双方转弯后交还并停搜，教师和直传末段合格各 10/14。延迟持续清方位后各 0/14。只观察到单侧反馈 |
 
 **早期集成**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 于 2026-12-16 将[纵向偏移](#vertical)、[v6 闭环](flybrain-rate-v6.md#run)、[等待代价](flybrain-wait-cost.md#run)及 0.46 验收计划合入 `develop` 的 [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
 
@@ -539,6 +539,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 · 0.49 补充 | [同伴标记通道](flybrain-companion-channels.md#results) | 96 项固定对照、1,036 场闭环。交还并停搜后，方位置零复现整枚撤除的航迹，仰角置零不改变操纵 |
 | 已集成 · 0.49 补充 | [交还控制与后续反馈](flybrain-companion-release.md#delayed) | 840 场交还、588 场停搜与 280 场延迟撤除，含重复条件。最后方位组双方交还并停搜后，后续单侧反馈影响末段距离 |
 | 已集成 · 0.49 离线 | [固定输入量化](#companion-quantization) | 完整参照共 33,344 个单机窗，逐窗复现实际操纵。可见时仅量化方位的平均两轴差大于仅量化机体的差 |
+| 本地完成 · 0.49 | [提前切换横向读出](#companion-switch-time) | 196 场、112 对。直传起飞且交还 5 秒后中断，交还时切教师合格 8/14，中断开始才切合格 4/14 |
 | 本地完成 · 0.49 | [恢复时交换横向系数](#companion-coefficients) | 448 场与前一批对应条件逐一核对。交换系数没有改变任何方向的末段判定 |
 | 本地完成 · 0.49 | [恢复后的量化对照](#companion-recovery) | 84 场原记录复算 56 对。420 场闭环含 84 场参照，224 对独立复算，两轮输出一致。四种表示均未挽回原来丢失的四个方向 |
 | 提案 · 0.50 | [AF-05 探索驱动](#exploration-next) | 先验证覆盖、重访、提前终止和随机对照，再分离外部驱动与神经响应 |
@@ -1326,6 +1327,8 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
    - 教师起飞路径取 D−Y(L)、Y(L)−Y(S)、Y(S)−Y(R)、Y(R)−T。
    - 对三种余量分别核回各项之和等于 D−T。交还前一项还包括两种驾驶的时钟差。两条路径可以不同，不能当作相互独立的贡献。缺项留空，保留失败和全部方向。
 5. 新目录保存日志，逐场重放后用 `--verify` 从初态复飞逐字节比较。独立 Python 读取三批相关记录，核对读出、几何、前缀、判定、分母、路径和与重复输出。保留原留出、默认驾驶及冻结模型。
+
+**[实测结果](flybrain-companion-channels.md#switch-results)。** 设计 `fa3cfd0`，试飞 `188dc7a`。196 场全部完成，112 对中保持 72、丢失 8、新增 0、均未合格 32。三批逐字节复飞与独立复算通过。交还 5 秒后中断，直传起飞在 L、S、R 切教师及全程直传时依次合格 8、4、6、6 个方向，分母 14。H04 及镜像只有在 L 切换才保住，H05 及镜像始终丢失，H06 及镜像只有在 S 切换才丢失。完整场与中断场 M 的差在两条路径上均以交还前一项绝对值最大，各 28/28。ΔM 对应为 18/28 和 22/28。直传交还早 24 或 30 步，交还前一项包含时钟及状态差。
 
 <a id="exploration-next"></a>
 ### 11.25　0.50 提案　AF-05 无指定航路的探索基线
