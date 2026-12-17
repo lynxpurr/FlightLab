@@ -107,7 +107,11 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 搜索期机体量化与读出系数
+### P2 · 0.49　MA-04 搜索后交还的可见性
+
+- [ ] **[核对异常机距与中断实际影响](docs/flybrain-spec.md#companion-search-visibility)。** 在所有 112 场完整记录中查交还前后可见位，逐对核对 224 场中断实际清零的方位，区分没有有效输入和驾驶没有响应。
+
+### 0.49　MA-04 搜索期机体量化与读出系数
 
 - [x] **[固定输入分解](docs/flybrain-spec.md#companion-search-factors)。** 从 56 场完整记录取每席的有效搜索窗，交叉比较两种机体表示和两种系数。两条计算顺序分别核回横滚和偏航差。单列沿最后可见方位符号的偏航差、连续同号段、单精度和限幅掩盖的差异。[47,172 窗复算](docs/flybrain-companion-channels.md#search-factors)两次一致，标准库 138 项、研究环境 48 项通过。
 - [x] **[固定闭环条件](docs/flybrain-spec.md#companion-search-factor-trials)。** 保留本席首次失联期切换、两个中断时点与四种搜索期读出。先按起飞驾驶固定原场和交换场的对应关系。
