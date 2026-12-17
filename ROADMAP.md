@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[六批共 1,316 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -108,13 +108,13 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 交还后的可见性与距离保持
+### 0.49　MA-04 交还后的可见性与距离保持
 
 - [x] **[交叉核对已有记录](docs/flybrain-companion-channels.md#release-review)。** 112 场中有 38 场末段全程超距，其中 30 场从交还到结束始终单侧可见。H05 有 4 场曾连续达标 5 秒，随后失守。本次只读核对，未增加试飞。
 - [x] **[核对交还边界](docs/flybrain-companion-channels.md#release-windows)。** 两次复算 9,184 个单席窗、4,592 个双机窗，输出字节一致。另用交还后 66,794 窗核回 102 场始终单侧可见、8 场短暂失联、2 场持续失联。
 - [x] **[分解超距](docs/flybrain-companion-channels.md#release-distance)。** 逐步核回四类失败各 18 / 10 / 6 / 4 场，112 对峰值差均核回。8 对判定变化全部在 H05 及镜像。两次复算字节一致。
 - [x] **[检查首个切换窗](docs/flybrain-companion-channels.md#release-probe)。** 224 对固定输入比较中，两轴操纵均改变，满足相邻时长闭环对照的启动条件。
-- [ ] **[验证原路径并比较相邻时长](docs/flybrain-spec.md#companion-release-timing-trials)。** 先核回 90 窗的 112 条记录字节，再新增 89、91 窗各 112 场，对照失联与末段合格变化。
+- [x] **[验证原路径并比较相邻时长](docs/flybrain-companion-channels.md#release-timing)。** 90 窗的 112 条记录字节一致，新增 224 场。89、90、91 窗各合格 72、74、74 场。提前一窗后 H03 恢复可见仍超距，H05 另失两场。保留 90 窗，结束时长对照。
 
 ### 0.49　MA-04 搜索后交还的可见性
 
@@ -161,7 +161,7 @@
 
 ### 0.49　MA-04 已完成的开发验证
 
-**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 1,316 场共 5,948 场、42,129,016 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 1,540 场共 6,172 场、43,741,816 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
 
 **持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 

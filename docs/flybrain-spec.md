@@ -60,7 +60,7 @@
 | FLY-004 · [60 秒连续共飞](flybrain-twin.md#free) | 同一初态延长到 7,200 步，每机 1,200 窗 | 最小净距 16.80 m，交错后双方均未重见。固定场景的开发观察，未作独立留出 |
 | FLY-004 · [MA-04 方位记忆](flybrain-companion.md#matrix) | 规则教师首批，固定输入，预录和实时同伴，原场与四种扩展布局及其镜像 | 本机转向改变。主实验 76 对神经与直传双机状态逐帧相同，无重见。Shallow 的接触另作[单侧视野诊断](flybrain-companion.md#visibility) |
 | FLY-004 · [MA-04 独立留出](flybrain-companion.md#holdout) | 8 组新几何及镜像，192 场完整结束 | 记忆全开与全关均为 0/8 组重聚，未达到预登记目标。96 对神经与直传状态一致 |
-| FLY-004 · [MA-04 已见布局开发](flybrain-companion-release.md#inventory) | 搜索 780 场，九批已集成 4,632 场，本地补充 1,316 场，含重复条件 | 最后方位组双方转弯后交还并停搜，教师和直传末段合格各 10/14。延迟持续清方位后各 0/14。只观察到单侧反馈 |
+| FLY-004 · [MA-04 已见布局开发](flybrain-companion-release.md#inventory) | 搜索 780 场，九批已集成 4,632 场，本地补充 1,540 场，含重复条件 | 最后方位组双方转弯后交还并停搜，教师和直传末段合格各 10/14。延迟持续清方位后各 0/14。只观察到单侧反馈 |
 
 **早期集成**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 集成 MA-03～04 与 AF-03～04。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 于 2026-12-15 将 v5 提前判断、逐窗诊断与回放合入 `develop` 的 `2f014aa`。[合并后常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49527140839)通过。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 将[观测时长、水平采样与两行估计](flybrain-sampling.md#run)合入 `develop` 的 [`a7ff6dd`](https://github.com/lynxpurr/FlightLab/commit/a7ff6dd74d4f6a49344fa8c237393893eb9981e3)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49550439256)通过。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 于 2026-12-16 将[纵向偏移](#vertical)、[v6 闭环](flybrain-rate-v6.md#run)、[等待代价](flybrain-wait-cost.md#run)及 0.46 验收计划合入 `develop` 的 [`697fa05`](https://github.com/lynxpurr/FlightLab/commit/697fa052522f8bd5d98f6da63a00c1e8daa31e29)。[合并后 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49690184361)通过。集成状态与本机验证分见[路线图](../ROADMAP.md#integration)。v0.1.0 发行包不含上述实验。
 
@@ -539,6 +539,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 已集成 · 0.49 补充 | [同伴标记通道](flybrain-companion-channels.md#results) | 96 项固定对照、1,036 场闭环。交还并停搜后，方位置零复现整枚撤除的航迹，仰角置零不改变操纵 |
 | 已集成 · 0.49 补充 | [交还控制与后续反馈](flybrain-companion-release.md#delayed) | 840 场交还、588 场停搜与 280 场延迟撤除，含重复条件。最后方位组双方交还并停搜后，后续单侧反馈影响末段距离 |
 | 已集成 · 0.49 离线 | [固定输入量化](#companion-quantization) | 完整参照共 33,344 个单机窗，逐窗复现实际操纵。可见时仅量化方位的平均两轴差大于仅量化机体的差 |
+| 本地完成 · 0.49 | [相邻时长对照](#companion-release-timing-trials) | 新增 224 场，提前一窗失去两个合格方向，推迟一窗无新增合格 |
 | 本地完成 · 0.49 离线 | [交还可见性与末段超距](#companion-release-sensitivity) | 112 场复算通过，38 场超距中 30 场始终单侧可见。[固定输入检查](#companion-release-timing-plan)通过 |
 | 本地完成 · 0.49 离线 | [交还可见性](#companion-search-visibility) | 逐场核对交还前后实际送达的标记，区分无方位可清、操纵不变和实际操纵改变 |
 | 本地完成 · 0.49 | [搜索期单因素闭环](#companion-search-factor-trials) | 168 场新增记录，四种搜索读出合计 336 场独立复算，保留 H03 及镜像的极端值 |
@@ -1471,6 +1472,8 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
 2. `companion turns release-timing` 只新增 89 和 91 窗，按方向、起飞、TC/TQ/DC/DQ、时长的顺序，112 × 2 = 224 场。以本席重见为起点，同时交还并停搜。禁止附加中断、读入配对结果或改变现有默认。逐场重放、独立复飞及两次 Python 复算均须通过，复飞和重复报告逐字节相同。
 3. 各自与原 90 窗成对，以任一席首次会切换的物理步检查前缀、送达标记和首个操纵差。用单窗复算核对这一刻的两种操纵，分开报告各自较晚交还步及两场均交还时的机距和可见情况。按 §11.24.18 核对之后的失联、重见和达标区间。
 4. 每个时长分列完整的 112 对。主表列交还后始终不可见的新增与消失、短暂失联、合格保持、失去、新增和均未合格。保留末段峰值、余量差、早停和不可比项。先按原 90 窗可见性分层，再查看两侧都始终单侧可见的配对。只报告已见条件下的联合时序影响，不扩大时长扫描，不替换首次留出。
+
+**[实测结果](flybrain-companion-channels.md#release-timing)。** 90 窗参照 112 条记录字节一致，89 与 91 窗共新增 224 场，逐场重放、复飞和两次独立复算均通过。89、90、91 窗末段分别合格 72、74、74 场。提前交还使 H03 教师起飞 TQ 两方向失联 12 窗后重见，末段仍超距，另使 H05 直传起飞 DQ 两方向失去合格。推迟后从交还起始终不可见的场次由 2 增至 4，另 2 场在交还后一窗失联至终场。保留 90 窗，不继续扫描时长。下一步转入 AF-05 无模型网格计分。
 
 <a id="exploration-next"></a>
 ### 11.25　0.50 提案　AF-05 无指定航路的探索基线

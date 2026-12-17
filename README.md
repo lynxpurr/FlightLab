@@ -225,7 +225,7 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 本地的 [`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。
 
-[`search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补飞 168 场，将搜索期的机体量化和横向系数分开比较。固定连续机体输入时，换用直传系数早 24 或 30 步重见。机体输入量化后，同样换系数只早 6 步或不变。六批本地试飞合计 1,316 场，均为已见条件，未更改默认驾驶。
+[`search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补飞 168 场，将搜索期的机体量化和横向系数分开比较。固定连续机体输入时，换用直传系数早 24 或 30 步重见。机体输入量化后，同样换系数只早 6 步或不变。[交还时刻对照](docs/flybrain-companion-channels.md#release-timing)新增 224 场。提前一窗缓解 H03 持续失联，同时丢失 H05 两个合格方向。七批本地试飞合计 1,540 场，均为已见条件，未更改默认驾驶。
 
 ## 参与开发
 
