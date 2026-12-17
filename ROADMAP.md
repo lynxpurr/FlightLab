@@ -103,7 +103,11 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 恢复后的读出系数
+### P2 · 0.49　MA-04 切换时刻
+
+- [ ] **[区分交还、中断和恢复时段](docs/flybrain-spec.md#companion-switch-time)。** 复用两批参照，新飞 196 场。按方向比较交还和中断开始时切换、恢复时切换以及全程原驾驶。分别核回两条路径上的余量变化。
+
+### 0.49　MA-04 恢复后的读出系数
 
 - [x] **[固定表示，交换系数](docs/flybrain-spec.md#companion-coefficients)。** 验证逐席切换、异步和重放，覆盖原条件下的 448 场。逐方向对照上一批 224 对，分开核对完整场、20 窗中断场以及二者的余量差。
 - [x] **[核对两批结果](docs/flybrain-companion-channels.md#coefficient-results)。** 复飞及独立复算逐字节一致。交换后逐方向判定不变。固定恢复后的读出，直传前段的中断场余量在所有 224 个对照中均较低。
