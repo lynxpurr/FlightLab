@@ -69,6 +69,27 @@ static partial class CompanionBatch
         return new(diff.A.AppliedSample, diff.B.AppliedSample, diff.FirstFrame);
     }
 
+    static Trace FlyRecovery(string root, SearchCase c, LandmarkFit fit, int delay, bool gap,
+        RecoveryMode mode, bool swap)
+    {
+        var scene = c.Scene();
+        var direct = c.Pilot == PilotType.Direct ? fit : null;
+        var rule = new TurnRule(TurnMode.Opposite, SelectedWindows, true, true,
+            gap ? Channel.Bearing : Channel.Full, delay - SelectedWindows, GapWindows, mode, swap ? fit : null);
+        var pair = FlySearch(root, scene, c.For(Seat.A), c.For(Seat.B), direct, c.Layout.Mirror, rule, rule);
+        VerifySearch(scene, pair, c.For(Seat.A), c.For(Seat.B), direct, rule, rule);
+        return pair.Run;
+    }
+
+    static IEnumerable<RecoveryMode> RecoveryModes(SearchCase c) =>
+        Enum.GetValues<RecoveryMode>().OrderBy(m => m != Original(c));
+
+    static RecoveryMode Original(SearchCase c) =>
+        c.Pilot == PilotType.Teacher ? RecoveryMode.Continuous : RecoveryMode.Both;
+
+    static string RecoveryStatus(RecoveryScore full, RecoveryScore gap) =>
+        full.Pass ? gap.Pass ? "Kept" : "Lost" : gap.Pass ? "Gained" : "Neither";
+
     public static void Recovery(string root, string source, string audit, string? verify)
     {
         var fit = BaselineForPair(root, Path.GetFullPath(source), null).Readout;
@@ -88,8 +109,6 @@ static partial class CompanionBatch
         var originals = new Dictionary<string, Trace>();
         int[] delays = [190, 390];
         var cases = MainTurns().ToArray();
-        static RecoveryMode Original(SearchCase c) =>
-            c.Pilot == PilotType.Teacher ? RecoveryMode.Continuous : RecoveryMode.Both;
         static string Reference(SearchCase c, int delay, bool gap) =>
             ReleaseKey(c, Trial.Both, Trial.Both) + (gap ? $"-Mask-Both-{delay}-Bearing-Gap-{GapWindows}" : "");
 
@@ -99,13 +118,7 @@ static partial class CompanionBatch
             string key = Reference(c, delay, gap);
             bool original = mode == Original(c);
             if (!original) key += $"-Recovery-{delay}-{mode}";
-            var scene = c.Scene();
-            var direct = c.Pilot == PilotType.Direct ? fit : null;
-            var rule = new TurnRule(TurnMode.Opposite, SelectedWindows, true, true,
-                gap ? Channel.Bearing : Channel.Full, delay - SelectedWindows, GapWindows, mode);
-            var pair = FlySearch(root, scene, c.For(Seat.A), c.For(Seat.B), direct, c.Layout.Mirror, rule, rule);
-            VerifySearch(scene, pair, c.For(Seat.A), c.For(Seat.B), direct, rule, rule);
-            var run = pair.Run;
+            var run = FlyRecovery(root, c, fit, delay, gap, mode, swap: false);
             int size = journal.Record(key, c, run, true, original ? old.References[key] : null);
             var last = run.Frames[^1];
             entries.Add(new(key, size, last.End!.Value, last.Tick));
@@ -128,7 +141,7 @@ static partial class CompanionBatch
         {
             string x = Reference(c, delay, false), y = Reference(c, delay, true);
             double? baseline = null;
-            foreach (var mode in Enum.GetValues<RecoveryMode>().OrderBy(m => m != Original(c)))
+            foreach (var mode in RecoveryModes(c))
             {
                 bool same = mode == Original(c);
                 var (fullKey, full) = same ? (x, originals[x]) : Fly(c, delay, false, mode);
@@ -140,7 +153,7 @@ static partial class CompanionBatch
                 int restore = Math.Min(a.RestoreA, a.RestoreB);
                 double? change = b.Margin - a.Margin;
                 if (same) baseline = change;
-                string status = a.Pass ? b.Pass ? "Kept" : "Lost" : b.Pass ? "Gained" : "Neither";
+                string status = RecoveryStatus(a, b);
                 comparisons.Add(new(c.Layout.Name, c.Pilot, delay, mode, a, b,
                     RecoveryDifference(gapKey, full, gap, restore - GapWindows * WindowSteps),
                     RecoveryDifference(fullKey, originals[x], full, restore),

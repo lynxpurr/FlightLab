@@ -1,6 +1,6 @@
 # MA-04　同伴方位如何改变实际操纵
 
-2026-12-16～17 · [短时中断](#gaps) · [恢复时刻](#recovery) · [闭环复现](#recovery-run) · [量化结果](#recovery-results) · [末段超距](#recovery-tail) · [离线量化](#quantization) · [试飞前规格 §11.24.4](flybrain-spec.md#companion-channels) · [交还与撤除](flybrain-companion-release.md#delayed) · [路线图](../ROADMAP.md#flybrain-tasks)
+2026-12-16～17 · [短时中断](#gaps) · [恢复时刻](#recovery) · [闭环复现](#recovery-run) · [量化结果](#recovery-results) · [末段超距](#recovery-tail) · [交换系数](#coefficients) · [离线量化](#quantization) · [试飞前规格 §11.24.4](flybrain-spec.md#companion-channels) · [交还与撤除](flybrain-companion-release.md#delayed) · [路线图](../ROADMAP.md#flybrain-tasks)
 
 **持续清零的结果。** 双方交还横向控制、停止失联搜索后，只把方位编码置零，就逐帧复现了整枚标记撤除的航迹。只把仰角置零则逐帧复现完整标记。只看交还 5 秒或 15 秒后开始、持续到结束的双席方位置零，教师和冻结直传的末段合格方向都从 10/14 降至 0/14。
 
@@ -218,3 +218,15 @@ H06 在步 6633 回到范围内，此后 568 个端点全部合格，连成 567 
 ```powershell
 python -B tests/companion_recovery_tail.py "<AF-02>" "<短时中断报告>" "<恢复闭环报告>" "<新文件>.json"
 ```
+
+<a id="coefficients"></a>
+## 固定表示，交换恢复后的横向系数
+
+[§11.24.9](flybrain-spec.md#companion-coefficients) 的[试飞入口](../tests/CompanionCoefficients.cs)沿用上面的已见条件。每席从自己的 R 窗起交换系数。教师改用冻结 `CountReadout` 权重，直传改用 `Teacher`，都接收指定的五个横向特征。无中断场同样切换。时钟、观测、编码、刺激和纵向控制与原来的规则相同。驾驶看不到配对场。
+
+```powershell
+.\FlyBrain.cmd companion turns coefficients "<AF-02>"
+.\FlyBrain.cmd companion turns coefficients "<AF-02>" --verify "<系数报告>"
+```
+
+`Pilot` 表示恢复前的驾驶，`After` 表示恢复后的系数来源，`Mode` 只表示恢复后的量化方式。`summary.json` 按序列出场次和压缩字节数。`samples.jsonl.gz` 保留原始采样与逐步几何，`pairs.json` 记录同一模式下完整与中断场的时钟、首次操纵差异、末段判据和余量。复飞会逐字节核对三个文件。

@@ -127,7 +127,10 @@ static partial class CompanionBatch
             var zero = stopSearch && since >= 0 && (mode.Duration == null || since < mode.Duration)
                 ? mode.Zero : Channel.Full;
             var recovery = stopSearch && since >= mode.Duration ? mode.Recovery : null;
-            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero, recovery);
+            // The teacher is represented by null. Select coefficients for this proposal only.
+            var coefficients = recovery != null && mode.SwapCoefficients != null
+                ? (direct == null ? mode.SwapCoefficients : null) : direct;
+            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, coefficients, stopSearch, zero, recovery);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
@@ -229,7 +232,9 @@ static partial class CompanionBatch
                 if (recovery is RecoveryMode.Continuous or RecoveryMode.Body) features[0] = expected.Signal[0];
                 if (recovery is RecoveryMode.Continuous or RecoveryMode.Bearing)
                     Array.Copy(expected.Signal, 2, features, 2, 3);
-                var output = Output.Decode(q, direct?.Continuous(features) ?? Teacher(features));
+                var coefficients = direct;
+                if (mode.SwapCoefficients is { } fit) coefficients = direct == null ? fit : null;
+                var output = Output.Decode(q, coefficients?.Continuous(features) ?? Teacher(features));
                 expected = expected with { Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
             }
             var recorded = actual.Log(seat)[log.Count];
