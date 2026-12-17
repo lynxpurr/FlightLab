@@ -1,8 +1,10 @@
 """AF-05 restart boundaries use committed observations only."""
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from exploration_checkpoint import Session
 from exploration_readout import frames, stream
@@ -25,6 +27,18 @@ class CheckpointTests(unittest.TestCase):
         self.assertNotEqual(saved["RandomState"], 65001)
         end = Session.restore(run.checkpoint(), inputs)
         self.assertEqual(end.checkpoint(), run.checkpoint())
+
+    def test_prefix_digest_is_over_delivered_single_precision_bytes(self):
+        run = Session()
+        for row in frames(["H", 0, -.25, .5]):
+            run.commit(row)
+        # Big-endian IEEE 754 values. H and B are single-byte tags.
+        payload = bytes.fromhex("48 42 00000000 42 be800000 42 3f000000")
+        raw = run.checkpoint()
+        self.assertEqual(json.loads(raw)["PrefixSHA256"], sha256(payload).hexdigest())
+        same_delivery = frames(["H", 0, -.25, .5+2**-30])
+        with patch("exploration_checkpoint.evaluate", side_effect=AssertionError("replayed readout")):
+            self.assertEqual(Session.restore(raw, same_delivery).checkpoint(), raw)
 
     def test_every_cut_round_trips_to_disk_including_both_endpoints(self):
         inputs = frames(["H", 0, .125, -.25, -.375, -.5, "H", .25])
@@ -106,6 +120,14 @@ class CheckpointTests(unittest.TestCase):
                 Session.restore(raw, different)
         decorated = [dict(row, Score=9, Visits=1, Map=2, Future=3, PeerPrivate=4, PairedCommand=5) for row in prefix]
         self.assertEqual(Session.restore(raw, decorated).checkpoint(), raw)
+
+    def test_bad_length_fails_without_inspecting_the_suffix(self):
+        class Unreadable(dict):
+            def get(self, *args):
+                raise AssertionError("future frame inspected")
+
+        with self.assertRaises(ValueError):
+            Session.restore(Session().checkpoint(), [Unreadable()])
 
     def test_branch_at_cut_without_consuming_any_future(self):
         prefix = frames([.25, .25])

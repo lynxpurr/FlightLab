@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)已完成 24 场、329,784 个物理步。局部规则每场都保持首段转向方向。[固定输入历史检查](docs/flybrain-exploration.md#drive-audit)显示新颖性和习惯化能改变刺激，[合成横滚角](docs/flybrain-exploration.md#bank-run)的同档扰动未改变刺激，跨档差异可延续到下一窗。[外部习惯化计数](docs/flybrain-exploration.md#readout-depth)还能在交替输入下保持更早的差异。这些工作只在本地开发分支，尚未发布。
+**研究进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)已完成 24 场、329,784 个物理步。局部规则每场都保持首段转向方向。[固定输入历史检查](docs/flybrain-exploration.md#drive-audit)显示新颖性和习惯化能改变刺激，[合成横滚角](docs/flybrain-exploration.md#bank-run)的同档扰动未改变刺激，跨档差异可延续到下一窗。[外部习惯化计数](docs/flybrain-exploration.md#readout-depth)还能在交替输入下保持更早的差异。[完整恢复](docs/flybrain-exploration.md#checkpoint-audit)已核回 12 路读出的分段重放。这些工作只在本地开发分支，尚未发布。
 
 **已集成与本地补充**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。[相邻时长对照](docs/flybrain-companion-channels.md#release-timing)保留原 90 窗设置。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
@@ -186,7 +186,7 @@
 
 ### 0.50　AF-05 计分与后续工作
 
-**本地验证（2026-12-17）。** 本轮 Python 标准库 234 项（其中 `test_exploration*.py` 68 项）、研究环境 48 项通过。引擎沿用 `381faeb` 的验证，Native 1,058 项，含 PyChrono 的集成检查共 1,256 项。AF-05 的 24 场均为 Native，另计于 [MA-04 的 6,172 场](docs/flybrain-companion-release.md#inventory)之外。AF-05 复飞文件及独立复算的重复输出均逐字节一致。
+**本地验证（2026-12-17）。** 本轮 Python 标准库 245 项、研究环境 48 项通过。另在 Python 3.12 下核回 `test_exploration*.py` 的 79 项。引擎沿用 `381faeb` 的验证，Native 1,058 项，含 PyChrono 的集成检查共 1,256 项。AF-05 的 24 场均为 Native，另计于 [MA-04 的 6,172 场](docs/flybrain-companion-release.md#inventory)之外。AF-05 复飞文件及独立复算的重复输出均逐字节一致。
 
 - [x] **[AF-05 无模型网格计分](docs/flybrain-exploration.md#grid-run)。** 完成逐格停留、覆盖、重访和航程复算，2,401 条人工线段的访问顺序与独立计时结果相同。
 - [x] **[AF-05 同预算与共同末步比较](docs/flybrain-exploration.md#pair-run)。** 已用人工轨迹验证提前终止、空分母、缺失证据、共同前缀与错配拒绝。
@@ -198,7 +198,8 @@
 - [x] **[合成记录的分层计数](docs/flybrain-exploration.md#layer-run)。** 四对手填记录验证读出未变、限幅抵消、提交尚未生效及末窗截断。未测层与无差异分列。
 - [x] **[算术读出对照](docs/flybrain-exploration.md#readout-audit)。** 按[登记](docs/flybrain-exploration-readout-plan.md)复算 132 对、311,040 个穷举读出窗。限幅后仍有历史差异的组数为增益新颖性 8/30、习惯化 16/30。
 - [x] **[读出需要多少前史](docs/flybrain-exploration.md#readout-depth)。** 新颖性增益只需上一窗。习惯化即使共享最近 512 窗仍可能不同，状态遍历和反例证明没有固定有限回看长度。
-- [ ] **P2 · [外部状态与分段重放](docs/flybrain-spec.md#exploration-checkpoint)。** 对比完整恢复、截短回看与重置计数，验证断点配对与重试。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
+- [x] **[外部状态与分段重放](docs/flybrain-exploration.md#checkpoint-audit)。** 54 个断点和 9,331 个前缀恢复通过。16 条交替历史完整恢复均一致，只回看末段有 8 条偏离，清零计数则全部偏离。
+- [ ] **P2 · [长合成记录的分段校验](docs/flybrain-spec.md#exploration-checkpoint)。** 以完整前缀校验为对照，核对从已验证边界续验能否减少重复读取并拒绝缺段与错配。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 

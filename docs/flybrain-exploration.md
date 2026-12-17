@@ -2,7 +2,7 @@
 
 2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)与[外部驱动的合成输入复算](#drive-audit)。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)与[分段重放](#checkpoint-audit)。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -392,6 +392,33 @@ python -B -X utf8 tests/exploration_checkpoint.py "$d/cuts"
 
 调用 `Session.restore(raw, prefix)` 时需提供到该位置为止的可信观测前缀。校验逐窗核对时钟和单精度角度摘要，从前缀独立求计数与随机状态，再装入已核对的保存值。恢复后的实例暂停，调用 `resume()` 才能继续提交。校验需要读取整个前缀，不能只靠断点认证数据来源。文件只保存外部算术状态，不包含模拟器或模型。
 
+<a id="checkpoint-audit"></a>
+### 恢复后第一窗还能复现吗
+
+用上一节的目录另起进程运行[分段复算](../tests/exploration_checkpoint_audit.py)。它先从角度独立核回无中断详表，再将每个断点的前缀交给恢复接口。逐窗比较符号、12 路记录和下一个断点。提交完八窗后的终点断点没有剩余输入，单独核对状态。
+
+```powershell
+python -B -X utf8 tests/exploration_readout.py "$d/traces.json"
+python -B -X utf8 tests/exploration_checkpoint_audit.py "$d/cuts" "$d/traces.json" "$d/results.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration_checkpoint*.py" -v
+```
+
+- 六条八窗序列各有 9 个断点。每条的剩余窗数合计 8 + 7 + … + 0 = 36。共核回 6 × 36 × 12 = 2,592 个读出窗，未发现差异。
+- 另从空历史起，给每个前缀分别接上六种合法符号。每次先恢复父断点，再提交一窗。长度 0～5 共有 9,331 个不同前缀，9,330 次转移的 111,960 个读出窗与独立复算相符，7,776 个末端状态均可恢复。
+- [接口测试](../tests/test_exploration_checkpoint.py)与[复算反例](../tests/test_exploration_checkpoint_audit.py)覆盖暂停、预览、重试、同一断点分叉、同档异角度错配、目录中多余或缺失的断点。前缀长度错误时先拒绝，不读取后窗。
+
+**只回看最近的共同末段会丢掉什么。** 以 `HH` 或两个同号符号 s 起步，接上 2、8、64 或 512 窗的交替段 `Hs`，此时保存断点。s 取 ±1，共 16 条历史。每次续接三个 s、三个 H 和一个 s。下表对照连续运行，计数以每种读出的 16 × 7 = 112 窗为分母。习惯化的 Direct 和 Gain 在限幅前后结论相同。
+
+| 处理 | 有偏航差异的历史 | 偏航不同窗数 | 提交前计数不同窗数 | 提交后计数不同窗数 |
+|---|---:|---:|---:|---:|
+| 完整恢复 | 0/16 | 0 | 0 | 0 |
+| 只从零计数回看交替段 | 8/16 | 16 | 16 | 8 |
+| 断点处清零计数 | 16/16 | 48 | 48 | 32 |
+
+有差异时，首差均在断点后的第一窗。以 `11` 起步、接 512 窗交替段为例，第 514 窗完整恢复得到 0.25，只回看末段得到 0.375，清零计数得到 0.5。后两者分别偏离 2 窗和 3 窗。提交前的计数决定本窗输出，提交后计数已相同的那一窗仍可能输出不同。两项有损处理只用于反例，恢复接口不会接受改写过的计数。
+
+两批断点及报告逐字节一致。复算报告 SHA-256 为 `18d8f8f5c5c794df3dfcecd14c2a5528ec3df33504551b1e6451081ac9986f6b`。这里核对的是外部状态和算术读出，未涉及模型、操纵或飞行覆盖。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -413,7 +440,7 @@ python -B -X utf8 tests/exploration_checkpoint.py "$d/cuts"
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)，尚未验证实际操纵、共同末步和同预算覆盖 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)与[分段重放](#checkpoint-audit)，尚未验证实际操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
