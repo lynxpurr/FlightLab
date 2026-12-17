@@ -104,9 +104,13 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 交还前的距离差
+### P2 · 0.49　MA-04 首次失联前与搜索期间
 
-- [ ] **[核对时钟对齐](docs/flybrain-spec.md#companion-clock-alignment)。** 从原有 28 场逐席定位失联、重见和交还，比较同一步和各自事件步的距离差，分开报告 14 个方向。
+- [ ] **[核对早期读出](docs/flybrain-spec.md#companion-clock-alignment)。** 对两种来源轨迹的相同输入比较读出，在首次失联前和失联搜索期间分别检查横向操纵、限幅与搜索填入。只做离线诊断。
+
+### 0.49　MA-04 交还前的距离差
+
+- [x] **[核对时钟对齐](docs/flybrain-spec.md#companion-clock-alignment)。** 从原有 28 场逐席定位失联、重见和交还，比较同一步和各自事件步的距离差，分开报告 14 个方向。[重见步的取样方式](docs/flybrain-companion-channels.md#clock-alignment)改变了 10 个方向的机距差符号。两轮输出逐字节一致，标准库 120 项和研究环境 48 项通过。
 
 ### 0.49　MA-04 切换时刻
 
