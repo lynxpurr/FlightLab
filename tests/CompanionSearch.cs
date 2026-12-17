@@ -4,7 +4,7 @@ using static FlightLab.LandmarkControl;
 
 static partial class CompanionBatch
 {
-    // Development only. All interventions change encoder channel zero.
+    // Development only. Search assistance changes only encoder channel zero.
     // Sign and timing are local. The mask, other channels and readout stay fixed.
     enum Assist { Off, ScanLeft, ScanRight, Decay, LastSide, FixedLeft, FixedRight }
     const int SweepLeg = 20, SearchLimit = 600;
@@ -12,9 +12,11 @@ static partial class CompanionBatch
     sealed record LocalControl(SearchState Next, double[] Signal, int[] Pulses, Output Command, Output? Before, double RawBearing);
     sealed record Adjustment(int Sample, int Steps, double BearingBefore, double BearingAfter,
         float RollBefore, float RollAfter, float YawBefore, float YawAfter);
-    sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment);
+    sealed record Proposal(Decision Decision, SearchState Next, Adjustment? Adjustment,
+        TurnState Turn = default, TurnAction? Override = null);
 
-    static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct)
+    static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct,
+        bool stopSearch = false, Channel zero = Channel.Full)
     {
         int window = prior.Windows;
         var other = sense.Other;
@@ -25,7 +27,7 @@ static partial class CompanionBatch
         double[] raw = CompanionMemory.Encode(sense, null);
         double[] signal = memory == null ? raw : CompanionMemory.Encode(sense, memory);
         bool active = memory?.Age > 0;
-        if (!other.Visible)
+        if (!other.Visible && !stopSearch)
         {
             int? direction = null;
             if (last == null && window < 4 * SweepLeg && assist is Assist.ScanLeft or Assist.ScanRight)
@@ -57,15 +59,27 @@ static partial class CompanionBatch
             var (requested, applied) = Combine(sense.Own, lateral);
             return new(lateral, requested, applied);
         }
+        if (zero != Channel.Full)
+        {
+            if (!stopSearch || zero is not (Channel.Bearing or Channel.Elevation or Channel.Angles))
+                throw new InvalidDataException("MA-04 invalid channel intervention");
+            if (other.Visible)
+            {
+                signal = (double[])signal.Clone();
+                if (zero is Channel.Bearing or Channel.Angles) signal[0] = 0;
+                if (zero is Channel.Elevation or Channel.Angles) signal[7] = 0;
+            }
+        }
         var counts = Stimulus(signal);
         return new(state, signal, counts, DecodeLocal(signal, counts), active ? DecodeLocal(raw, Stimulus(raw)) : null, raw[0]);
     }
 
-    static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct)
+    static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct,
+        bool stopSearch = false, Channel zero = Channel.Full)
     {
         if (q.Window != prior.Windows || q.Tick != prior.Windows * WindowSteps)
             throw new InvalidDataException("Out-of-order MA-04 search observation");
-        var p = LocalSearch(q.Sense, prior, assist, direct);
+        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero);
         var command = p.Command;
         var applied = command.Applied;
         Adjustment? change = p.Before == null ? null : new(q.Tick, WindowSteps, p.RawBearing, p.Signal[0],
@@ -73,9 +87,13 @@ static partial class CompanionBatch
         return new(new(q, p.Next.Memory, p.Signal, p.Pulses, command.Lateral, command.Raw, applied), p.Next, change);
     }
 
-    sealed class SearchPilots(PairClock clock, Assist a, Assist b, LandmarkFit? direct)
+    sealed class SearchPilots(PairClock clock, Assist a, Assist b, LandmarkFit? direct,
+        TurnRule turnA = default, TurnRule turnB = default)
     {
         readonly SearchState[] states = new SearchState[2];
+        readonly TurnState[] turns = new TurnState[2];
+        public readonly List<TurnAction>[] Actions = [[], []];
+        public TurnState TurnHistory(Seat seat) => turns[(int)seat];
         readonly Proposal?[] pending = new Proposal?[2];
         public readonly Trace Run = new(new(clock.Run, clock.Session(Seat.A), clock.Session(Seat.B)), clock.Frame);
         public readonly List<Adjustment>[] Changes = [[], []];
@@ -84,7 +102,15 @@ static partial class CompanionBatch
         public bool Prepare(Seat seat)
         {
             if (clock.Request(seat) is not { } request) return false;
-            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct);
+            var mode = seat == Seat.A ? turnA : turnB;
+            int? elapsed = request.Window - TurnHistory(seat).Returned - mode.Windows;
+            bool stopSearch = mode.Release && mode.StopSearch && elapsed >= 0;
+            int? since = elapsed - mode.Offset;
+            var zero = stopSearch && since >= 0 && (mode.Duration == null || since < mode.Duration)
+                ? mode.Zero : Channel.Full;
+            var proposal = Propose(request, State(seat), seat == Seat.A ? a : b, direct, stopSearch, zero);
+            if (mode.Mode != TurnMode.Off)
+                proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
             pending[(int)seat] = proposal;
             return true;
@@ -108,6 +134,8 @@ static partial class CompanionBatch
             int i = (int)seat;
             var proposal = pending[i]!;
             states[i] = proposal.Next;
+            turns[i] = proposal.Turn;
+            if (proposal.Override != null) Actions[i].Add(proposal.Override);
             Run.Log(seat).Add(proposal.Decision);
             if (proposal.Adjustment != null) Changes[i].Add(proposal.Adjustment);
             pending[i] = null;
@@ -116,7 +144,8 @@ static partial class CompanionBatch
 
     // Rebuild the input from the two committed poses, then reconstruct each
     // local state from its own raw prefix. No PairClock or incremental state.
-    static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct)
+    static void VerifySearch(Scene scene, SearchPilots pair, Assist a, Assist b, LandmarkFit? direct,
+        TurnRule turnA = default, TurnRule turnB = default, Trial mask = Trial.Off, int maskWindows = 1)
     {
         var actual = pair.Run;
         var left = scene.Start(Seat.A);
@@ -125,7 +154,7 @@ static partial class CompanionBatch
         var y = PairPose.Capture(right);
         var replay = new Trace(actual.Id, new(0, x, y, PairClock.Sweep(x, y, x, y), null));
         if (actual.Frames[0] != replay.Frames[0]) throw new InvalidDataException("MA-04 search initial pose");
-        int[] changes = [0, 0];
+        int[] changes = [0, 0], actions = [0, 0];
         void Check(Seat seat, Assist assist, bool allowed, Guid session)
         {
             int i = (int)seat;
@@ -133,6 +162,10 @@ static partial class CompanionBatch
             var frame = replay.Frames[^1];
             var self = frame.At(seat);
             var other = frame.At(PairClock.Peer(seat));
+            // Reconstruct the mask from committed samples only. The return
+            // itself must be delivered before any later marker is removed.
+            if (Enabled(mask, seat) && TurnPrefix(log, default).Returned is int back && log.Count - back >= maskWindows)
+                allowed = false;
             var marker = allowed ? LandmarkScene.Project(self.Position, self.Attitude, other.Position) : default;
             var sense = new PairSense(self.Local, new(marker.Visible, marker.Azimuth, marker.Elevation, 0), PairSignal.None);
             var q = new PairRequest(replay.Id.Run, seat, session, log.Count, frame.Tick, sense);
@@ -141,13 +174,40 @@ static partial class CompanionBatch
             int sign = previous < 0 || assist != Assist.LastSide ? 0 : Math.Sign(log[previous].Request.Sense.Other.Azimuth);
             CompanionMemory? memory = assist == Assist.Decay && previous >= 0 && age <= CompanionMemory.Lifetime + 1 ?
                 new(log[previous].Request.Sense.Other.Azimuth, age - 1) : null;
-            var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory), assist, direct);
+            var mode = seat == Seat.A ? turnA : turnB;
+            var turn = mode.Mode == TurnMode.Off ? default : TurnPrefix(log, sense.Other);
+            // Independently decode the original, unmodified marker at and after release.
+            bool raw = mode.Release && mode.StopSearch && turn.Returned is int start &&
+                q.Tick >= (start + mode.Windows) * WindowSteps;
+            var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory),
+                raw ? Assist.Off : assist, direct);
+            if (mode.Mode != TurnMode.Off)
+            {
+                proposal = ApplyTurn(proposal, mode, turn);
+                if (proposal.Override is { } action && (actions[i] >= pair.Actions[i].Count ||
+                    pair.Actions[i][actions[i]++] != action))
+                    throw new InvalidDataException($"MA-04 turn mismatch {seat} at {q.Tick}");
+            }
             var expected = proposal.Decision;
+            if (mode.Zero != Channel.Full && raw && marker.Visible &&
+                q.Tick >= (turn.Returned + mode.Windows + mode.Offset) * WindowSteps &&
+                (mode.Duration == null || q.Tick < (turn.Returned + mode.Windows + mode.Offset + mode.Duration) * WindowSteps))
+            {
+                // Rebuild from the delivered marker and committed prefix, independently
+                // of the online encoder, window counter and local sign memory.
+                double[] values = expected.Signal;
+                if (mode.Zero != Channel.Elevation) values[0] = 0;
+                if (mode.Zero != Channel.Bearing) values[7] = 0;
+                var pulses = Stimulus(values);
+                var output = Output.Decode(q, direct?.FromCounts(pulses) ?? Teacher(values));
+                expected = expected with { Pulses = pulses, Lateral = output.Lateral, Raw = output.Raw, Applied = output.Applied };
+            }
             var recorded = actual.Log(seat)[log.Count];
             if (recorded with { Signal = expected.Signal, Pulses = expected.Pulses } != expected ||
                 !recorded.Signal.SequenceEqual(expected.Signal) || !recorded.Pulses.SequenceEqual(expected.Pulses) ||
                 expected.History != (assist == Assist.Decay ? Recall(log, marker) : null) ||
-                proposal.Adjustment is { } change && pair.Changes[i][changes[i]++] != change)
+                proposal.Adjustment is { } change && (changes[i] >= pair.Changes[i].Count ||
+                    pair.Changes[i][changes[i]++] != change))
                 throw new InvalidDataException($"MA-04 search control differs {seat} at {q.Tick}");
             log.Add(expected);
         }
@@ -163,6 +223,7 @@ static partial class CompanionBatch
             replay.Frames.Add(next);
         }
         if (replay.Frames.Count != actual.Frames.Count || replay.A.Count != actual.A.Count || replay.B.Count != actual.B.Count ||
+            actions[0] != pair.Actions[0].Count || actions[1] != pair.Actions[1].Count ||
             changes[0] != pair.Changes[0].Count || changes[1] != pair.Changes[1].Count)
             throw new InvalidDataException("MA-04 search extra records");
     }

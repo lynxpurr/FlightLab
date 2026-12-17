@@ -2,7 +2,15 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.46～0.49
+### FlyBrain 0.49 补充 · 本机验证
+
+- [MA-04 固定观测复算](docs/flybrain-companion-channels.md#quantization)在 28 场完整参照上分开比较方位量化、机体量化和读出系数，逐窗复现 33,344 个原操纵。
+- [MA-04 短时中断](docs/flybrain-companion-channels.md#gaps)新增 `companion turns gaps`。252 场已见条件中，中断方位 1 窗未丢失原达标方向，100 窗后恢复输入仍未保住末段距离。
+- [MA-04 同伴标记](docs/flybrain-companion-channels.md)新增 `companion turns fixed|channels`。96 项固定对照和 1,036 场已见布局闭环中，交还并停搜后单清方位复现整枚撤除的操纵，单清仰角不改变操纵。
+- [MA-04 交还控制](docs/flybrain-companion-release.md)新增 `companion turns release|stop-search|delayed`。已见条件下，最后方位组交还控制并停止失联搜索后，教师、直传各有 5/7 个镜像对达到持续结伴。交还 5 秒或 15 秒后撤除标记会改变终场距离。单席干预和撤除条件下仍有接触。未更改原留出、冻结读出或默认驾驶。
+- [MA-04 重见后转向](docs/flybrain-companion-turns.md#matrix)新增 `companion turns pilot|duration|matrix|feedback`、逐帧重飞核验和独立统计检查。已见条件下，最后方位搜索配合双席定时反向转弯后，教师 12/14、直传 10/14 个方向达到重聚后持续结伴。[撤除标记对照](docs/flybrain-companion-turns.md#feedback)显示，接管期间后续标记未影响实际操纵。首次独立留出成绩、默认驾驶和冻结模型不变。
+
+### FlyBrain 0.46～0.49 · [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 已合入 `develop`
 
 - [FlyBrain 规格 0.49](docs/flybrain-spec.md#companion-stages) 新增 `companion stages` 和 `companion search`。复核 MA-04 三批共 312 场及补充 16 场，完成 [780 场已见条件搜索对照](docs/flybrain-companion-search.md#results)。双方按最后方位搜索时，规则驾驶和直传在 H02～H08 各重聚 14/14 个方向，均未持续结伴。首次独立留出成绩不变。补充[游戏场景复核清单](docs/scenarios-v0.2.md#release-review)。
 - [FlyBrain 规格 0.48](docs/flybrain-coast-topology.md#paired-results) 新增 `coast paired` 试飞、独立复算与离线配对报告。CT-10 完成 440 个回合。原图和三张重排图在两引擎各通过 20/20，L1 的最低净距降低。

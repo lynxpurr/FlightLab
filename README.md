@@ -21,7 +21,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
 - **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-16，`develop` 的 `697fa05` 已包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
-- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的新命令已通过本机验证。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，详见[开发任务](ROADMAP.md#flybrain-tasks)。
+- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的新命令已通过本机验证。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，详见[开发任务](ROADMAP.md#flybrain-tasks)。
 
 ```powershell
 python setup.py
@@ -155,7 +155,7 @@ python setup.py
 
 ## 虚拟视觉与避让（AF-03～04）
 
-**[FlyBrain 规格 0.49](docs/flybrain-spec.md#autonomy)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 合入纵向采样、区间速率评测与等待代价复核。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
+**[FlyBrain 规格 0.49](docs/flybrain-spec.md#autonomy)**　[PR #11](https://github.com/lynxpurr/FlightLab/pull/11) 将单机双眼、双脑共飞和同伴记忆合入 `develop`。[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 加入提前判断评测、逐窗诊断和回放。[PR #13](https://github.com/lynxpurr/FlightLab/pull/13) 加入 `avoid sampling` 离线诊断。[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 合入纵向采样、区间速率评测与等待代价复核。[PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 合入等待对照、海岸计时与拓扑实验、双机诊断和搜索。下列命令在相应版本的源码根目录运行，v0.1.0 发行包不含这些入口。
 
 执行 `.\FlyBrain.cmd vision check` 检查双眼相机和光流，再用 `.\FlyBrain.cmd avoid check` 采集并复算 90 场无模型试飞。执行 `.\FlyBrain.cmd avoid report "<本次目录>"` 生成本地报告，可回看航迹、接触和实际送达的图像。
 
@@ -213,7 +213,11 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。新命令 [`companion stages`](docs/flybrain-companion.md#stages) 可从四批原记录重建逐场失败表并核对原评分。原主实验中 76 对双机状态逐帧一致，未观察到重聚。新增 [`companion search`](docs/flybrain-companion-search.md#run) 在已见条件测试规则和直传驾驶，双方按最后方位搜索时 H02～H08 能重聚，未持续结伴。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
 
-[首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。[视野复核](docs/flybrain-companion.md#inventory)显示，H01 只有 B 席看到 A，H02～H08 则在分离后没有重见。[后续开发对照](docs/flybrain-companion-search.md#audit)分开检验首次发现和失去同伴后的搜索，仍需改善重见后的航向。
+[首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。[视野复核](docs/flybrain-companion.md#inventory)显示，H01 只有 B 席看到 A，H02～H08 则在分离后没有重见。[后续开发对照](docs/flybrain-companion-search.md#audit)分开检验首次发现和失去同伴后的搜索。
+
+本地开发分支新增 [`companion turns`](docs/flybrain-companion-turns.md#pilot)。以 `pilot` 短测、`duration` 比较统一时长、`matrix` 核对单席与双方的效果、`feedback` 检验重见后的标记是否影响操纵。已见布局中，双方定时转弯后有部分方向达到持续结伴。接管横向操纵后，撤除后续标记未改变这些试飞的航迹。
+
+接着用 [`release`](docs/flybrain-companion-release.md#normal) 定时交还控制、[`stop-search`](docs/flybrain-companion-release.md#stop-search) 检验失联搜索，再用 [`delayed`](docs/flybrain-companion-release.md#delayed) 检验交还 5 秒及 15 秒后的反馈。已见布局中，最后方位组在双方交还并停搜后，教师与冻结直传各有 10/14 个方向在终场前 5 秒连续满足距离和航向要求。延迟撤除双方标记后均降至 0/14。成功方向均为单侧可见，初始搜索和定时转向仍有外部辅助。参见[试飞的计数与结论](docs/flybrain-companion-release.md#inventory)、[方位和仰角对照](docs/flybrain-companion-channels.md#results)及[短时中断后恢复方位](docs/flybrain-companion-channels.md#gaps)。
 
 ## 参与开发
 

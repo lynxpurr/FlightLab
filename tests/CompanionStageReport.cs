@@ -43,19 +43,28 @@ static partial class CompanionBatch
         }).ToList());
     }
 
-    static string ReportFiles(string root, string name, string? verify, Dictionary<string, object> files)
+    static string ReportDirectory(string root, string name, string? verify)
     {
         string folder = verify ?? Path.Combine(root, "reports", "flybrain",
             $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-ma04-{name}-{Guid.NewGuid():N}");
         if (verify == null) Directory.CreateDirectory(folder);
-        else if (!Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).ToHashSet().SetEquals(files.Keys))
+        return folder;
+    }
+
+    static string ReportFiles(string root, string name, string? verify, Dictionary<string, object> files) =>
+        WriteReports(ReportDirectory(root, name, verify), verify != null, files);
+
+    static string WriteReports(string folder, bool verify, Dictionary<string, object> files, params string[] extra)
+    {
+        if (verify && !Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).ToHashSet()
+            .SetEquals(files.Keys.Concat(extra)))
             throw new InvalidDataException("MA-04 report inventory mismatch");
         var format = new JsonSerializerOptions(Json) { WriteIndented = true, NewLine = "\n" };
         foreach (var (file, value) in files)
         {
             var bytes = JsonSerializer.SerializeToUtf8Bytes(value, format);
             string path = Path.Combine(folder, file);
-            if (verify == null)
+            if (!verify)
             {
                 using var writer = File.Open(path, FileMode.CreateNew);
                 writer.Write(bytes);

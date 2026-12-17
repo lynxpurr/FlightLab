@@ -64,6 +64,13 @@ static partial class CompanionBatch
         check("post-reunion audit separates frames and intervals",
             InspectPost("fixture", track, 246, Maintain(track.Frames, 246, OpenEnd.Complete)) is
                 { Frames: 601, InBand: 601, Aligned: 601, Joint: 601, LongestSteps: 600 });
+        check("terminal test needs 601 endpoints and the observed suffix",
+            Terminal("fixture", track, 246) is { TerminalSteps: 600, MeetsLimit: true } &&
+            Terminal("fixture", track, 247) is { TerminalSteps: 599, MeetsLimit: false } &&
+            Terminal("fixture", track, 847) is { Spans: null, MeetsLimit: false });
+        track.Frames[^1] = track.Frames[^1] with { End = OpenEnd.Contact };
+        check("contact vetoes an otherwise complete terminal interval",
+            Terminal("fixture", track, 246) is { TerminalSteps: 600, MeetsLimit: false });
         frames[400] = frames[400] with { B = At(-179, 251) };
         check("one bad endpoint breaks both adjacent intervals", Maintain(frames, 0, OpenEnd.Complete) is
             { LongestStart: 401, LongestSteps: 445, Confirmed: null });

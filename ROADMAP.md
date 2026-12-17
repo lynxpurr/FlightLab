@@ -8,9 +8,9 @@
 
 <a id="integration"></a>
 
-## 代码与发布状态（2026-12-16）
+## 代码与发布状态（2026-12-17）
 
-**研究进度**　以 PR #14 的 `697fa05` 为基线，已完成 [0.49 分阶段诊断](docs/flybrain-companion.md#stages)和[已见条件搜索](docs/flybrain-companion-search.md#results)。[下一阶段任务](#flybrain-tasks)关注重聚后的持续结伴。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　以 PR #15 的 `a6bd9b8` 为基线，本机已完成[观测通道对照](docs/flybrain-companion-channels.md#results)及[短时中断后恢复方位](docs/flybrain-companion-channels.md#gaps)，详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -24,12 +24,18 @@
 | 已集成 · 0.43 | [区间精度与歧义](docs/flybrain-precision.md#run) | `33a4983`、`01a74a0` 完成 0.42 计划的三档复算与逐眼重绘。原 1/128 输出不变 |
 | 已集成 · 0.44 | [时长与判据](docs/flybrain-duration.md#run) | `938af62` 复核两批历史、跨窗速率分界与布局影响 |
 | 已集成 · 0.45 | [第 23 窗判断](docs/flybrain-rates.md)与[v6 登记](docs/flybrain-rate-v6-plan.md) | `f8daeda` 开发筛选、`6caeaec` 独立登记、`ddb015f` 实现闭环。另有[等待轨迹复核](docs/flybrain-rate-v6.md#waiting)和[固定等待对照](docs/flybrain-wait-cost.md#results) |
+| PR #15 | `a6bd9b8` | [FlyBrain 0.46～0.49](https://github.com/lynxpurr/FlightLab/pull/15) 保留 29 笔提交。推送、PR 和[合入后的 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49801190129)均通过。以下各项列出本机验证范围 |
 | 研究结果 | [v2 横穿](docs/flybrain-avoidance-v2.md) → [v3 航路恢复](docs/flybrain-route-v3.md) → [v4 视线漂移](docs/flybrain-bearing-v4.md) → [v5 提前判断](docs/flybrain-timing-v5.md) → [v6 区间速率](docs/flybrain-rate-v6.md#results) | 各批独立计分。v5、v6 无冲突直行均未达标。Original 仍为默认。MA-04 留出未改善重聚 |
 | 本地验证 · 0.46 | [独立等时对照](docs/flybrain-rates.md#adaptive-replay)与[CT-07 调度对照](docs/flybrain-coast-timing.md#comparison) | 6,144 对历史逐条核对，未登记 v7。海岸带界面约 0.833× → 0.999×，原调度仍为默认 |
 | 本地验证 · 0.47 | [CT-08 保留直连](docs/flybrain-coast-topology.md#results) | 三图各复建两次，18/18 直连保持。[匹配读出](docs/flybrain-coast-topology.md#signal-results)已冻结 |
 | 本地验证 · 0.48 | [CT-10 新布局](docs/flybrain-coast-topology.md#paired-results) | 440 回合、400 对，三图配原读出或匹配读出均在每引擎通过 20/20。L1 相对原图的最低净距降低 |
 | 本地验证 · 0.49 | [MA-04 分阶段诊断](docs/flybrain-companion.md#stages) | `78d444e` 复核 312 场及补充 16 场，两次输出完全相同。Native 868 项通过 |
 | 本地验证 · 0.49 | [MA-04 已见条件搜索](docs/flybrain-companion-search.md#results) | `ebb0889` 完成 780 场规则和直传对照。H02～H08 双方按最后方位搜索时各重聚 14/14 个方向，无持续结伴。Native 892 项、含 PyChrono 1,090 项、Python 标准库 61 项及[独立交叉检查](docs/flybrain-companion-search.md#independent)通过 |
+| 本地验证 · 0.49 补充 | [重见后转向与反馈](docs/flybrain-companion-turns.md#matrix) | `397ce35` 比较五档时长，`6e64234` 完成 1,160 场矩阵，`5edcf93` 核对持续区间与实际可见位，`b7c0f04` 完成 224 场撤除标记对照。Native 913 项、含 PyChrono 1,111 项、Python 单测 67 项通过 |
+| 本地验证 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
+| 本地验证 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
+| 本地验证 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 本地验证 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
 
 <details>
 <summary>PR #11～14 的审查顺序、合并验证和历次本机回归</summary>
@@ -96,14 +102,23 @@
 
 ### P2 · 0.49　MA-04 的下一步
 
-**重聚后仍相向飞行。** 原 20 窗记忆的首次留出仍为 0/8。已见布局下，按最后方向持续转向能让 H02～H08 的两席再次互见。重聚后进入规定距离带的 15,206 帧中，没有一帧同时满足航向要求。H01 扫视仍受初始方向影响。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 4,632 场包含重复参照，九批闭环共 32,653,816 个共同物理步。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+
+**持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 
 - [x] **核对归档。** `70629f0` 记录[三批 312 场与补充 16 场](docs/flybrain-companion.md#inventory)的离线复算、分母与重复条件。原始记录和计分不变。
 - [x] **逐场失败表。** 按[§11.23](docs/flybrain-spec.md#companion-stages)从原记录重建可见段，列出首次互见、分离、单侧重见、双方重聚及结伴。区分起点与确认步，标出不适用和早停，复现 104 场遮蔽、16 场未互见、176 场分离后未重聚及 16 场接触。
 - [x] **自动化边界检查。** 补充短窗、重聚后早停、角度跨零、镜像、乱序、记录篡改和错配反例。合成正例与历史负例分开。同一输入两次输出的数值明细须一致。
 - [x] **已见布局的搜索对照。** [§11.24](docs/flybrain-spec.md#companion-search) 的规则驾驶和直传已完成。验证本机信息隔离、双席重置和遮蔽。保留 Shallow 既有接触以及扫视和固定方向的 20 场新增接触。
-- [x] **评估是否进入独立试飞。** [逐帧核对](docs/flybrain-companion-search.md#audit)表明两种驾驶均能复现重聚，结伴未达标。暂缓双神经对照和正式独立试飞。
-- [ ] **重见后的转向与结伴。** 仅用本机观测在已见条件检查同向时间、反复交会、净距及新增失败，保留双席与两种固定方向对照。单列 H01 镜像差异和单侧遮蔽。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
+- [x] **评估是否进入独立试飞。** [原搜索逐帧核对](docs/flybrain-companion-search.md#audit)表明两种驾驶均能复现重聚，原搜索未达到持续结伴。后续转向和交还对照已使用同一批布局选参。暂缓双神经对照和正式独立试飞。
+- [x] **[重见后的转向与结伴](docs/flybrain-companion-turns.md#matrix)。** 比较前段三种搜索与后段双席、单席开关及特殊视野。最后方位搜索、双席反向转弯时，教师 12/14、直传 10/14 个方向达到重聚后持续结伴。改平和单席同号转弯共新增 26 场接触。
+- [x] **[撤除标记检查](docs/flybrain-companion-turns.md#feedback)。** 原搜索 84 场均改变航迹。反向转弯接管后，撤除标记会改变原驾驶指令，84 场实际操纵和航迹均未变。
+- [x] **[交还横向控制](docs/flybrain-companion-release.md#normal)。** 最后方位组交还后继续搜索，教师和直传各 0/14 个方向维持达标。[交还时停止失联搜索](docs/flybrain-companion-release.md#stop-search)后，两种驾驶各升至 10/14，均为 H04～H08 及其镜像。
+- [x] **[延迟撤除同伴标记](docs/flybrain-companion-release.md#delayed)。** 交还 5 秒或 15 秒后撤除双方标记，两种驾驶末段合格数均从 10/14 降至 0/14。成功方向只有单侧可见。原留出结果不变。
+- [x] **[观测通道的作用](docs/flybrain-companion-channels.md#results)。** 完成 96 项固定对照、280 个已有条件和 756 个通道干预。交还并停搜后，仅清方位即复现撤除航迹。仅清仰角未改变实际操纵。
+- [x] **[短时中断后恢复方位](docs/flybrain-spec.md#companion-gaps)。** 84 个参照与上一批一致。中断 1 窗均保住原达标方向。交还 5 秒后中断 20 窗，直传失去 H04、H05 及镜像。中断 100 窗后两时点都没有方向达标。
+- [x] **[区分量化与原有距离余量](docs/flybrain-spec.md#companion-quantization)。** 已按方向核对距离余量，固定读出后分别检查方位和机体量化。可见时方位量化造成的平均操纵变化较大。两种驾驶的通过数差异仍无法单独归因。
+- [ ] **独立评测暂缓。** 当前只验证已见条件下的单侧反馈，双向互动和独立泛化均未证明。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
 ### 0.50 提案与暂缓项
 
@@ -184,7 +199,7 @@
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
 | FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7 |
-| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[已见条件](docs/flybrain-companion-search.md#audit)能重聚，未达到持续结伴 |
+| FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[原搜索](docs/flybrain-companion-search.md#audit)能重聚。[双方交还并停搜](docs/flybrain-companion-release.md#delayed)后，最后方位组观察到影响末段维持的单侧反馈，未验证双向合作 |
 
 <a id="next"></a>
 

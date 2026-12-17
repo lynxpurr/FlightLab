@@ -54,15 +54,22 @@ static partial class CompanionBatch
         return total;
     }
 
-    static SearchPilots FlySearch(string root, IPairScene scene, Assist a, Assist b, LandmarkFit? direct, bool reverse)
+    static SearchPilots FlySearch(string root, IPairScene scene, Assist a, Assist b, LandmarkFit? direct, bool reverse,
+        TurnRule turnA = default, TurnRule turnB = default, Trial mask = Trial.Off, int maskWindows = 1)
     {
-        using var clock = new PairClock(root, ShortSteps, reverse: reverse, scene: scene);
-        var pair = new SearchPilots(clock, a, b, direct);
+        var filter = mask == Trial.Off ? null : new MaskAfterReturn(scene, mask, maskWindows);
+        using var clock = new PairClock(root, ShortSteps, reverse: reverse, scene: filter ?? scene);
+        var pair = new SearchPilots(clock, a, b, direct, turnA, turnB);
         Seat first = reverse ? Seat.B : Seat.A;
         while (clock.End == null)
         {
             if (clock.Tick % WindowSteps == 0 && (!pair.Prepare(first) || !pair.Prepare(PairClock.Peer(first))) ||
                 !pair.Step()) throw new InvalidDataException($"MA-04 search stalled at {clock.Tick}: {clock.Failure}");
+            if (filter != null && clock.Tick % WindowSteps == 1)
+            {
+                filter.Commit(pair.Run.A[^1].Request);
+                filter.Commit(pair.Run.B[^1].Request);
+            }
         }
         return pair;
     }
