@@ -199,10 +199,20 @@
 - [x] **[算术读出对照](docs/flybrain-exploration.md#readout-audit)。** 按[登记](docs/flybrain-exploration-readout-plan.md)复算 132 对、311,040 个穷举读出窗。限幅后仍有历史差异的组数为增益新颖性 8/30、习惯化 16/30。
 - [x] **[读出需要多少前史](docs/flybrain-exploration.md#readout-depth)。** 新颖性增益只需上一窗。习惯化即使共享最近 512 窗仍可能不同，状态遍历和反例证明没有固定有限回看长度。
 - [x] **[外部状态与分段重放](docs/flybrain-exploration.md#checkpoint-audit)。** 54 个断点和 9,331 个前缀恢复通过。16 条交替历史完整恢复均一致，只回看末段有 8 条偏离，清零计数则全部偏离。
-- [ ] **P2 · [长合成记录的分段校验](docs/flybrain-spec.md#exploration-checkpoint)。** 以完整前缀校验为对照，核对从已验证边界续验能否减少重复读取并拒绝缺段与错配。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
+<a id="af05-work"></a>
+#### AF-05 后续任务与依赖
+
+1. [ ] **P2 · [增量校验](docs/flybrain-spec.md#exploration-segments)。** 先绑定前一断点、窗号范围和观测摘要。完整前缀校验保留作独立对照。
+2. [ ] **P2 · 写入中断与冷启动。** 依赖增量校验。先核对连续的已写段，再补齐尾段。验证中途写失败、错配和乱序均不会推进已核验边界。
+3. [ ] **P2 · 长记录复算。** 依赖前两项。按两种段宽核对全部边界、恢复后首窗及实际重复读取量，单列镜像与重复条件。
+4. [ ] **后续研究 · 从读出到操纵。** 先区分外部状态与控制效果，保留静默、时序、随机转向、同编码直传和连续角度对照。按[启动条件](docs/flybrain-spec.md#exploration-drive-gates)，新候选、模型接入和未见布局须在生成参考、抽取或采集前另行登记并本地提交。
+
+**其他分支的约束。** AF-02 保持冻结，Original 为默认编码。MA-04 保留 90 窗和原留出结论，不再扫描时长。双神经扩展暂缓。CT 保留原调度和评分。[工程与游戏交付](#engineering-tasks)另列，当前不纳入 AF-05 合成验证。
+
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 
+<a id="engineering-tasks"></a>
 ### 工程与游戏交付
 
 - [x] **P1 · 集成验证。** PR #14～16 已合入 `develop`。[审查与回归](#integration)覆盖 0.41～0.49。PR #16 的三轮常规 CI 均跳过可选 PyChrono。本机复查 Native 947 项、含 PyChrono 1,145 项和 Python 标准库 91 项通过。集成数包含 Native。
