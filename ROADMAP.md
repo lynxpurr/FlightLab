@@ -112,7 +112,7 @@
 
 - [x] **[交叉核对已有记录](docs/flybrain-companion-channels.md#release-review)。** 112 场中有 38 场末段全程超距，其中 30 场从交还到结束始终单侧可见。H05 有 4 场曾连续达标 5 秒，随后失守。本次只读核对，未增加试飞。
 - [x] **[核对交还边界](docs/flybrain-companion-channels.md#release-windows)。** 两次复算 9,184 个单席窗、4,592 个双机窗，输出字节一致。另用交还后 66,794 窗核回 102 场始终单侧可见、8 场短暂失联、2 场持续失联。
-- [ ] **[再分解超距](docs/flybrain-spec.md#companion-release-sensitivity)。** 逐步区分未靠近、未对齐、维持不足 5 秒和达标后失守，核回 18 / 10 / 6 / 4 场。按同方向、同起飞驾驶比较 112 对轨迹，分开核对交还机距、末段前最近机距与末段峰值。两项复算均需反例测试和重复输出字节核对。
+- [x] **[分解超距](docs/flybrain-companion-channels.md#release-distance)。** 逐步核回四类失败各 18 / 10 / 6 / 4 场，112 对峰值差均核回。8 对判定变化全部在 H05 及镜像。两次复算字节一致。
 - [ ] **[评估是否需要交还时刻对照](docs/flybrain-spec.md#companion-release-timing-plan)。** 先验证相邻窗切换能否改变操纵。有可检验差异才单独提交 89 / 90 / 91 窗试飞设计，复用 90 窗的 112 场。若无差异，结束时间对照，转入 [AF-05 无模型计分](docs/flybrain-spec.md#exploration-next)。
 
 ### 0.49　MA-04 搜索后交还的可见性
