@@ -10,6 +10,7 @@
 - [合成横滚角映射](docs/flybrain-exploration.md#bank-run)核对 16 对扰动和 5,832 条三窗边界历史。同档扰动未改变刺激，跨档后新颖性与习惯化的差异可延续一窗。
 - [分层计数](docs/flybrain-exploration.md#layer-run)用四对手填记录区分刺激、读出、限幅、命令和生效步的首差。该检查使用手填数值。
 - [离线算术读出](docs/flybrain-exploration.md#readout-audit)验证 132 对样例与 311,040 个穷举读出窗。限幅消除了新颖性增益的一半差异窗。没有连接模型或提交驾驶命令。
+- [回看长度检查](docs/flybrain-exploration.md#readout-depth)表明，固定窗数的后缀无法保证复现习惯化读出，连续三个未观察窗可清除外部计数。
 
 ### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
 

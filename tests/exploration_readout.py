@@ -77,9 +77,13 @@ def fixed_pairs():
         yield "Direct.Off", control
 
 
-def generate():
+def check_plan():
     if sha256(REGISTRATION.read_bytes()).hexdigest() != PLAN:
         raise ValueError("readout registration mismatch")
+
+
+def generate():
+    check_plan()
     base = ["H", 0, 1/8, 1/4, 3/8, 1/2, "H", 1/4]
     within = ["H", 1/16, 0, 3/16, 7/16, 3/4, "H", 5/16]
     across = base.copy()
