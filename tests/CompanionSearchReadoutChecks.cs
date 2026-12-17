@@ -78,6 +78,35 @@ static partial class CompanionBatch
                 reset.State(A).LastSeen == null && reset.State(B).LastSeen == null &&
                 reset.TurnHistory(A) == default && reset.TurnHistory(B) == default);
 
+            var interrupted = SearchReadoutRule(fit, 190);
+            var shortGap = interrupted with { Windows = 2, Offset = 1, Duration = 2 };
+            using var pulse = new PairClock(root, 66, scene: new RecoveryScene());
+            var cut = new SearchPilots(pulse, Assist.LastSide, Assist.LastSide, direct, shortGap, shortGap);
+            while (pulse.End == null)
+            {
+                if (pulse.Tick % WindowSteps == 0 && (!cut.Prepare(A) || !cut.Prepare(B)) || !cut.Step())
+                    throw new InvalidDataException("stalled search gap");
+            }
+            bool ValidGap(Seat seat, int back)
+            {
+                var log = cut.Run.Log(seat);
+                for (int w = 0; w < log.Count; w++)
+                {
+                    if (w >= back && w < back+2) continue;
+                    var d = log[w];
+                    bool search = w > 0 && w < back;
+                    bool gap = w >= back+3 && w < back+5;
+                    var marker = d.Request.Sense.Other;
+                    double value = search ? 1 : !marker.Visible || gap ? 0 : marker.Azimuth;
+                    var pilot = fromTeacher == search ? fit : null;
+                    if (d.Signal[0] != value || d.Signal[5] != (marker.Visible ? 1 : 0) ||
+                        !d.Pulses.SequenceEqual(Stimulus(d.Signal)) ||
+                        d.Lateral != (pilot?.FromCounts(d.Pulses) ?? Teacher(d.Signal))) return false;
+                }
+                return true;
+            }
+            check($"search exchange then asynchronous bearing gap from teacher={fromTeacher}",
+                ValidGap(A, 2) && ValidGap(B, 4) && !cut.Run.B[8].Request.Sense.Other.Visible);
             var scene = new Scene(HoldoutPlan().Layouts[2]);
             var real = rule with { Windows = SelectedWindows };
             var run = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, direct, true, real, real);
@@ -85,6 +114,14 @@ static partial class CompanionBatch
             reject($"missing B search exchange from teacher={fromTeacher}", "control differs B",
                 () => VerifySearch(scene, run, Assist.LastSide, Assist.LastSide, direct,
                     real, real with { SearchExchange = null }));
+
+            var masked = FlySearch(root, scene, Assist.LastSide, Assist.LastSide, direct, true, interrupted, interrupted);
+            void Replay(TurnRule test) =>
+                VerifySearch(scene, masked, Assist.LastSide, Assist.LastSide, direct, test, test);
+            Replay(interrupted);
+            foreach (int shift in new[] { -1, 1 })
+                reject($"search gap shifted {shift} window from teacher={fromTeacher}", "control differs",
+                    () => Replay(interrupted with { Offset = interrupted.Offset + shift }));
         }
     }
 }

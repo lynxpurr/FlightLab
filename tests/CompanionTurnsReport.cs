@@ -50,9 +50,9 @@ static partial class CompanionBatch
     public static void Turns(string root, string stage, string source, string? verify)
     {
         var model = BaselineForPair(root, Path.GetFullPath(source), null);
-        if (stage == "search-readout")
+        if (stage is "search-readout" or "search-gaps")
         {
-            RunSearchReadout(root, model.Readout, verify);
+            RunSearchReadout(root, model.Readout, verify, stage == "search-gaps");
             return;
         }
         if (stage is "coefficients" or "switch-time")
