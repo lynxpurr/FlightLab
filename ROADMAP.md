@@ -36,6 +36,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 本地 · 0.49 补充 | [恢复时交换系数](docs/flybrain-companion-channels.md#coefficient-results) | `c6330c6` 完成 448 场和复飞。复核前一批 420 场。Native 978 项、含 PyChrono 1,176 项、标准库 112 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [方位恢复后的量化](docs/flybrain-companion-channels.md#recovery-results) | `7033430` 重建 56 对，`0fb1282` 完成 420 场闭环和逐字节复飞。`4eac9c3` 独立复算 224 对。完成末段诊断后，Native 964 项、含 PyChrono 1,162 项、Python 标准库 108 项和研究环境 48 项通过 |
 | 已集成 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
 
@@ -104,8 +105,8 @@
 
 ### P2 · 0.49　MA-04 恢复后的读出系数
 
-- [ ] **[固定表示，交换系数](docs/flybrain-spec.md#companion-coefficients)。** 验证逐席切换、异步和重放，覆盖原条件下的 448 场。逐方向对照上一批 224 对，分开核对完整场、20 窗中断场以及二者的余量差。
-- [ ] **核对两批结果。** 验证恢复前记录一致，复飞比对并独立复算。比较同一恢复后读出下来自不同原驾驶的结果，保留所有方向与异常。
+- [x] **[固定表示，交换系数](docs/flybrain-spec.md#companion-coefficients)。** 验证逐席切换、异步和重放，覆盖原条件下的 448 场。逐方向对照上一批 224 对，分开核对完整场、20 窗中断场以及二者的余量差。
+- [x] **[核对两批结果](docs/flybrain-companion-channels.md#coefficient-results)。** 复飞及独立复算逐字节一致。交换后逐方向判定不变。固定恢复后的读出，直传前段的中断场余量在所有 224 个对照中均较低。
 
 ### 0.49　MA-04 方位恢复后的距离余量
 
@@ -118,7 +119,7 @@
 
 ### 0.49　MA-04 已完成的开发验证
 
-**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 420 场共 5,052 场、35,677,816 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 868 场共 5,500 场、38,903,416 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
 
 **持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 

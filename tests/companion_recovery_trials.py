@@ -57,19 +57,27 @@ def verify_geometry(data, frames, layout):
             raise ValueError(f"MA-04 incorrect geometry at {i}")
 
 
-def verify_run(row, entry, basis, mode, delay, gap, weights):
+def verify_run(row, entry, basis, mode, delay, gap, weights, *, after=None):
     d, frames = row["Sample"], row["Geometry"]
     stop, end = entry["Steps"], entry["End"]
     require(d["Key"] == entry["Key"] and end in ("Complete", "Boundary", "Contact", "Fault") and
             stop == len(frames)-1 and 0 < stop <= 7200 and (end != "Complete" or stop == 7200), "flight horizon")
     verify_geometry(d, frames, basis["Layout"])
+    decode = readout(mode)
+    require(after is None or after in ORIGINAL, "post-recovery pilot")
+
+    def recovered(signal, pulses, original):
+        if after is None:
+            return decode(signal, pulses, original)
+        return decode(signal, pulses, weights if after == "Direct" else None)
+
     for seat in "AB":
         log = d[seat]
         require(len(log) == (stop+5)//6, "seat length")
         times = clock(log, delay)
         check_stream(log, seat, weights if basis["Pilot"] == "Direct" else None,
                      "Bearing" if gap else "Full", "Both", delay, times["Returned"], 20,
-                     recovery=(times["R"], readout(mode)))
+                     recovery=(times["R"], recovered))
         for s in log:
             verify_vertical(s)
             require(s["Own"]["Height"] == frames[s["Tick"]][1 if seat == "A" else 5], "seat height")
@@ -96,13 +104,17 @@ def check_prefix(x, y, delta):
             require(a["Original"] == b["Original"] and a["Own"] == b["Own"], "changed observation prefix")
 
 
-def compact(p):
-    result = {k: p[k] for k in ("Layout", "Pilot", "Delay", "Mode", "Status", "DeltaMargin", "VersusOriginal")}
+def compact(p, *, swapped=False):
+    result = {k: p[k] for k in ("Layout", "Pilot", "Delay", "Mode", "Status", "DeltaMargin")}
+    if swapped:
+        result["After"] = p["After"]
+    else:
+        result["VersusOriginal"] = p["VersusOriginal"]
     for side in ("Full", "Gap"):
         d = p[side]
         result[side] = dict(Key=d["Key"], RestoreA=d["A"]["R"], RestoreB=d["B"]["R"],
                             **{k: v for k, v in d["Terminal"].items() if k not in ("End", "Steps", "Peak")})
-    for name in ("AgainstFull", "FullVsOriginal", "GapVsOriginal"):
+    for name in (("AgainstFull",) if swapped else ("AgainstFull", "FullVsOriginal", "GapVsOriginal")):
         d = p[name]
         result[name] = dict(A=d["A"], B=d["B"], FirstFrame=d["FirstApplied"])
     return result

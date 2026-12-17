@@ -4,6 +4,7 @@
 
 ### FlyBrain 0.49 本地开发 · 方位恢复
 
+- [`companion turns coefficients`](docs/flybrain-companion-channels.md#coefficients)在恢复时交换既有横向系数。448 场均完成，与上一批对应条件相比，余量有变化，合格方向不变。
 - [恢复时序复算](docs/flybrain-companion-channels.md#recovery)逐席重建 84 场记录。新增 [`companion turns recovery`](docs/flybrain-companion-channels.md#recovery-run) 与独立检查，420 场已见条件下固定读出系数，只切换恢复后的方位与机体量化。直传 5 秒组的四个丢失方向在四种表示下均超距。未更改默认驾驶或原评分。
 
 ### FlyBrain 0.49 补充 · [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`

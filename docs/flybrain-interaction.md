@@ -92,7 +92,7 @@
 | MA-04 原搜索 | [分阶段报告](flybrain-companion.md#stages)复现旧场次。[已见条件搜索](flybrain-companion-search.md#results)中 H02～H08 双方按最后方位搜索时，规则与直传各重聚 14/14 个方向，未持续结伴。该轮没有重见后的横向接管 |
 | MA-04 控制与反馈 | [本机对照](flybrain-companion-release.md#inventory)中，最后方位组在反向转弯后交还横向控制并停止失联搜索，教师和冻结直传各有 5/7 对达到持续结伴。延迟撤除标记后，单侧可见场次的终场距离发生变化。[方位清零](flybrain-companion-channels.md#results)复现整枚撤除，尚未独立评测 |
 | MA-04 方位中断 | [短时清零](flybrain-companion-channels.md#gaps)后恢复真实观测。中断 20 窗时，交还 5 秒后开始的直传组失去 4 个原达标方向。两种驾驶的航迹、读出和原有距离余量不同，[固定观测量化](flybrain-companion-channels.md#quantization)不支持直接归因 |
-| MA-04 方位恢复（本地） | [420 场闭环](flybrain-companion-channels.md#recovery-results)固定各自系数。恢复后的量化能改变余量，四种表示均未挽回直传 5 秒组丢失的 H04、H05 及镜像。仅机体量化又失去 H06 及镜像 |
+| MA-04 方位恢复（本地） | [420 场闭环](flybrain-companion-channels.md#recovery-results)固定各自系数。恢复后的量化能改变余量，四种表示均未挽回直传 5 秒组丢失的 H04、H05 及镜像。仅机体量化又失去 H06 及镜像。[交换横向系数](flybrain-companion-channels.md#coefficient-results)另飞 448 场，逐方向合格判定不变 |
 | MA-05 群体与长期观察 | 两机复核通过后逐个增加参与者，另测人机互动。记录群体分布、相遇与离散、资源增长以及任何失效实例。长期生态实验留给 FLY-006 |
 
 **接入单机候选。** [MA-02](flybrain-encounter.md) 先复现空场和仅塔的 AF-02 单机记录，再将同伴的塔标记投影到原感觉分区。驾驶员只获得视野内标记，不获得对方身份和相对速度。若需要新增邻机速度或通信通道，单独登记观测版本、候选和对照，保留原有槽位的含义。
