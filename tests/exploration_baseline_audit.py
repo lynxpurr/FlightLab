@@ -109,6 +109,8 @@ def reconstruct(run, entry):
 
 
 def journal(folder, summary):
+    plan = Path(__file__).resolve().parents[1]/"docs"/"flybrain-exploration-baseline-plan.md"
+    require(digest(plan.read_bytes()) == PLAN, "registration")
     entries = summary["Entries"]
     require(summary == dict(Format="FLY-003/af-05-baseline-v1", Plan=PLAN, Engine="Native", Hz=120,
                             WindowSteps=6, BudgetSteps=BUDGET, HalfWidth=10000, Grid=GRID, Flights=24,
@@ -127,12 +129,10 @@ def journal(folder, summary):
             key = (trial["Pilot"], trial["Heading"], trial["Sign"] if trial["Pilot"] == "Local" else None)
             content = digest(json.dumps([run["Frames"], run["Decisions"]], allow_nan=False).encode())
             require(repeats.setdefault(key, content) == content, "repeated deterministic trial")
-        yield track, info
+        yield run, track, info
 
 
 def audit(folder):
-    plan = Path(__file__).resolve().parents[1]/"docs"/"flybrain-exploration-baseline-plan.md"
-    require(digest(plan.read_bytes()) == PLAN, "registration")
     raw = (folder / "summary.json").read_bytes()
     summary = json.loads(raw)
     records = journal(folder, summary)
@@ -140,7 +140,7 @@ def audit(folder):
     for case in cases():
         tracks = {}
         for pilot in PILOTS:
-            track, info = next(records)
+            _, track, info = next(records)
             tracks[pilot] = track
             flights.append(info)
         for a, b in combinations(PILOTS, 2):

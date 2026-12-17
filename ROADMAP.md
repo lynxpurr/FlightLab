@@ -187,6 +187,8 @@
 - [x] **[AF-05 无模型网格计分](docs/flybrain-exploration.md#grid-run)。** 完成逐格停留、覆盖、重访和航程复算，2,401 条人工线段的访问顺序与独立计时结果相同。
 - [x] **[AF-05 同预算与共同末步比较](docs/flybrain-exploration.md#pair-run)。** 已用人工轨迹验证提前终止、空分母、缺失证据、共同前缀与错配拒绝。
 - [x] **[AF-05 无模型驾驶对照](docs/flybrain-exploration.md#baseline-run)。** 24 场重放、复飞及独立复算通过。按预算末值和共同末步比较，6 对覆盖差反号。局部规则每场 23 段始终同向。
+- [x] **[核对固定方向表](docs/flybrain-exploration.md#baseline-turns)。** 局部规则 19,200 窗、115,200 步全部相同。176 次下一段决策时，横滚角均已与前段指令方向相反。
+- [ ] **P2 · [固定输入历史下的探索驱动](docs/flybrain-spec.md#exploration-input-history)。** 先用手算序列分开验证背景活动、新颖性、习惯化和重置，核对隐藏信息与未来帧隔离。模型及新场地另行登记。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 
