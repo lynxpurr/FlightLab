@@ -377,6 +377,21 @@ python -B -X utf8 tests/exploration_readout_depth.py "$d/depth.json"
 
 沿用[本轮报告目录](#readout-run)，两次输出字节一致，SHA-256 为 `d0c37a5e05d46fc71201c43d225db8ecf239f26ba14f9a00c564be9305836706`。这些持续差异由外部计数产生，没有模型或驾驶参与。
 
+<a id="checkpoint-run"></a>
+### 在已提交的窗间保存与恢复
+
+[断点接口](../tests/exploration_checkpoint.py)按[规格 §11.25.11](flybrain-spec.md#exploration-checkpoint)（`5c43a50`）保存四种外部驱动及伪随机对照的状态。每次提交同时推进 12 路，预览和暂停不改变断点。第 k 个断点只覆盖第 0 至 k−1 窗，第 k 窗尚未读入。初始和结束位置也可保存。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-checkpoints-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_checkpoint.py "$d/cuts"
+```
+
+两次各写入 54 个新文件，对应文件字节相同。相同前缀共享内容，只有 41 种不同的断点。不同角度即使映成相同符号也不能互换。[反例](../tests/test_exploration_checkpoint.py)还覆盖错时、伪造计数、类型混用、损坏与重复键。
+
+调用 `Session.restore(raw, prefix)` 时需提供到该位置为止的可信观测前缀。校验逐窗核对时钟和单精度角度摘要，从前缀独立求计数与随机状态，再装入已核对的保存值。恢复后的实例暂停，调用 `resume()` 才能继续提交。校验需要读取整个前缀，不能只靠断点认证数据来源。文件只保存外部算术状态，不包含模拟器或模型。
+
 <a id="stages"></a>
 
 ## 实施与验收

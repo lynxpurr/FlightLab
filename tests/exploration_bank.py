@@ -22,23 +22,27 @@ def single(value):
 BANK_LIMIT = single(math.pi)
 
 
+def observation(frame, i):
+    """Validate one delivery against the next expected decision boundary."""
+    if (not isinstance(frame, dict) or type(frame.get("Window")) is not int or frame["Window"] != i
+            or type(frame.get("Tick")) is not int or frame["Tick"] != i*6):
+        raise ValueError("invalid window or tick")
+    if frame.get("Observed") is True:
+        bank = single(frame.get("Bank"))
+        if not math.isfinite(bank) or abs(bank) > BANK_LIMIT:
+            raise ValueError("non-finite or out-of-range bank")
+        return bank
+    if frame.get("Observed") is False and "Bank" not in frame:
+        return "H"
+    raise ValueError("invalid observation")
+
+
 def observe(frames, windows):
     """Project one delivered, validated binary32 angle or H. Reject tail loss."""
     if type(windows) is not int or windows <= 0:
         raise ValueError("invalid horizon")
     for i, frame in zip(range(windows), frames, strict=True):
-        if (not isinstance(frame, dict) or type(frame.get("Window")) is not int or frame["Window"] != i
-                or type(frame.get("Tick")) is not int or frame["Tick"] != i*6):
-            raise ValueError("invalid window or tick")
-        if frame.get("Observed") is True:
-            bank = single(frame.get("Bank"))
-            if not math.isfinite(bank) or abs(bank) > BANK_LIMIT:
-                raise ValueError("non-finite or out-of-range bank")
-            yield i, bank
-        elif frame.get("Observed") is False and "Bank" not in frame:
-            yield i, "H"
-        else:
-            raise ValueError("invalid observation")
+        yield i, observation(frame, i)
 
 
 def quantize(bank):

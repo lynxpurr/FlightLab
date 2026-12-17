@@ -38,6 +38,12 @@ def encoded(prefix):
     return rows
 
 
+def random_step(state):
+    state = (state ^ (state*8192)) % 2**32
+    state ^= state//131072
+    return (state ^ (state*32)) % 2**32
+
+
 def sample(values):
     # All registered angles are exact multiples of 1/16 radian.
     frames, symbols, runs = [], [], {name: [] for name in PATHS+CONTROLS}
@@ -52,9 +58,7 @@ def sample(values):
         frames.append(frame)
         symbols.append(x)
         rows = encoded(symbols)
-        state = (state ^ (state*8192)) % 2**32
-        state ^= state//131072
-        state = (state ^ (state*32)) % 2**32
+        state = random_step(state)
         controls = (0, (.5, .5, -.5, -.5)[i % 4], state % 2 - .5, 0 if x == "H" else float(v+v))
         for name, value in zip(CONTROLS, controls, strict=True):
             rows[name] = expected_row(i, None, value)

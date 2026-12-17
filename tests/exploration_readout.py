@@ -1,11 +1,11 @@
 """Registered arithmetic readouts on artificial bank observations. No commands."""
 import argparse
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
 from exploration_bank import observe, quantize
-from exploration_baseline_audit import directions
-from exploration_drive import Drive, MODES, save
+from exploration_drive import MODES, State, advance, save
 from exploration_layers import window_differences
 
 PLAN = "3015526cbf0a1c6f316e3b59e1868d593cf67c58df2810a589abbe613dcce5c9"
@@ -34,22 +34,45 @@ def decision(i, yaw, stimulus=None):
                 Limited=axes(min(1, max(-1, yaw))), Command=None)
 
 
+@dataclass(frozen=True)
+class ReadoutState:
+    drives: tuple[State, ...] = tuple(State() for _ in MODES)
+    random_state: int = 65001
+
+    @property
+    def window(self):
+        return self.drives[0].window
+
+
+def evaluate(state, bank):
+    """Compute all twelve rows together. Adoption of the next state commits the window."""
+    i, symbol = state.window, quantize(bank)
+    rows, after = {}, []
+    for mode, before in zip(MODES, state.drives, strict=True):
+        if before.window != i:
+            raise ValueError("unsynchronized drive")
+        stimulus, next_state = advance(mode, before, symbol)
+        after.append(next_state)
+        for name, read in (("Direct", direct), ("Gain", gain)):
+            rows[name+"."+mode] = decision(i, read(stimulus), list(stimulus))
+
+    # Carry the actual xorshift32 state so a restart never replays the generator.
+    seed = state.random_state
+    seed ^= (seed << 13) & 0xffffffff
+    seed ^= seed >> 17
+    seed ^= (seed << 5) & 0xffffffff
+    rows["Silent"] = decision(i, 0)
+    rows["Clock"] = decision(i, .5 if i % 4 < 2 else -.5)
+    rows["Random"] = decision(i, .5 if seed & 1 else -.5)
+    rows["Continuous"] = decision(i, 0 if bank == "H" else 2*bank)
+    return (symbol, rows), ReadoutState(tuple(after), seed)
+
+
 def stream(inputs, windows):
-    """The two encoded readouts share a delivered stimulus, never the raw angle."""
-    drives = {mode: Drive(mode) for mode in MODES}
-    random = directions(65001, 1)
-    for i, bank in observe(inputs, windows):
-        symbol = quantize(bank)
-        rows = {}
-        for mode, drive in drives.items():
-            stimulus = drive.commit(i, symbol)["Stimulus"]
-            rows["Direct."+mode] = decision(i, direct(stimulus), stimulus)
-            rows["Gain."+mode] = decision(i, gain(stimulus), stimulus)
-        rows["Silent"] = decision(i, 0)
-        rows["Clock"] = decision(i, .5 if i % 4 < 2 else -.5)
-        rows["Random"] = decision(i, next(random)/2)
-        rows["Continuous"] = decision(i, 0 if bank == "H" else 2*bank)
-        yield symbol, rows
+    state = ReadoutState()
+    for _, bank in observe(inputs, windows):
+        output, state = evaluate(state, bank)
+        yield output
 
 
 def frames(values):
@@ -82,25 +105,31 @@ def check_plan():
         raise ValueError("readout registration mismatch")
 
 
-def generate():
-    check_plan()
+def sequences():
     base = ["H", 0, 1/8, 1/4, 3/8, 1/2, "H", 1/4]
     within = ["H", 1/16, 0, 3/16, 7/16, 3/4, "H", 5/16]
     across = base.copy()
     across[2] = 3/16
+    return dict(Base=base, Within=within, Across=across)
+
+
+def generate():
+    check_plan()
     cases, fixed, perturbed = [], [], []
     for sign in (1, -1):
-        baseline = record(sign, "Base", base)
-        for case in (baseline, record(sign, "Within", within), record(sign, "Across", across)):
+        for name, values in sequences().items():
+            case = record(sign, name, values)
             cases.append(case)
             runs = case["Runs"]
             for a, b in fixed_pairs():
                 fixed.append(dict(Sign=sign, Variant=case["Variant"], Left=a, Right=b,
                                   **window_differences(runs[a], runs[b]), Applied=None))
-            if case is not baseline:
-                for name, rows in runs.items():
-                    perturbed.append(dict(Sign=sign, Variant=case["Variant"], Path=name,
-                                          **window_differences(baseline["Runs"][name], rows), Applied=None))
+            if name == "Base":
+                baseline = runs
+            else:
+                for path, rows in runs.items():
+                    perturbed.append(dict(Sign=sign, Variant=name, Path=path,
+                                          **window_differences(baseline[path], rows), Applied=None))
     return dict(Format="FLY-003/af-05-readout-v1", Plan=PLAN, Cases=cases, Fixed=fixed, Perturbed=perturbed)
 
 
