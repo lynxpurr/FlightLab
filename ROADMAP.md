@@ -192,7 +192,7 @@
 - [x] **[AF-05 同预算与共同末步比较](docs/flybrain-exploration.md#pair-run)。** 已用人工轨迹验证提前终止、空分母、缺失证据、共同前缀与错配拒绝。
 - [x] **[AF-05 无模型驾驶对照](docs/flybrain-exploration.md#baseline-run)。** 24 场重放、复飞及独立复算通过。按预算末值和共同末步比较，6 对覆盖差反号。局部规则每场 23 段始终同向。
 - [x] **[核对固定方向表](docs/flybrain-exploration.md#baseline-turns)。** 局部规则 19,200 窗、115,200 步全部相同。176 次下一段决策时，横滚角均已与前段指令方向相反。
-- [ ] **P2 · [外部驱动与手算对照](docs/flybrain-spec.md#exploration-input-history)。** 在 `tests` 先写反例，再实现无驱动、背景活动、新颖性与习惯化。10 条八窗序列共 320 个模式窗，30 对，记录每槽首差和未改变项。
+- [x] **[外部驱动与手算对照](docs/flybrain-exploration.md#drive-plan)。** 320 个模式窗、30 对。背景、新颖性与习惯化分别改变 20、29、41 窗的刺激。交替输入下习惯化只改变内部状态。
 - [ ] **P2 · 独立复算与信息隔离。** 核对全部 7,776 条五窗符号序列，另测重置、暂停、饱和、恢复、镜像、缺失证据、旁观字段和未来帧。两次结果须字节相同。
 - [ ] **[评估本机观测映射](docs/flybrain-spec.md#exploration-drive-gates)。** 先查刺激和实际操纵是否有可区分差异，再考虑模型或闭环试飞。新候选和未见布局仍单独登记。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
