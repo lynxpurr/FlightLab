@@ -23,7 +23,7 @@ if (args.FirstOrDefault() == "flybrain")
         else if (args is ["flybrain", "companion", "turns", "recovery", var recoveryModel, var audit, .. var verifyRecovery] &&
             verifyRecovery is [] or ["--verify", _])
             CompanionBatch.Recovery(Directory.GetCurrentDirectory(), recoveryModel, audit, verifyRecovery.LastOrDefault());
-        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback" or "release" or "stop-search" or "delayed" or "fixed" or "channels" or "gaps" or "coefficients" or "switch-time" or "search-readout" or "search-gaps", var turnSource, .. var verifyTurn] &&
+        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback" or "release" or "stop-search" or "delayed" or "fixed" or "channels" or "gaps" or "coefficients" or "switch-time" or "search-readout" or "search-gaps" or "search-factors", var turnSource, .. var verifyTurn] &&
             verifyTurn is [] or ["--verify", _])
             CompanionBatch.Turns(Directory.GetCurrentDirectory(), args[3], turnSource, verifyTurn.LastOrDefault());
         else if (args is ["flybrain", "companion", "search", var searchModel, .. var verifySearch] &&
@@ -189,7 +189,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
-            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback|release|stop-search|delayed|fixed|channels|gaps|coefficients|switch-time|search-readout|search-gaps <AF-02> [--verify <report>]");
+            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback|release|stop-search|delayed|fixed|channels|gaps|coefficients|switch-time|search-readout|search-gaps|search-factors <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion turns recovery <AF-02> <recovery-audit.json> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion search <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion stages <AF-02> <dual> <layouts> <holdout> <visibility> [--verify <report>]");

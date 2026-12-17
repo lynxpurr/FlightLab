@@ -30,8 +30,11 @@ static partial class CompanionBatch
         return direct?.Continuous(x) ?? Teacher(x);
     }
 
+    delegate Steering SearchDecoder(double[] signal, int[] pulses);
+
     static LocalControl LocalSearch(PairSense sense, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null)
+        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null,
+        SearchDecoder? searchDecoder = null)
     {
         if (recovery != null && (!stopSearch || zero != Channel.Full))
             throw new InvalidDataException("MA-04 recovery before restoration");
@@ -70,9 +73,12 @@ static partial class CompanionBatch
             }
         }
 
+        if (searchDecoder != null && (assist != Assist.LastSide || !active || other.Visible || stopSearch))
+            throw new InvalidDataException("MA-04 search decoder outside first search");
         Output DecodeLocal(double[] input, int[] pulses)
         {
-            var lateral = recovery is { } mode ? Recovered(input, pulses, direct, mode) :
+            var lateral = searchDecoder != null ? searchDecoder(input, pulses) :
+                recovery is { } mode ? Recovered(input, pulses, direct, mode) :
                 direct == null ? Teacher(input) : direct.FromCounts(pulses);
             var (requested, applied) = Combine(sense.Own, lateral);
             return new(lateral, requested, applied);
@@ -93,11 +99,12 @@ static partial class CompanionBatch
     }
 
     static Proposal Propose(PairRequest q, SearchState prior, Assist assist, LandmarkFit? direct,
-        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null)
+        bool stopSearch = false, Channel zero = Channel.Full, RecoveryMode? recovery = null,
+        SearchDecoder? searchDecoder = null)
     {
         if (q.Window != prior.Windows || q.Tick != prior.Windows * WindowSteps)
             throw new InvalidDataException("Out-of-order MA-04 search observation");
-        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero, recovery);
+        var p = LocalSearch(q.Sense, prior, assist, direct, stopSearch, zero, recovery, searchDecoder);
         var command = p.Command;
         var applied = command.Applied;
         Adjustment? change = p.Before == null ? null : new(q.Tick, WindowSteps, p.RawBearing, p.Signal[0],
@@ -137,10 +144,16 @@ static partial class CompanionBatch
             };
             var coefficients = swap ? (direct == null ? mode.SwapCoefficients : null) : direct;
             var assist = seat == Seat.A ? a : b;
+            SearchDecoder? decoder = null;
             if (mode.SearchExchange is { } fit && assist == Assist.LastSide &&
                 InFirstSearch(State(seat), TurnHistory(seat), request.Sense.Other))
-                coefficients = direct == null ? fit : null;
-            var proposal = Propose(request, State(seat), assist, coefficients, stopSearch, zero, recovery);
+            {
+                if (mode.Mix == SearchMix.Exchange)
+                    coefficients = direct == null ? fit : null;
+                else
+                    decoder = FactorDecoder(mode.Mix, fit);
+            }
+            var proposal = Propose(request, State(seat), assist, coefficients, stopSearch, zero, recovery, decoder);
             if (mode.Mode != TurnMode.Off)
                 proposal = ApplyTurn(proposal, mode, ObserveTurn(TurnHistory(seat), State(seat), request.Sense.Other));
             if (!clock.Reply(seat, request, new(proposal.Decision.Applied, PairSignal.None))) return false;
@@ -214,9 +227,15 @@ static partial class CompanionBatch
             var coefficients = direct;
             // Rebuild the first loss interval from delivered samples, independently
             // of the online last-seen state and the proposed search direction.
+            SearchDecoder? decoder = null;
             if (mode.SearchExchange is { } searchFit && assist == Assist.LastSide &&
                 previous >= 0 && age <= SearchLimit && !marker.Visible && turn.Returned == null)
-                coefficients = direct == null ? searchFit : null;
+            {
+                // The search symbol (including zero) is exactly count-representable.
+                if (mode.Mix == SearchMix.TQ) decoder = (_, pulses) => Teacher(Differences(pulses));
+                else if (mode.Mix == SearchMix.DC) decoder = (signal, _) => searchFit.Continuous(signal);
+                else coefficients = direct == null ? searchFit : null;
+            }
             if (raw && mode.SwapCoefficients is { } fit)
             {
                 int release = (turn.Returned!.Value + mode.Windows) * WindowSteps;
@@ -226,7 +245,7 @@ static partial class CompanionBatch
                     coefficients = direct == null ? fit : null;
             }
             var proposal = Propose(q, new(log.Count, previous < 0 ? null : previous, sign, memory),
-                raw ? Assist.Off : assist, coefficients);
+                raw ? Assist.Off : assist, coefficients, searchDecoder: decoder);
             if (mode.Mode != TurnMode.Off)
             {
                 proposal = ApplyTurn(proposal, mode, turn);
