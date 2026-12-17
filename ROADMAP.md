@@ -114,6 +114,7 @@
 - [x] **[核对交还边界](docs/flybrain-companion-channels.md#release-windows)。** 两次复算 9,184 个单席窗、4,592 个双机窗，输出字节一致。另用交还后 66,794 窗核回 102 场始终单侧可见、8 场短暂失联、2 场持续失联。
 - [x] **[分解超距](docs/flybrain-companion-channels.md#release-distance)。** 逐步核回四类失败各 18 / 10 / 6 / 4 场，112 对峰值差均核回。8 对判定变化全部在 H05 及镜像。两次复算字节一致。
 - [x] **[检查首个切换窗](docs/flybrain-companion-channels.md#release-probe)。** 224 对固定输入比较中，两轴操纵均改变，满足相邻时长闭环对照的启动条件。
+- [ ] **[验证原路径并比较相邻时长](docs/flybrain-spec.md#companion-release-timing-trials)。** 先核回 90 窗的 112 条记录字节，再新增 89、91 窗各 112 场，对照失联与末段合格变化。
 
 ### 0.49　MA-04 搜索后交还的可见性
 
