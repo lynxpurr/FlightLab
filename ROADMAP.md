@@ -186,7 +186,7 @@
 
 ### 0.50　AF-05 计分与后续工作
 
-**本地验证（2026-12-17）。** 本轮 Python 标准库 213 项、研究环境 48 项通过。引擎沿用 `381faeb` 的验证，Native 1,058 项，含 PyChrono 的集成检查共 1,256 项。AF-05 的 24 场均为 Native，另计于 [MA-04 的 6,172 场](docs/flybrain-companion-release.md#inventory)之外。AF-05 复飞文件及独立复算的重复输出均逐字节一致。
+**本地验证（2026-12-17）。** 本轮 Python 标准库 218 项（其中 `test_exploration*.py` 52 项）、研究环境 48 项通过。引擎沿用 `381faeb` 的验证，Native 1,058 项，含 PyChrono 的集成检查共 1,256 项。AF-05 的 24 场均为 Native，另计于 [MA-04 的 6,172 场](docs/flybrain-companion-release.md#inventory)之外。AF-05 复飞文件及独立复算的重复输出均逐字节一致。
 
 - [x] **[AF-05 无模型网格计分](docs/flybrain-exploration.md#grid-run)。** 完成逐格停留、覆盖、重访和航程复算，2,401 条人工线段的访问顺序与独立计时结果相同。
 - [x] **[AF-05 同预算与共同末步比较](docs/flybrain-exploration.md#pair-run)。** 已用人工轨迹验证提前终止、空分母、缺失证据、共同前缀与错配拒绝。
@@ -195,7 +195,8 @@
 - [x] **[外部驱动与手算对照](docs/flybrain-exploration.md#drive-plan)。** 320 个模式窗、30 对。背景、新颖性与习惯化分别改变 20、29、41 窗的刺激。交替输入下习惯化只改变内部状态。
 - [x] **[独立复算与信息隔离](docs/flybrain-exploration.md#drive-audit)。** 核对全部 7,776 条五窗序列、155,520 个模式窗，重置、暂停、饱和、恢复、镜像、缺失拒绝和信息隔离通过。两次报告字节一致。
 - [x] **[合成横滚角映射](docs/flybrain-exploration.md#bank-run)。** 16 对扰动、5,832 条三窗边界历史通过。跨档后新颖性和习惯化的刺激差延续到下一窗。
-- [ ] **P2 · [读出与操纵的分层复算](docs/flybrain-spec.md#exploration-readout-plan)。** 先用合成记录测读出未变、限幅抵消、提交尚未生效及截断。分列各层首差，缺少证据单列。新候选、模型接入和未见布局仍须事先独立登记。
+- [x] **[合成记录的分层计数](docs/flybrain-exploration.md#layer-run)。** 四对手填记录验证读出未变、限幅抵消、提交尚未生效及末窗截断。未测层与无差异分列。
+- [ ] **P2 · [读出对照设计](docs/flybrain-spec.md#exploration-readout-plan)。** 先明确读出权限、状态、时序和对照，再核对真实读出的各层首差。新候选、模型接入和未见布局仍须事先独立登记并本地提交。
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
 
