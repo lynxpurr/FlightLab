@@ -260,7 +260,32 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_drive*.py" 
 
 [额外反例](../tests/test_exploration_drive_audit.py)覆盖各可见值连用 64 窗后撤除 3 窗、暂停与未提交重试、不同前史后重置、镜像、改动旁观字段与未来帧。尝试提前读取下一帧会触发测试失败。漏窗、重复、错配、刺激或首差篡改、布尔值冒充整数均遭拒绝。穷举只保留汇总和至多五个失败样例。两次从头生成的详表与复算摘要各自字节一致，摘要 SHA-256 为 `f0a36eb46574e5c4077c15641af912da118f403ce063fd9c2683f4c6b1f125dd`。原登记、24 场报告及批次清单的哈希复核通过。
 
-**限制。** 历史差异来自外部状态机。没有接入模型、读出或实际操纵，不能推断神经记忆、飞行行为或覆盖变化。[下一步](flybrain-spec.md#exploration-drive-gates)先固定本机观测到符号的映射和独立重放方法。
+**限制。** 历史差异来自外部状态机。没有接入模型、读出或实际操纵，不能推断神经记忆、飞行行为或覆盖变化。以下只把人工角度映为符号。
+
+<a id="bank-run"></a>
+### 哪些横滚角变化会传到刺激槽
+
+[映射与复算](../tests/exploration_bank.py)按[事先固定的约定](flybrain-spec.md#exploration-bank)（`4936b35`）模拟本机在决策前送达的单精度横滚角。每 6 个物理步一窗，无额外延迟。角度绝对值 ≤ 0.125 弧度归为 0，≥ 0.375 弧度归为同号 2，中间归为同号 1。显式未观察时不携带角度，缺帧拒绝。以下序列来自人工设定，未读取原试飞。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-bank-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_bank.py "$d/results.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration_bank.py" -v
+```
+
+六条八窗序列含两种方向，四模式共 192 个模式窗、16 对。参照的正向符号为 `H00122H1`，同档扰动从第 1 窗起有 6 个角度值不同，8 对的符号和刺激都相同。跨档只将第 2 窗从 1/8 改到 3/16 弧度，符号变为 `H01122H1`。镜像取反，方向槽互换。下表列出跨档的 8 对结果，窗号从 0 起。
+
+| 模式 | 刺激不同的窗号 | 发生变化的槽 |
+|---|---|---|
+| Off | 2 | 对应方向 |
+| Background | 2 | 对应方向，背景槽不变 |
+| Novelty | 2、3 | 第 2 窗的方向槽，两窗的新颖槽 |
+| Habituation | 2、3 | 两窗的存在槽和对应方向槽 |
+
+**第 3 窗的角度已相同，历史差异仍可见。** 第 2、3 窗的新颖槽从参照的 0、8 变为 8、0，习惯化存在槽从 6、8 变为 8、6。第 4 窗起四种模式的刺激均与各自参照相同。这只说明本例中一次跨档能影响下一窗。
+
+[分界反例](../tests/test_exploration_bank.py)另含两个分界值与紧邻的单精度数、镜像、零值、满量程、角度端点和 H。18 项组成的 5,832 条三窗历史共 69,984 个模式窗，区间判定和前缀复算与逐窗输出一致。两次报告逐字节相同，SHA-256 为 `5965f03242f36fc5b45d9c8055e6343875da009b77718135d8c92cbcbcbb35c7`。读出、限幅及实际操纵仍未测，见[后续验证计划](flybrain-spec.md#exploration-readout-plan)。
 
 <a id="stages"></a>
 
@@ -283,7 +308,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_drive*.py" 
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应。待验证读出、操纵、共同末步和同预算覆盖 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)。待验证读出、操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
