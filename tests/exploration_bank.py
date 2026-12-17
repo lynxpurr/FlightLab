@@ -22,8 +22,8 @@ def single(value):
 BANK_LIMIT = single(math.pi)
 
 
-def deliver(frames, windows):
-    """Deliver only this window's quantized bank. A known horizon detects tail loss."""
+def observe(frames, windows):
+    """Project one delivered, validated binary32 angle or H. Reject tail loss."""
     if type(windows) is not int or windows <= 0:
         raise ValueError("invalid horizon")
     for i, frame in zip(range(windows), frames, strict=True):
@@ -34,12 +34,20 @@ def deliver(frames, windows):
             bank = single(frame.get("Bank"))
             if not math.isfinite(bank) or abs(bank) > BANK_LIMIT:
                 raise ValueError("non-finite or out-of-range bank")
-            symbol = round(2*min(1, max(-1, bank / .5)))
+            yield i, bank
         elif frame.get("Observed") is False and "Bank" not in frame:
-            symbol = "H"
+            yield i, "H"
         else:
             raise ValueError("invalid observation")
-        yield dict(Window=i, Symbol=symbol)
+
+
+def quantize(bank):
+    return "H" if bank == "H" else round(2*min(1, max(-1, bank / .5)))
+
+
+def deliver(frames, windows):
+    for i, bank in observe(frames, windows):
+        yield dict(Window=i, Symbol=quantize(bank))
 
 
 def interval(value):

@@ -1,4 +1,4 @@
-"""Compare hand-entered AF-05 layer traces. No stimulus-to-command mapping."""
+"""Compare AF-05 synthetic layer traces. No stimulus-to-command mapping."""
 import argparse
 import math
 from pathlib import Path
@@ -63,11 +63,9 @@ def verify(trace):
     return prefix, end
 
 
-def compare(left, right):
-    if verify(left) != verify(right):
-        raise ValueError("mismatched inputs or endpoints")
-    a, b = left["Decisions"], right["Decisions"]
-    result = dict(LastWindowSteps=left["EndStep"]-a[-1]["Tick"])
+def window_differences(a, b):
+    """Count per-channel differences after the caller has established pairing."""
+    result = {}
     for layer in ("Stimulus", *LAYERS):
         if a[0][layer] is None or b[0][layer] is None:
             result[layer] = None
@@ -77,6 +75,14 @@ def compare(left, right):
             key = index if layer == "Stimulus" else name
             changed = [x["Window"] for x, y in zip(a, b, strict=True) if x[layer][key] != y[layer][key]]
             result[layer][name] = dict(FirstWindow=changed[0] if changed else None, DifferentWindows=len(changed))
+    return result
+
+
+def compare(left, right):
+    if verify(left) != verify(right):
+        raise ValueError("mismatched inputs or endpoints")
+    result = dict(LastWindowSteps=left["EndStep"]-left["Decisions"][-1]["Tick"])
+    result.update(window_differences(left["Decisions"], right["Decisions"]))
     result["Applied"] = None
     if left["Applied"] and right["Applied"]:
         result["Applied"] = {}

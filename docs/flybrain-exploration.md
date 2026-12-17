@@ -306,6 +306,32 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_layers.py" 
 
 上述命令沿用[映射检查](#bank-run)中新建的报告目录。首差与不同次数按刺激槽和控制轴分别记录。`LastWindowSteps` 列出末窗实际有几步记录。未测层返回 `null`，与已测但无差异的 0 次分开。[反例](../tests/test_exploration_layers.py)还覆盖部分缺失、伪造刺激、限幅不符、错时和操纵错配。两次报告逐字节一致，SHA-256 为 `6cdcde9637eafd9a59ed63b3dc0b3972b4ac12e51613d4b91d776270b8ee20bf`。检查只验证计数逻辑，实际读出和闭环操纵尚未测试。
 
+<a id="readout-run"></a>
+### 量化和限幅分别消除了哪些差异
+
+按[合成读出登记](flybrain-exploration-readout-plan.md)（`10aff9f`），[读出程序](../tests/exploration_readout.py)用上面的六条人工横滚角序列计算偏航值。Direct 把正负刺激之差除以 8。Gain 在背景或新颖槽触发时将这个值加倍。两者均无内部记忆，不能读角度、时钟或外部计数。每条读出分别配四种驱动，另有静默、时序、伪随机和连续角度四路对照。读出限于 ±1，提交与操纵留空。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-readout-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_readout.py "$d/traces.json"
+```
+
+6 条序列 × 12 路 × 8 窗，共 576 个读出窗。固定输入下有 84 对。下表列出参照序列各路相对自身 Off 的偏航差异，镜像只改变方向。窗号从 0 起。
+
+| 读出和驱动 | 原始读出不同的窗号 | 限幅后不同的窗号 |
+|---|---|---|
+| Direct 背景或新颖性 | 无 | 无 |
+| Gain 背景 | 4 | 无 |
+| Gain 新颖性 | 3、4、7 | 3、7 |
+| Direct 或 Gain 习惯化 | 5 | 5 |
+
+第 4 窗正向参照的未放大读出为 1，加倍后为 2，限幅把它变回 1。第 5 窗重复同一符号，习惯化把 1 降为 0.75，限幅后仍可区分。
+
+**另有 48 对角度扰动。** 同档变化只影响连续角度对照，原始值有 6 窗不同，限幅后剩 5 窗。跨档时，八条刺激路径在第 2 窗都不同。到第 3 窗，只有 Gain 新颖性和两条习惯化仍不同。静默、固定时序和伪随机在两种扰动下均不变。[手算与隔离测试](../tests/test_exploration_readout.py)还核对镜像、撤除与重现、随机流重置及后窗隔离。
+
+两次详表字节一致，SHA-256 为 `c06d881af6cf91c8a7c98b49aca027d142e9b80940c3e2b523e6280201d023fc`。不能把人为规定的放大或外部状态解释为神经效应。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -327,7 +353,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_layers.py" 
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。待验证实际读出、操纵、共同末步和同预算覆盖 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)，尚未验证实际操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
