@@ -106,7 +106,11 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 首次失联前与搜索期间
+### P2 · 0.49　MA-04 搜索期和交还后的方位中断
+
+- [ ] **[分离完整场余量与中断损失](docs/flybrain-spec.md#companion-search-gaps)。** 复用搜索期交换的 28 场完整参照，另飞两个延时共 56 场，逐方向核回四场结果、配对差与合格变化。
+
+### 0.49　MA-04 首次失联前与搜索期间
 
 - [x] **[核对早期读出](docs/flybrain-spec.md#companion-early-readout)。** 对两种来源轨迹的相同输入比较读出，在首次失联前和失联搜索期间分别检查横向操纵、限幅与搜索填入。[23,588 个搜索窗](docs/flybrain-companion-channels.md#early-readout)只量化方位均无影响，两读出逐窗有差。标准库 125 项、研究环境 48 项通过。
 - [x] **[失联期闭环对照](docs/flybrain-spec.md#companion-search-readout)。** 新飞 28 场，只在本席首次失联搜索时互换横向读出。[逐场核对](docs/flybrain-companion-channels.md#search-readout-results)共同前缀、重见与交还时机距，复飞并独立复算。
