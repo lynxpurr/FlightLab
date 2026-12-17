@@ -744,11 +744,11 @@ FLY-001 保留 `obs[12]`、四路 `u` 与独立的 v1 入口。[协议 v2](flybr
 
 ## 11　自主探索与多机互动
 
-**状态与范围。** 以下项目均限 FlightLab 本地虚拟飞行。[AF-01](flybrain-exploration.md#first) 已提供无窗口入口、分段记录和独立复算。零输入及预录输入均不使用神经模型。[AF-02](flybrain-landmarks.md) 已冻结开发候选，验证有纵向辅助的方向响应。[MA-01](flybrain-interaction.md#results) 已验证两架规则飞机的反馈。[MA-02](flybrain-encounter.md#results) 已用可见标记验证单个神经实例与规则同伴的响应。[MA-03](flybrain-twin.md#results) 已验证双实例共飞。[MA-04](flybrain-companion.md#matrix) 已验证外部方位记忆对规则教师和冻结读出的影响，直传逐帧复现本批神经闭环。[MA-04 留出](flybrain-companion.md#holdout)未见重聚。[AF-03～04](flybrain-avoidance.md) 已验证图像输入，原版横穿仍有接触。[v4](#bearing)在登记布局中通过两层判据，使用外部辅助。[v5](#timing)缩短等待后未达到无冲突直行目标。[v6](#rate-trial)在另一批布局仍未达标。[固定等待复核](#wait-cost)显示，较晚开放有净距代价。尚无 AF-02 地标任务独立留出或自发合作证据。第 6～7 节的平飞 E1～E4 和第 10 节的海岸 CT 系列继续按原口径验收。任务、控制权和神经贡献分别报告。
+**状态与范围。** 以下项目均限 FlightLab 本地虚拟飞行。[AF-01](flybrain-exploration.md#first) 已提供无窗口入口、分段记录和独立复算。零输入及预录输入均不使用神经模型。[AF-02](flybrain-landmarks.md) 已冻结开发候选，验证有纵向辅助的方向响应。[MA-01](flybrain-interaction.md#results) 已验证两架规则飞机的反馈。[MA-02](flybrain-encounter.md#results) 已用可见标记验证单个神经实例与规则同伴的响应。[MA-03](flybrain-twin.md#results) 已验证双实例共飞。[MA-04](flybrain-companion.md#matrix) 已验证外部方位记忆对规则教师和冻结读出的影响，直传逐帧复现本批神经闭环。[MA-04 留出](flybrain-companion.md#holdout)未见重聚。[AF-03～04](flybrain-avoidance.md) 已验证图像输入，原版横穿仍有接触。[v4](#bearing)在登记布局中通过两层判据，使用外部辅助。[v5](#timing)缩短等待后未达到无冲突直行目标。[v6](#rate-trial)在另一批布局仍未达标。[固定等待复核](#wait-cost)显示，较晚开放有净距代价。[AF-05](#exploration-turns) 已核回局部规则与固定表操纵相同，尚未检验神经探索驱动。尚无 AF-02 地标任务独立留出或自发合作证据。第 6～7 节的平飞 E1～E4 和第 10 节的海岸 CT 系列继续按原口径验收。任务、控制权和神经贡献分别报告。
 
 | 项目 | 研究问题 | 进入条件与证据 |
 |---|---|---|
-| [FLY-003 自主探索](flybrain-exploration.md) | 不指定航向和终点时，局部感觉会怎样改变飞机的选择？ | 已验证无航门空场和有辅助的地标响应。[视觉避让](flybrain-bearing-v4.md#results)已完成横穿、恢复和无冲突分层评测。[提前判断](#timing)与[区间速率](#rate-trial)均未通过联合要求。[等待复核](#adaptive-wait)未覆盖未定冲突，四轴控制待验证 |
+| [FLY-003 自主探索](flybrain-exploration.md) | 不指定航向和终点时，局部感觉会怎样改变飞机的选择？ | 已验证无航门空场和有辅助的地标响应。[视觉避让](flybrain-bearing-v4.md#results)已完成横穿、恢复和无冲突分层评测。[提前判断](#timing)与[区间速率](#rate-trial)均未通过联合要求。[等待复核](#adaptive-wait)未覆盖未定冲突。[AF-05](#exploration-controls) 无模型对照已完成，探索驱动与四轴控制待验证 |
 | [FLY-004 多机互动](flybrain-interaction.md) | 同伴的响应能否改变下一次选择？ | 已复算双规则、单神经实例和双神经实例对照。[失去同伴后的方向选择](flybrain-companion.md)已有开发对照，首次独立留出未见重聚或持续结伴。双机避让待验证 |
 | FLY-005 记忆与适应 | 同一当前观测下，改变历史是否影响后续行为？ | 先做 [AF-07](flybrain-exploration.md#stages) 的分项重置。外部记忆、神经动态、在线学习分别立项，另设未见环境检验迁移 |
 | FLY-006 长期生态观察 | 多个独立实例能否长时运行，行为是否随个体和环境变化？ | 依赖 AF-08 耐久与 [MA-05](flybrain-interaction.md#two-brains) 扩容记录。先核对分段衔接、重复运行与资源上限，再设计长期观察 |

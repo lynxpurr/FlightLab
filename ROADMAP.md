@@ -10,7 +10,9 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)已完成 24 场本地试飞。[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)已完成 24 场、329,784 个物理步。局部规则每场都保持首段转向方向。下一项是[固定输入历史检查](docs/flybrain-spec.md#exploration-input-history)。这些工作只在本地开发分支，尚未发布。
+
+**已集成与本地补充**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。[相邻时长对照](docs/flybrain-companion-channels.md#release-timing)保留原 90 窗设置。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -182,7 +184,9 @@
 
 **独立评测暂缓。** 当前只验证已见条件下的单侧反馈，双向互动和独立泛化均未证明。若进入正式试验，在抽取未见布局、生成参考或采集前单独提交候选、布局划分、对照、判据和预算。
 
-### 0.50　AF-05 计分与暂缓项
+### 0.50　AF-05 计分与后续工作
+
+**本地验证（2026-12-17）。** 截至 `381faeb`，Native 1,058 项，含 PyChrono 的集成检查共 1,256 项，Python 标准库 189 项、研究环境 48 项通过。AF-05 的 24 场均为 Native，另计于 [MA-04 的 6,172 场](docs/flybrain-companion-release.md#inventory)之外。AF-05 复飞文件及独立复算的重复输出均逐字节一致。
 
 - [x] **[AF-05 无模型网格计分](docs/flybrain-exploration.md#grid-run)。** 完成逐格停留、覆盖、重访和航程复算，2,401 条人工线段的访问顺序与独立计时结果相同。
 - [x] **[AF-05 同预算与共同末步比较](docs/flybrain-exploration.md#pair-run)。** 已用人工轨迹验证提前终止、空分母、缺失证据、共同前缀与错配拒绝。
@@ -323,7 +327,7 @@
 | 已集成 · 独立闭环 | [v6 区间速率](docs/flybrain-rate-v6.md#results) | Q02 相对 Drift 新增双向恢复，Q07 失去无冲突直行。无新增失败方向，联合目标未达标 |
 | 已集成 · 等待代价 | [强制等待至第 23～32 窗](docs/flybrain-wait-cost.md#results) | 8 个已见冲突方向均在第 23 窗净距最大。等到第 32 窗少 2.75～5.64 米，不能按固定速率外推 |
 | 复核 · 0.46 | [延迟与等时对照](docs/flybrain-spec.md#adaptive-wait) | 逐窗决定与覆盖反例已验证。未覆盖未定冲突，新布局须另行登记 |
-| P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#stages) 分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
+| P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#baseline-run) 已有无模型基线，接下来分开检查背景活动、新颖性和习惯化 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |
 
