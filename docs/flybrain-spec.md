@@ -1,10 +1,12 @@
 # FlightLab · FlyBrain 果蝇连接组自动驾驶实验规格
 
-**FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.49　|　2026-12-17　|　研究功能未发布**
+**FLY-001～004 实验与 FLY-005～006 研究提案　|　规格修订 0.50　|　2026-12-17　|　研究功能未发布**
+
+**0.50 本地开发**　[AF-05 无模型驾驶对照](#exploration-controls)已完成 24 场。按预算末值与共同末步计算，6 对覆盖差反号。未使用神经网络，尚未验证场景反馈或空间记忆。
 
 **0.49 已合入开发分支**　[MA-04 逐场失败表](flybrain-companion.md#stages)已复算三批 312 场及补充 16 场。176 场分离确认后没有重见。[已见条件搜索](#companion-search)在 H02～H08 观察到重聚。后续增加[本机转向辅助](flybrain-companion-turns.md#matrix)后，部分方向达到持续结伴。[撤除标记](flybrain-companion-turns.md#feedback)显示，接管后该批航迹不依赖同伴的后续标记。[交还后保留失联搜索](#companion-release)时，没有完整镜像对持续达标。交还后停止搜索，最后方位组两种驾驶各有 5/7 对达标。[延迟撤除标记](#companion-late)显示后续单侧反馈影响末段维持。[分通道对照](#companion-channels)表明交还并停搜后，单清方位就能复现整枚撤除的航迹。[短时中断](#companion-gaps)中恢复方位后仍有末段超距。[固定输入量化复算](#companion-quantization)已核对 33,344 个单机窗。
 
-**0.49 本地补充**　[方位恢复后的量化对照](#companion-recovery)已完成 420 场。直传 5 秒组中，恢复后改为全连续仍失去 H04、H05 及镜像。只量化机体时另失去 H06 及镜像，[末段前 33 个端点超距](#companion-recovery-tail)。[恢复时交换系数](#companion-coefficients)另飞 448 场，合格方向不变，相同后续读出下的两种前段仍有余量差。[提前切换读出](#companion-switch-time)新增 196 场，两条路径的完整场和中断场余量差均以交还前一项最大。[按同一步对齐](#companion-clock-alignment)后，14 个方向的机距差均在交还后操纵生效前反转。[搜索期交换](#companion-search-readout)与[搜索后中断](#companion-search-gaps)新增 84 场。直传起飞时，搜索期用教师使 5 秒组中断合格数恢复到 10/14，完整场余量增加更多。[固定输入分解](#companion-search-factors)复算 47,172 窗。[单因素闭环](#companion-search-factor-trials)另飞 168 场，换系数对重见时间的影响随机体表示而变。[可见性复核](#companion-search-visibility)发现 224 对中有 10 对的实际操纵未受中断影响。[AF-05 探索基线](#exploration-next)仍为提案。未登记新候选或新布局。
+**0.49 本地补充**　[方位恢复后的量化对照](#companion-recovery)已完成 420 场。直传 5 秒组中，恢复后改为全连续仍失去 H04、H05 及镜像。只量化机体时另失去 H06 及镜像，[末段前 33 个端点超距](#companion-recovery-tail)。[恢复时交换系数](#companion-coefficients)另飞 448 场，合格方向不变，相同后续读出下的两种前段仍有余量差。[提前切换读出](#companion-switch-time)新增 196 场，两条路径的完整场和中断场余量差均以交还前一项最大。[按同一步对齐](#companion-clock-alignment)后，14 个方向的机距差均在交还后操纵生效前反转。[搜索期交换](#companion-search-readout)与[搜索后中断](#companion-search-gaps)新增 84 场。直传起飞时，搜索期用教师使 5 秒组中断合格数恢复到 10/14，完整场余量增加更多。[固定输入分解](#companion-search-factors)复算 47,172 窗。[单因素闭环](#companion-search-factor-trials)另飞 168 场，换系数对重见时间的影响随机体表示而变。[可见性复核](#companion-search-visibility)发现 224 对中有 10 对的实际操纵未受中断影响。[相邻时长对照](#companion-release-timing-trials)补飞 224 场，保留 90 窗参照。未登记新候选或新布局。
 
 **0.48 开发进展**　[CT-10 独立闭环](flybrain-coast-topology.md#paired-results)已完成 440 个回合。保留直连的三张重排图使用原读出或各自重新拟合的读出时，均在两引擎各通过 20/20，零接触。L1 改变了操纵和净距，原图未显示通过率优势。
 
@@ -58,6 +60,7 @@
 | FLY-004 · [MA-02 单脑与 NPC](flybrain-encounter.md#results) | 两个镜像初态 × 神经与直传 × 7 种条件 | 28 场已复算。仅 NPC 发起扰动时出现双向操纵差异。直传复现全部 14 组双机航迹 |
 | FLY-004 · [MA-03 双脑共飞](flybrain-twin.md#results) | 两实例隔离复现、7 场神经共飞和 1 场直传 | 2,980 个神经窗重算通过。两机都响应同伴反馈，直传复现互相可见时的双机状态与操纵 |
 | FLY-004 · [60 秒连续共飞](flybrain-twin.md#free) | 同一初态延长到 7,200 步，每机 1,200 窗 | 最小净距 16.80 m，交错后双方均未重见。固定场景的开发观察，未作独立留出 |
+| FLY-003 · [AF-05 无模型基线](flybrain-exploration.md#baseline-run) | 24 场空场试飞，8 组，含镜像和重复 | 8 场零输入越界，其余 16 场到时，均未重访 |
 | FLY-004 · [MA-04 方位记忆](flybrain-companion.md#matrix) | 规则教师首批，固定输入，预录和实时同伴，原场与四种扩展布局及其镜像 | 本机转向改变。主实验 76 对神经与直传双机状态逐帧相同，无重见。Shallow 的接触另作[单侧视野诊断](flybrain-companion.md#visibility) |
 | FLY-004 · [MA-04 独立留出](flybrain-companion.md#holdout) | 8 组新几何及镜像，192 场完整结束 | 记忆全开与全关均为 0/8 组重聚，未达到预登记目标。96 对神经与直传状态一致 |
 | FLY-004 · [MA-04 已见布局开发](flybrain-companion-release.md#inventory) | 搜索 780 场，九批已集成 4,632 场，本地补充 1,540 场，含重复条件 | 最后方位组双方转弯后交还并停搜，教师和直传末段合格各 10/14。延迟持续清方位后各 0/14。只观察到单侧反馈 |
@@ -551,6 +554,7 @@ $env:FLIGHTLAB_BRAIN_B1 = $model
 | 本地完成 · 0.49 | [提前切换横向读出](#companion-switch-time) | 196 场、112 对。直传起飞且交还 5 秒后中断，交还时切教师合格 8/14，中断开始才切合格 4/14 |
 | 本地完成 · 0.49 | [恢复时交换横向系数](#companion-coefficients) | 448 场与前一批对应条件逐一核对。交换系数没有改变任何方向的末段判定 |
 | 本地完成 · 0.49 | [恢复后的量化对照](#companion-recovery) | 84 场原记录复算 56 对。420 场闭环含 84 场参照，224 对独立复算，两轮输出一致。四种表示均未挽回原来丢失的四个方向 |
+| 本地完成 · 0.50 对照 | [AF-05 无模型驾驶](#exploration-controls) | 8 组 24 场，24 对复算。共同末步下，局部规则比随机多覆盖 2 对、少覆盖 6 对 |
 | 本地完成 · 0.50 计分 | [AF-05 水平网格](#exploration-grid) | 人工轨迹已核回覆盖、重访和停留。[等时配对](#exploration-pairs)已验证早停和证据缺失 |
 
 [平飞归因](flybrain-attribution-v1.json)与[反馈留出](flybrain-holdout-v1.json)分别登记。M6 与海岸协议验证不以 E3 得到正面结果为前提。
@@ -1505,3 +1509,5 @@ X01～X08 已用于本轮评测。后续新版本须先登记未见几何、配�
 [登记 `901347f`](flybrain-exploration-baseline-plan.md)固定已见 Native 空场、两种初始航向、两条随机流、两个首转符号和三个驾驶，8 组共 24 场。每场最多 120 秒。以本机段首横滚角决定局部规则转向，幅度和时段与随机驾驶相同。8 组都比较零输入到随机、零输入到局部规则、随机到局部规则。重复条件保留，不当作独立样本。先核对共同末步的新增覆盖，再列预算末值和时长。无模型参与，不改变 AF-01 入口或原始记录。
 
 使用 `FlyBrain.cmd explore baseline` 采集并逐场从初态重放，`FlyBrain.cmd explore baseline --verify "<目录>"` 从初态复飞并逐字节比对。核对登记文件、批次清单和每场文件。复算从物理端点独立重建转向时段、终止与计分。
+
+**[实测结果](flybrain-exploration.md#baseline-run)。** 24 场共 329,784 步。零输入 8 场在 103.525 秒越界，随机与局部规则各 8 场飞满 120 秒。按共同末步比较，随机比零输入多覆盖 6 对、少覆盖 2 对，局部规则比零输入多覆盖和少覆盖各 4 对。局部规则比随机多覆盖 2 对、少覆盖 6 对。没有重访。结果含重复和镜像，不能认定学会探索。

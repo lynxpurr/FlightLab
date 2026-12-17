@@ -1,8 +1,8 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-16 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
+2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)，等时驾驶对照仍为提案。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)与[24 场无模型驾驶对照](#baseline-run)。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -103,9 +103,9 @@
 同一观察期限内，提前结束后覆盖数保持末值，另报共同飞行时段的配对结果。正式试验前登记布局划分、可访问边界、网格大小、接近半径、主指标、最小有意义差异和失败规则。若只能观察到输入变化、随机漫游或直传同分，按相应证据报告。保留负结果，禁止从开发场景选择最有利的航迹作结论。
 
 <a id="baseline"></a>
-## AF-05　无模型计分与对照计划
+## AF-05　无模型计分与驾驶对照
 
-[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。第 1 项和第 2 项的配对计分已在人工轨迹上验收。[无模型驾驶对照](flybrain-exploration-baseline-plan.md)已独立登记，试飞与复飞入口见[规格 §11.25.3](flybrain-spec.md#exploration-controls)。
+[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。前两项已完成。[无模型驾驶对照](flybrain-exploration-baseline-plan.md)已独立登记，试飞与复飞入口见[规格 §11.25.3](flybrain-spec.md#exploration-controls)。
 
 | 顺序 | 交付 | 验收样例与边界 |
 |---|---|---|
@@ -157,6 +157,38 @@ python -B -m unittest discover -s tests -p "test_exploration*.py" -v
 
 [手算反例](../tests/test_exploration_pairs.py)使用边长 1 米的四格直线场，起点在第一格中心，预算 3 步。左侧 1 步到第三格中心后接触，右侧每步向前一格。按预算末值右侧多覆盖 1 格，按共同第 1 步右侧少覆盖 1 格。两次运行输出字节相同。
 
+<a id="baseline-run"></a>
+### 无风空场驾驶对照
+
+本地实验按[登记](flybrain-exploration-baseline-plan.md)（`901347f`）和[规格 §11.25.3](flybrain-spec.md#exploration-controls)执行。[Native 入口](../tests/ExplorationBaseline.cs)在 `2dd556e` 采集。沿用 AF-01 初态和物理规则，驾驶不能读取位置、场地边界、计分或配对记录。俯仰和油门变化率固定为零，保留游戏的配平和阻尼。每个非零驾驶从第 100 窗起每 5 秒转向 2 秒。随机驾驶从固定随机流取方向，局部规则根据每段首窗的横滚角选择方向。
+
+```powershell
+.\FlyBrain.cmd explore baseline
+.\FlyBrain.cmd explore baseline --verify "<本次目录>"
+python -B tests/exploration_baseline_audit.py "<本次目录>" "<新复算报告>.json"
+```
+
+逐场重放从初态重新计算命令并推进，复飞逐字节比对全部 24 份日志及清单。[独立复算](../tests/exploration_baseline_audit.py)从每个决策窗的姿态四元数复核横滚角（绝对差不超过 10⁻⁶ 弧度），重建随机流、命令和每步实际操纵，检查终止顺序及各场重复条件。再按原始物理端点[配对计分](#pair-run)。本批共 329,784 个物理步，复飞字节一致。两次复算输出相同。
+
+| 驾驶 | 场数及终止 | 飞行秒数 | 水平航程（公里） | 预算末值覆盖格数 | 每公里新增格数 |
+|---|---|---:|---:|---:|---:|
+| 零输入 | 8 场越界 | 103.525 | 10.353 | 80 | 7.631 |
+| 随机转向 | 8 场到时 | 120 | 11.416～11.436 | 90～96 | 7.783～8.321 |
+| 局部规则 | 8 场到时 | 120 | 11.488 | 91～92 | 7.834～7.921 |
+
+**同一场比较两种末步。** 每行 8 对，按右侧减左侧。零输入均在第 12,423 步越界，对应的共同末步比较在该步截止。其余配对都取第 14,400 步。下表差值以不同已访可达格数计，分母同为 15,625 格。
+
+| 左侧 → 右侧 | 共同末步差 | 共同末步增加 / 持平 / 减少 | 预算末值差 | 反号对数 |
+|---|---:|---:|---:|---:|
+| 零输入 → 随机转向 | −2～+3 | 6 / 0 / 2 | +10～+16 | 2 |
+| 零输入 → 局部规则 | −1～+1 | 4 / 0 / 4 | +11～+12 | 4 |
+| 随机转向 → 局部规则 | −4～+2 | 2 / 0 / 6 | −4～+2 | 0 |
+
+零输入对随机的两对反号都来自种子 65002，初始航向与登记的初始符号同号。零输入对局部规则的四对反号都在航向和初始符号相反时出现。转向驾驶飞得更久，按共同末步看，两者都有少于零输入的场次。24 场均无重访。局部规则每场的 23 段始终朝同一侧转向。镜像和重复运行不增加独立样本数，空场覆盖不能证明驾驶会依据场景选择方向。
+
+- 本批 `summary.json` 的 SHA-256 为 `c0c612d735767d77c5fee14706c24daa7d0016decc8b7fe0e2bbd03fb18c5aef`。
+- 独立复算输出的 SHA-256 为 `6f872cc7ba6c481fcc7240a3f6160ba0eaf267c7b7d386d141c52a09f5457e69`。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -183,4 +215,4 @@ python -B -m unittest discover -s tests -p "test_exploration*.py" -v
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
 | AF-09 贡献归因 | 汇总新布局的配对结果，核对每项对照预算，分别判断感觉、辅助、神经动态与连接结构的贡献 |
 
-AF-05 及后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。
+AF-05 已完成无模型基线，探索驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。

@@ -147,6 +147,10 @@ python setup.py
 
 这里的转向来自预录操纵。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
 
+## 无模型探索计分（AF-05，本地开发）
+
+`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。提前越界会影响覆盖差，报告同时列出两场都还在飞行时的比较。
+
 ## 地标与转向（AF-02）
 
 [AF-02](https://github.com/lynxpurr/FlightLab/pull/8) 已合入开发分支。运行 `.\FlyBrain.cmd landmarks check`，可用四种无模型策略观察移除或交换地标的影响。用 `.\FlyBrain.cmd landmarks report "<本次目录>"` 复算并生成交互航迹图。另有[冻结神经网络的本机对照与复现说明](docs/flybrain-landmarks.md)。

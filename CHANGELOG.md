@@ -2,7 +2,14 @@
 
 ## 开发中 · 尚未发布
 
+### FlyBrain 0.50 本地开发 · 无模型探索计分
+
+- [AF-05 网格与配对计分](docs/flybrain-exploration.md#pair-run)分别核对覆盖、重访、停留、航程及提前终止。2,401 条人工线段的停留时间与独立复算相符。
+- [`explore baseline`](docs/flybrain-exploration.md#baseline-run)完成 24 场无模型驾驶对照。6 对覆盖差在对齐时长后反号，尚未验证神经探索能力。
+
 ### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
+
+- [交还时刻对照](docs/flybrain-companion-channels.md#release-timing)核回 112 条原记录，补飞 224 场，提前或推迟一窗均未增加合格方向。
 
 - [交还可见性复算](docs/flybrain-companion-channels.md#search-visibility)区分没有可见方位、清零后脉冲不变与实际操纵改变，逐项核对全部 224 个中断配对。
 - [`companion turns search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补齐搜索期横向系数与机体量化的两种交叉组合。新增 168 场，四种组合共 336 场独立复算，另核对 47,172 个固定输入搜索窗。
