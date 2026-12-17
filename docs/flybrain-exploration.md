@@ -105,7 +105,7 @@
 <a id="baseline"></a>
 ## AF-05　无模型计分与对照计划
 
-[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。第 1 项已在人工轨迹上验收。后续具体场景和预算留给独立登记。
+[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。第 1 项和第 2 项的配对计分已在人工轨迹上验收。后续具体场景和预算留给独立登记。
 
 | 顺序 | 交付 | 验收样例与边界 |
 |---|---|---|
@@ -140,6 +140,22 @@ python -B -m unittest discover -s tests -p test_exploration_grid.py -v
 航程 300 米，0.5 秒，依次经过四格，停留时间为 1/12、1/6、1/6、1/12 秒。可达格覆盖 3/3，起点之外新增 2 格，约 6.667 格/公里。跨格 3 次，重访 0 次。未跨格时 `RevisitFraction` 留空，零航程时 `NewPerKm` 留空。仅最后一次 `Boundary` 终止允许端点落在图外，`OutsideSeconds` 记录界外秒数。
 
 [九组测试](../tests/test_exploration_grid.py)另覆盖 49 个半格间距端点组成的 2,401 条有向线段（含静止）。这些线段的网格交点时刻分母最多为 6，均可整分 60。另用 60 段等时中点采样核对各段的访问顺序和逐格停留时间，两种算法结果一致。该检查没有接入驾驶、启动模型或新增试飞。
+
+<a id="pair-run"></a>
+### 同预算及共同末步配对
+
+[配对复算器](../tests/exploration_pairs.py)在每份[网格输入](#grid-run)上另需驾驶标识 `Pilot`、环境标识 `Environment`、随机流标识 `RandomStream`（三者均为非空字符串）、正整数 `BudgetSteps` 和初态对象 `Initial`。初态至少含 X、Z，须与第 0 步一致。每对严格核对全部初态字段、环境、随机流、网格、频率和预算。取右侧减左侧。
+
+```powershell
+python -B tests/exploration_pairs.py "<左轨迹>.json" "<右轨迹>.json" "<新配对报告>.json"
+python -B -m unittest discover -s tests -p "test_exploration*.py" -v
+```
+
+- `Budget` 保留各自实际终点的统计。只有 `Complete` 必须飞满，`Contact`、`Boundary`、`Takeover`、`Fault` 和 `Exit` 保留实际原因及步数。提前结束后覆盖不再变化，不向时间、航程或停留加值。
+- `Common` 取两个实际末步的较小值，两条轨迹均包含该端点。被截短的一侧标为 `Prefix`，实际终止原因在外层保留。比值有任一侧未定义时，其差也留空。
+- 证据缺失用计划元数据加 `End="Missing"`、`Frames=[]` 明示，保留另一侧的记录，差值与共同时间比较留空。损坏的文件、缺步和错配直接报错。
+
+[手算反例](../tests/test_exploration_pairs.py)使用边长 1 米的四格直线场，起点在第一格中心，预算 3 步。左侧 1 步到第三格中心后接触，右侧每步向前一格。按预算末值右侧多覆盖 1 格，按共同第 1 步右侧少覆盖 1 格。两次运行输出字节相同。
 
 <a id="stages"></a>
 
