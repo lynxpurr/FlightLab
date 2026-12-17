@@ -108,7 +108,7 @@ def compact(p):
     return result
 
 
-def analyze(stream, entries, hashes, weights):
+def analyze(stream, entries, hashes, weights, visit=None):
     # Revisit one condition at a time. The 84 references physically precede all
     # interventions. Seek using checked member boundaries to bound peak memory.
     offsets = {}
@@ -152,6 +152,8 @@ def analyze(stream, entries, hashes, weights):
                     delta = contrast(old, new, earliest)
                     check_prefix(old, new, delta)
                     p[name] = delta
+                if visit is not None:
+                    visit(p, x, y)
                 block.append(p)
                 p["VersusOriginal"] = difference(p["DeltaMargin"], block[0]["DeltaMargin"])
             pairs.extend(block)
@@ -160,7 +162,7 @@ def analyze(stream, entries, hashes, weights):
     return pairs, contrasts
 
 
-def audit(model, gaps, trials):
+def audit(model, gaps, trials, visit=None):
     hashes = sources(gaps)
     s = read(trials / "summary.json")
     require(s["Format"] == "FLY-004/ma-04-turns-recovery-v1" and s["GapWindows"] == 20 and
@@ -171,7 +173,7 @@ def audit(model, gaps, trials):
     entries = s["Entries"]
     require(len(entries) == s["Flights"] == 420 and s["Rows"] == 448 and s["Pairs"] == 224, "matrix")
     with (trials / "samples.jsonl.gz").open("rb") as stream:
-        pairs, contrasts = analyze(stream, entries, hashes, weights)
+        pairs, contrasts = analyze(stream, entries, hashes, weights, visit)
     for p, saved in zip(pairs, read(trials / "pairs.json"), strict=True):
         require(compact(p) == saved, "pair " + p["Gap"]["Key"])
     rows = groups(pairs)

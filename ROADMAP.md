@@ -36,7 +36,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地 · 0.49 补充 | [方位恢复后的量化](docs/flybrain-companion-channels.md#recovery-results) | `7033430` 重建 56 对，`0fb1282` 完成 420 场闭环和逐字节复飞。独立复算 224 对。Native 964 项、含 PyChrono 1,162 项、Python 单测 104 项通过 |
+| 本地 · 0.49 补充 | [方位恢复后的量化](docs/flybrain-companion-channels.md#recovery-results) | `7033430` 重建 56 对，`0fb1282` 完成 420 场闭环和逐字节复飞。`4eac9c3` 独立复算 224 对。完成末段诊断后，Native 964 项、含 PyChrono 1,162 项、Python 标准库 108 项和研究环境 48 项通过 |
 | 已集成 · 0.49 补充 | [固定观测量化对照](docs/flybrain-companion-channels.md#quantization) | `d58ff9e` 核对 33,344 个交还后单机窗，两次输出一致，Python 单测 91 项通过。无新增飞行 |
 
 <details>
@@ -104,13 +104,12 @@
 
 ### P2 · 0.49　MA-04 方位恢复后的距离余量
 
-[§11.24.7 试飞前设计](docs/flybrain-spec.md#companion-recovery)保留全部 28 个已见条件。先确认在恢复前两场的距离已经相差多少，再检验恢复后的横向输入量化会怎样改变末段余量。
+[§11.24.7](docs/flybrain-spec.md#companion-recovery)保留全部 28 个已见条件。固定各驾驶系数，恢复后的量化改变末段距离余量，没有一种表示能挽回直传 5 秒组丢失的四个方向。
 
 - [x] **[重建恢复时刻](docs/flybrain-companion-channels.md#recovery)。** 84 场原记录、56 对，两次复算逐字节一致。直传 5 秒组丢失的四个方向在恢复采样步已相差约 4.2 或 12.1 厘米。
 - [x] **[验证切换与原路径](docs/flybrain-companion-channels.md#recovery-run)。** 已测固定输入、异步、暂停、共同提交与重置。84 场原路径逐行指纹相同。
 - [x] **[完成闭环与独立复算](docs/flybrain-companion-channels.md#recovery-results)。** 另飞 336 场，含参照共 420 场。复飞和独立复算均逐字节一致。224 对中保持 142、丢失 18、新增 0、均未合格 64。直传 5 秒组只量化机体时另失去 H06 及镜像。
-
-- [ ] **[复核超距区间与峰值时刻](docs/flybrain-spec.md#companion-recovery-tail)。** 沿用同批 420 场，核对 224 对的超距起止、完整区间与峰值错位。只做事后诊断。
+- [x] **[复核超距区间与峰值时刻](docs/flybrain-companion-channels.md#recovery-tail)。** 同批 224 对中有 49 对峰值时刻错开。H06 两方向只在末段开头超距，回到范围内后只剩 567 个完整区间。事后诊断未另飞。
 
 ### 0.49　MA-04 已完成的开发验证
 
