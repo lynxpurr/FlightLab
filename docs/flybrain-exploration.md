@@ -2,7 +2,7 @@
 
 2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)与[分段重放](#checkpoint-audit)。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)、[分段重放](#checkpoint-audit)与[长记录复算](#segment-audit)。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -440,6 +440,29 @@ python -B -X utf8 tests/exploration_segment_storage.py "$d/segments" --resume
 
 **进程中断实测。** 前两批的 84 个文件逐一相同。第三批在写第 35 段时只写入临时文件的前 575 字节，刷新进程缓冲后退出。重启核验前 34 段，再写余下 50 段，所有正式文件与完整批次字节相同，前 34 段修改时间未变。[自动测试](../tests/test_exploration_segment_storage.py)还覆盖刷新失败、同名文件保护、已完成目录重试和跨组缺段。测试只覆盖进程退出与注入的写入故障，不能推断突然断电时的持久性。
 
+<a id="segment-audit"></a>
+### 从头恢复和逐段续验分别读了多少窗
+
+在上节完整写入或补齐之后，另起进程运行[长记录复算](../tests/exploration_segments_audit.py)。已存在的报告不会被覆盖。
+
+```powershell
+python -B -X utf8 tests/exploration_segments_audit.py "$d/segments" "$d/results.json"
+```
+
+复算按窗号重新构造人工角度。每段末，从第 0 窗恢复的会话、从上次边界续验的会话和连续运行的会话，三者的断点字节相同。每个非终点边界还核对恢复后第一窗的符号、12 路读出和后继断点。共核回 84 个段末、80 个首窗和 960 个读出窗，没有给终点补窗。同一方向换段宽，最终断点相同。
+
+| 方向 | 段宽（窗） | 段数 | 从头恢复交付窗数 | 其中重复 | 逐段续验交付窗数 | 其中重复 | 首窗读出数 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 正向 | 127 | 33 | 71,155 | 67,056 | 4,099 | 0 | 384 |
+| 正向 | 512 | 9 | 22,531 | 18,432 | 4,099 | 0 | 96 |
+| 镜像 | 127 | 33 | 71,155 | 67,056 | 4,099 | 0 | 384 |
+| 镜像 | 512 | 9 | 22,531 | 18,432 | 4,099 | 0 | 96 |
+| 合计 | | 84 | 187,372 | 170,976 | 16,396 | 0 | 960 |
+
+计数器在校验器实际取用观测时才累加，不计写入、连续运行对照和首窗探针。每组有 4,099 个不同窗号，重复分段和镜像不增加独立样本。以正向 127 窗为例，完整恢复每次从第 0 窗读到段末，首窗读了 33 次。逐段续验每窗只读一次。冷启动仍须从头逐段验证一次。这里没有测量磁盘读取、用时或内存。
+
+[手算与反例](../tests/test_exploration_segments_audit.py)覆盖末段不足一段、每段仅一窗、终点无探针以及读出或后继状态偏离。即使为篡改的习惯化计数重新计算断点摘要，[增量校验仍会拒绝](../tests/test_exploration_segments.py)。两批完整写入与一批中断续写的报告逐字节相同，Python 3.12 与 3.14 复算一致。报告 SHA-256 为 `a998e5b9d53f262ac8ab02818eca06bd640b83352783d9b373d50b6a7de6dca1`。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -461,7 +484,7 @@ python -B -X utf8 tests/exploration_segment_storage.py "$d/segments" --resume
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)与[分段重放](#checkpoint-audit)，尚未验证实际操纵、共同末步和同预算覆盖 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)与[增量校验](#segment-audit)，尚未验证实际操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |

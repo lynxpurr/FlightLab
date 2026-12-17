@@ -1,5 +1,6 @@
 """Segment checks start at a verified boundary, never at an untrusted file."""
 from copy import deepcopy
+from hashlib import sha256
 from itertools import product
 import json
 import unittest
@@ -8,7 +9,7 @@ from unittest.mock import patch
 from exploration_checkpoint import Session
 from exploration_drive_audit import count
 from exploration_readout import frames, stream
-from exploration_segments import Boundary
+from exploration_segments import Boundary, encode
 
 
 class SegmentTests(unittest.TestCase):
@@ -78,6 +79,20 @@ class SegmentTests(unittest.TestCase):
                 left.follow(bad, inputs[2:], 6)
         self.assertEqual(left.checkpoint, prior)
         self.assertEqual(left.follow(raw, inputs[2:], 6).window, 6)
+
+    def test_recomputed_checksum_cannot_authorize_changed_counts(self):
+        inputs = frames([.25, .25, "H", .25])
+        root = Boundary()
+        left = root.follow(root.build(inputs[:2]), inputs[:2], 2)
+        raw = left.build(inputs[2:])
+        record = json.loads(raw)
+        counts = record["Checkpoint"]["Drives"]["Habituation"]["Counts"]
+        self.assertEqual(counts[3], 2)
+        counts[3] = 1
+        record["CheckpointSHA256"] = sha256(encode(record["Checkpoint"])).hexdigest()
+        with self.assertRaises(ValueError):
+            left.follow(encode(record), inputs[2:], 4)
+        self.assertEqual(left.follow(raw, inputs[2:], 4).window, 4)
 
     def test_wrong_branch_same_bin_and_incomplete_inputs(self):
         source = frames([0, .25, .5, "H"])
