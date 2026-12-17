@@ -8,7 +8,8 @@
 - [`explore baseline`](docs/flybrain-exploration.md#baseline-run)完成 24 场无模型驾驶对照。6 对覆盖差在对齐时长后反号，局部规则的横向操纵与[固定方向表](docs/flybrain-exploration.md#baseline-turns)逐步一致，尚未验证神经探索能力。
 - [AF-05 外部驱动复算](docs/flybrain-exploration.md#drive-audit)核对 320 个手算样例模式窗和 155,520 个穷举模式窗。新颖性与习惯化能随输入历史改变刺激，尚未接入驾驶。
 - [合成横滚角映射](docs/flybrain-exploration.md#bank-run)核对 16 对扰动和 5,832 条三窗边界历史。同档扰动未改变刺激，跨档后新颖性与习惯化的差异可延续一窗。
-- [分层计数](docs/flybrain-exploration.md#layer-run)用四对手填记录区分刺激、读出、限幅、命令和生效步的首差。未接入实际读出。
+- [分层计数](docs/flybrain-exploration.md#layer-run)用四对手填记录区分刺激、读出、限幅、命令和生效步的首差。该检查使用手填数值。
+- [离线算术读出](docs/flybrain-exploration.md#readout-audit)验证 132 对样例与 311,040 个穷举读出窗。限幅消除了新颖性增益的一半差异窗。没有连接模型或提交驾驶命令。
 
 ### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
 

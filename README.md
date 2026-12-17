@@ -151,7 +151,7 @@ python setup.py
 
 `.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
 
-[固定输入检查](docs/flybrain-exploration.md#drive-audit)用 Python 标准库复算 7,776 条五窗历史。新颖性和习惯化能在相同窗号、相同当前符号下改变刺激，周期背景仅随时钟变化。检查没有接入模型或飞行控制。
+[固定输入检查](docs/flybrain-exploration.md#drive-audit)用 Python 标准库复算 7,776 条五窗历史。新颖性和习惯化能在相同窗号、相同当前符号下改变刺激，周期背景仅随时钟变化。[算术读出对照](docs/flybrain-exploration.md#readout-audit)进一步核对了哪些差异能通过限幅。检查没有接入模型或飞行控制。
 
 ## 地标与转向（AF-02）
 

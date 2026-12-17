@@ -304,7 +304,7 @@ python -B -X utf8 tests/exploration_layers.py "$d/layers.json"
 python -B -X utf8 -m unittest discover -s tests -p "test_exploration_layers.py" -v
 ```
 
-上述命令沿用[映射检查](#bank-run)中新建的报告目录。首差与不同次数按刺激槽和控制轴分别记录。`LastWindowSteps` 列出末窗实际有几步记录。未测层返回 `null`，与已测但无差异的 0 次分开。[反例](../tests/test_exploration_layers.py)还覆盖部分缺失、伪造刺激、限幅不符、错时和操纵错配。两次报告逐字节一致，SHA-256 为 `6cdcde9637eafd9a59ed63b3dc0b3972b4ac12e51613d4b91d776270b8ee20bf`。检查只验证计数逻辑，实际读出和闭环操纵尚未测试。
+上述命令沿用[映射检查](#bank-run)中新建的报告目录。首差与不同次数按刺激槽和控制轴分别记录。`LastWindowSteps` 列出末窗实际有几步记录。未测层返回 `null`，与已测但无差异的 0 次分开。[反例](../tests/test_exploration_layers.py)还覆盖部分缺失、伪造刺激、限幅不符、错时和操纵错配。两次报告逐字节一致，SHA-256 为 `6cdcde9637eafd9a59ed63b3dc0b3972b4ac12e51613d4b91d776270b8ee20bf`。这一步只验证计数逻辑。下节单独计算读出，未接入闭环操纵。
 
 <a id="readout-run"></a>
 ### 量化和限幅分别消除了哪些差异
@@ -331,6 +331,29 @@ python -B -X utf8 tests/exploration_readout.py "$d/traces.json"
 **另有 48 对角度扰动。** 同档变化只影响连续角度对照，原始值有 6 窗不同，限幅后剩 5 窗。跨档时，八条刺激路径在第 2 窗都不同。到第 3 窗，只有 Gain 新颖性和两条习惯化仍不同。静默、固定时序和伪随机在两种扰动下均不变。[手算与隔离测试](../tests/test_exploration_readout.py)还核对镜像、撤除与重现、随机流重置及后窗隔离。
 
 两次详表字节一致，SHA-256 为 `c06d881af6cf91c8a7c98b49aca027d142e9b80940c3e2b523e6280201d023fc`。不能把人为规定的放大或外部状态解释为神经效应。
+
+<a id="readout-audit"></a>
+### 相同符号的历史差异能否通过限幅
+
+[独立复算](../tests/exploration_readout_audit.py)从以 1/16 弧度为单位的原始角度重建 576 个样例读出窗及全部 132 对比较。另把五窗符号历史中的每个可见 x 映到 x/4 弧度，H 保持未观察。每窗从原始符号前缀求符号大小、重复衰减和加倍条件，直接计算预期偏航，与逐窗实现对照。沿用上一节的新目录。
+
+```powershell
+python -B -X utf8 tests/exploration_readout_audit.py "$d/traces.json" "$d/results.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration_readout*.py" -v
+```
+
+7,776 条五窗历史 × 8 路，共 311,040 个读出窗，全部相符。下表每路 38,880 窗，差异窗相对同读出的 Off 计算。将窗号和当前符号相同的记录归为一组，共 30 组。组内有多个偏航值时，说明仅靠窗号和当前符号无法复现这组输出。
+
+| 路径 | 原始差异窗 | 限幅后差异窗 | 限幅消除窗 | 有历史差异的组数，原始 → 限幅后 |
+|---|---:|---:|---:|---:|
+| 两路 Off、Direct 背景、Direct 新颖性，各路 | 0 | 0 | 0 | 0 → 0 |
+| Gain 背景 | 10,368 | 5,184 | 5,184 | 0 → 0 |
+| Gain 新颖性 | 22,464 | 11,232 | 11,232 | 16 → 8 |
+| Direct 习惯化、Gain 习惯化，各路 | 3,696 | 3,696 | 0 | 16 → 16 |
+
+**有读出差异不一定需要历史。** 背景增益仅由时钟触发，给定当前符号和窗号就能重建结果。新颖性在符号为 ±2 时把幅度从 1 放大到 2，限幅后与未放大相同。符号为 ±1 时幅度从 0.5 到 1，差异得以保留。习惯化只会降低幅度，单组最多有四个不同值。
+
+[反例](../tests/test_exploration_readout_audit.py)覆盖漏窗、伪造读出、伪造提交、错配和篡改首差，含可见零值的数值类型。两次摘要字节一致，SHA-256 为 `647502beb926a67f5260962a717d22ebb5d28af9daf79f99d40cda31fc674e6d`。穷举历史包含重复前缀，计数只描述这些合成输入，不代表实际飞行中的发生概率。
 
 <a id="stages"></a>
 
