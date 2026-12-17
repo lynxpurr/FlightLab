@@ -61,6 +61,9 @@ if (args.FirstOrDefault() == "flybrain")
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), target);
         else if (args is ["flybrain", "landmarks", "verify" or "recompute" or "report", var evidenceDir])
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), evidenceDir, true, args[2] == "recompute", args[2] == "report");
+        else if (args is ["flybrain", "explore", "baseline", .. var baselineArgs] &&
+            baselineArgs is [] or ["--verify", _])
+            ExplorationBaseline.Run(Directory.GetCurrentDirectory(), baselineArgs.LastOrDefault());
         else if (args is ["flybrain", "explore", "check"])
             ExplorationBatch.Record(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "explore", "observe"] or ["flybrain", "explore", "observe", "--fast"])
@@ -184,6 +187,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd explore baseline [--verify <batch>]");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
             Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates|rate-windows|adaptive <batch> <AF-02> | avoid wait-cost|verify-cost <v6> <AF-02> <cost-dir> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
@@ -395,6 +399,7 @@ passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Nat
 passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
+passed += ExplorationBaseline.Checks();
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += VisionChecks.Run();
 passed += ExplorationBatch.AvoidanceChecks(Directory.GetCurrentDirectory());

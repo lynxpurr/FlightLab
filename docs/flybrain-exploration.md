@@ -105,7 +105,7 @@
 <a id="baseline"></a>
 ## AF-05　无模型计分与对照计划
 
-[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。第 1 项和第 2 项的配对计分已在人工轨迹上验收。后续具体场景和预算留给独立登记。
+[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。第 1 项和第 2 项的配对计分已在人工轨迹上验收。[无模型驾驶对照](flybrain-exploration-baseline-plan.md)已独立登记，试飞与复飞入口见[规格 §11.25.3](flybrain-spec.md#exploration-controls)。
 
 | 顺序 | 交付 | 验收样例与边界 |
 |---|---|---|
