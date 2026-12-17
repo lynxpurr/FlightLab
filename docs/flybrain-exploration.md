@@ -2,7 +2,9 @@
 
 2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)、[外部驱动的合成输入复算](#drive-audit)、[分段重放](#checkpoint-audit)、[长记录复算](#segment-audit)与[合成采样](#sampling)。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)已随 [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 合入，AF-04 未新增正式留出。
+
+**0.50 本地开发**　[AF-05 进度与复核入口](#baseline) · [24 场驾驶结果](#baseline-run) · [合成驱动](#drive-audit) · [算术读出](#readout-audit) · [中断恢复](#segment-recovery) · [采样时刻](#sampling) · [下一项验收](flybrain-spec.md#exploration-ownership)
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -71,7 +73,7 @@
 
 ## 每一轴由谁控制
 
-每个控制窗先记录当前机体与场景，再从局部观测生成刺激。网络连续推进，读出给出它负责的动作。每轴仅有一个来源，记录限幅前、限幅后及真正送入物理引擎的值。关闭教学自动驾驶，保留并披露游戏固有的配平、阻尼和回正。接管优先于外部动作。
+下表描述有模型参与的分阶段目标。AF-05 的合成读出尚未接入这些控制轴。每个控制窗先记录当前机体与场景，再从局部观测生成刺激。网络连续推进，读出给出它负责的动作。每轴仅有一个来源，记录限幅前、限幅后及真正送入物理引擎的值。关闭教学自动驾驶，保留并披露游戏固有的配平、阻尼和回正。接管优先于外部动作。
 
 | 阶段 | 模型控制 | 外围控制与可作结论 |
 |---|---|---|
@@ -103,16 +105,24 @@
 同一观察期限内，提前结束后覆盖数保持末值，另报共同飞行时段的配对结果。正式试验前登记布局划分、可访问边界、网格大小、接近半径、主指标、最小有意义差异和失败规则。若只能观察到输入变化、随机漫游或直传同分，按相应证据报告。保留负结果，禁止从开发场景选择最有利的航迹作结论。
 
 <a id="baseline"></a>
-## AF-05　无模型计分与驾驶对照
+## AF-05　无模型试飞、合成输入与复核入口
 
-[规格 §11.25](flybrain-spec.md#exploration-next)从无模型评分开始。先把飞行时间、可达区域和每公里新增覆盖分开，避免把飞得更久直接解释为更会探索。前两项已完成。[无模型驾驶对照](flybrain-exploration-baseline-plan.md)已独立登记，试飞与复飞入口见[规格 §11.25.3](flybrain-spec.md#exploration-controls)。
+按[规格 §11.25](flybrain-spec.md#exploration-next)，24 场 Native 空场试飞只比较零输入、随机转向和局部规则。后续离线检查使用人工输入，没有在这 24 场里启用外部驱动。比较覆盖时分别列出时间、可达区域和每公里新增格数，避免把飞得更久解释为更会探索。
 
-| 顺序 | 交付 | 验收样例与边界 |
+| 要核对的问题 | 已有记录 | 能得出的结论 |
 |---|---|---|
-| 1 | 从共同物理步重建经过的水平网格。记录网格原点、尺寸、边界归属、可达掩码与访问顺序 | 手算静止、直线跨多格、沿格边、穿过格角、折返、闭合绕圈及镜像。起点只计一次，未跨格时重访占比留空，零航程时每公里指标留空 |
-| 2 | 等时比较零输入、随机转向和局部规则驾驶。记录种子、转向幅度与持续时间、每轴权限和终止原因 | 同初态同随机流复现。提前终止既保留全时限末值，又按共同末步复核。接触、越界和技术失败分列 |
-| 3 | 逐项启停背景活动、新颖性和习惯化，配套静默、直传与连续映射 | 固定本机观测历史后改变隐藏地图、访问计分和未来状态，动作应不变。逐项重置外部状态、相位和神经状态。访问表只供旁观统计 |
-| 4 | 决定是否提出独立评测 | 先列出每个开关改变了哪个输入、动作或覆盖指标。没有可归因的增益就保留负结果。正式新候选或未见布局须在生成参考和采集前单独登记并提交 |
+| 哪种驾驶覆盖更多 | [计分与等时配对](#pair-run)、[已登记试飞](flybrain-exploration-baseline-plan.md)和[方向表复核](#baseline-turns) | 24 对中有 6 对随比较末步改变而反号。8 场局部规则的横向操纵都能由固定表复现 |
+| 历史能否改变读出 | [横滚角映射](#bank-run)、[已登记算术读出](flybrain-exploration-readout-plan.md)和[前史反例](#readout-depth) | 同一当前符号和窗号下，新颖性增益和习惯化仍可改变限幅偏航。记忆来自外部状态 |
+| 分段后能否复现 | [断点重放](#checkpoint-audit)和[长记录复算](#segment-audit) | 54 个短记录断点、84 个长记录段末均与连续运行相符。断点保存外部驱动、伪随机状态、时钟和前缀摘要，不含模型或模拟器状态 |
+| 能否把采样值算作操纵 | [四对手填反例](#layer-run)与[两种合成时钟](#sampling) | 手填值只验证计数方法。算术读出的 `Command` 与 `Applied` 均为 `null`，没有提交或生效证据 |
+
+**只复核离线逻辑。** 在含 0.50 脚本的源码根目录运行以下标准库测试，无需模型、引擎或旧试飞文件。分段写入测试需要临时目录所在文件系统支持硬链接。若要重建报告，按各节命令使用新目录。下文的 `explore baseline` 会另行试飞，`--verify` 会复飞，均不属于本项检查。
+
+```powershell
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration*.py"
+```
+
+**待验证。** [命令归属检查](flybrain-spec.md#exploration-ownership)将用七条手填记录区分被拒、尚未生效、提前结束和接管。接管前后即使数值相同，控制来源也可能已经改变。后续闭环须另按[启动条件](flybrain-spec.md#exploration-drive-gates)处理。固定可见观测历史后，更换隐藏地图、访问计分或未来帧不得改变动作。外部状态、时钟相位和神经状态须分开重置并记录。
 
 <a id="grid-run"></a>
 ### 离线计分与手算样例
@@ -148,7 +158,7 @@ python -B -m unittest discover -s tests -p test_exploration_grid.py -v
 
 ```powershell
 python -B tests/exploration_pairs.py "<左轨迹>.json" "<右轨迹>.json" "<新配对报告>.json"
-python -B -m unittest discover -s tests -p "test_exploration*.py" -v
+python -B -m unittest discover -s tests -p "test_exploration_pairs.py" -v
 ```
 
 - `Budget` 保留各自实际终点的统计。只有 `Complete` 必须飞满，`Contact`、`Boundary`、`Takeover`、`Fault` 和 `Exit` 保留实际原因及步数。提前结束后覆盖不再变化，不向时间、航程或停留加值。
@@ -517,4 +527,4 @@ python -B -X utf8 tests/exploration_sampling.py "$d/traces.json" "$d/sampling.js
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
 | AF-09 贡献归因 | 汇总新布局的配对结果，核对每项对照预算，分别判断感觉、辅助、神经动态与连接结构的贡献 |
 
-AF-05 已完成无模型基线和外部刺激复算，闭环驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。
+AF-05 已完成无模型基线和合成输入下的读出采样。下一项为[合成控制来源检查](flybrain-spec.md#exploration-ownership)，闭环驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。

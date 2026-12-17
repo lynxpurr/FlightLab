@@ -21,7 +21,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
 - **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-17，`develop` 已合入 [PR #16](https://github.com/lynxpurr/FlightLab/pull/16)，当前基线为 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。开发版包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
-- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的命令已合入开发分支。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，本地[规格 0.50](docs/flybrain-spec.md#exploration-controls)已完成 24 场 AF-05 无模型基线和[合成驱动复算](docs/flybrain-exploration.md#drive-audit)。详见[开发任务](ROADMAP.md#flybrain-tasks)。
+- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的命令已合入开发分支。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，本地[规格 0.50](docs/flybrain-spec.md#exploration-next)已完成 24 场 AF-05 无模型基线和[合成读出采样](docs/flybrain-exploration.md#sampling)。详见[当前任务](ROADMAP.md#af05-work)。
 
 ```powershell
 python setup.py
@@ -147,11 +147,11 @@ python setup.py
 
 这里的转向来自预录操纵。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
 
-## 无模型探索计分（AF-05，本地开发）
+## 无模型探索计分与合成读出（AF-05，本地开发）
 
-`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
+以下入口仅在含 0.50 改动的本地源码中可用，尚未合入 `develop`。`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
 
-[固定输入检查](docs/flybrain-exploration.md#drive-audit)用 Python 标准库复算 7,776 条五窗历史。新颖性和习惯化能在相同窗号、相同当前符号下改变刺激，周期背景仅随时钟变化。[算术读出对照](docs/flybrain-exploration.md#readout-audit)进一步核对了哪些差异能通过限幅。[分段重放](docs/flybrain-exploration.md#checkpoint-run)可从已提交窗恢复四种驱动和伪随机对照。[长记录中断恢复](docs/flybrain-exploration.md#segment-recovery)支持核验已有段并补齐尾段。检查没有接入模型或飞行控制。
+[离线检查](docs/flybrain-exploration.md#baseline)只需 Python 标准库，无需重飞。7,776 条五窗历史显示，新颖性和习惯化能在同一窗号、同一当前符号下改变刺激。[算术读出](docs/flybrain-exploration.md#readout-audit)的一部分差异会被限幅消除。[长记录恢复](docs/flybrain-exploration.md#segment-recovery)可核验已有段并补齐尾段。[采样时刻](docs/flybrain-exploration.md#sampling)也会影响记录到的差异。这些合成读出没有控制飞机。
 
 ## 地标与转向（AF-02）
 

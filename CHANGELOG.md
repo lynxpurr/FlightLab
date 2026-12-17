@@ -2,7 +2,7 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.50 本地开发 · 无模型探索计分
+### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 
 - [AF-05 网格与配对计分](docs/flybrain-exploration.md#pair-run)分别核对覆盖、重访、停留、航程及提前终止。2,401 条人工线段的停留时间与独立复算相符。
 - [`explore baseline`](docs/flybrain-exploration.md#baseline-run)完成 24 场无模型驾驶对照。6 对覆盖差在对齐时长后反号，局部规则的横向操纵与[固定方向表](docs/flybrain-exploration.md#baseline-turns)逐步一致，尚未验证神经探索能力。
@@ -13,7 +13,7 @@
 - [回看长度检查](docs/flybrain-exploration.md#readout-depth)表明，固定窗数的后缀无法保证复现习惯化读出，连续三个未观察窗可清除外部计数。
 - [外部状态断点与分段重放](docs/flybrain-exploration.md#checkpoint-audit)核回 54 个断点和 9,331 个合成前缀。完整恢复重现了连续读出，只保存末段可能丢失习惯化计数。
 - [长记录增量校验](docs/flybrain-exploration.md#segment-audit)核回 84 个段末和 960 个首窗读出。写入中断后可在新进程核验已有段并补齐尾段，无须反复读取同一前缀。
-- [限幅读出的采样时刻](docs/flybrain-exploration.md#sampling)比较两种合成时钟下的 49 个截止时刻。终点已有差异的配对数相同，延迟一窗仍会漏掉末窗的差异。
+- [限幅读出的采样时刻](docs/flybrain-exploration.md#sampling)核对两种时钟、49 个末步下的 12,936 次配对比较。延迟一窗时，固定输入与扰动组分别少采到 26 和 2 个差异窗。实际命令和操纵仍未测。
 
 ### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
 
