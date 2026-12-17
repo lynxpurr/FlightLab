@@ -223,6 +223,8 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。三批合计 1,064 场，均为已见条件。用[逐席时钟复算](docs/flybrain-companion-channels.md#clock-alignment)可检查两种驾驶在同一物理步和各自事件步的机距差。
 
+本地的 [`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。五批本地试飞合计 1,148 场，未更改默认驾驶。
+
 ## 参与开发
 
 我们在本仓库持续开发。欢迎从[路线图](ROADMAP.md)中选一个可复现的问题，在 Issues 讨论预期结果，从 `develop` 创建功能分支，并向 `develop` 提交 Pull Request 和验证记录。测试范围与反馈方式见[贡献说明](CONTRIBUTING.md)。项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。外部工具、可选依赖和本地生成资源见[第三方说明](THIRD_PARTY.md)。

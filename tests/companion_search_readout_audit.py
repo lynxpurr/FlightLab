@@ -33,30 +33,40 @@ def schedule(log):
         yield search, turn, exchanged
 
 
-def verify_seat(log, frames, seat, pilot, weights):
+def verify_seat(log, frames, seat, pilot, weights, delay=None):
     require(len(log) == (len(frames)+4)//6, "search seat length")
+    back = events(log)["Returned"]
+    due = None if delay is None or back is None else back + 6*delay
     changed = 0
     for row, (search, turn, exchanged) in zip(log, schedule(log), strict=True):
         marker = delivery(row["Original"], "Full")
         require(marker == row["Delivered"], "search marker")
         direct = (pilot == "Direct") != exchanged
-        decode(row, encode(row["Own"], marker, "Full", search), weights if direct else None, turn)
+        mask = due is not None and due <= row["Tick"] < due+120
+        values = encode(row["Own"], marker, "Bearing" if mask else "Full", search)
+        decode(row, values, weights if direct else None, turn)
         verify_vertical(row)
         require(row["Own"]["Height"] == frames[row["Tick"]][1 if seat == "A" else 5], "search seat height")
         changed += exchanged
     return changed
 
 
-def verify(row, entry, basis, outcome, weights):
+def verify(row, entry, basis, outcome, weights, delay=None):
     data, frames = row["Sample"], row["Geometry"]
     key = basis["Key"] + "-SearchReadout"
+    if delay is not None:
+        require(delay in PROTOCOL["Delays"], "unexpected delay")
+        key += f"-{delay}-Bearing-Gap-20"
     end = entry["End"]
     require(entry["Key"] == data["Key"] == key and entry["Steps"] == len(frames)-1 and
             end in ("Complete", "Contact", "Boundary", "Fault"), "search flight")
     verify_geometry(data, frames, basis["Layout"])
-    counts = {s: verify_seat(data[s], frames, s, basis["Pilot"], weights) for s in "AB"}
-    require(outcome == dict(Key=key, ReturnA=events(data["A"])["Returned"], ReturnB=events(data["B"])["Returned"],
-                            MeetsLimit=tail(data, end)["Pass"]), "search outcome")
+    counts = {s: verify_seat(data[s], frames, s, basis["Pilot"], weights, delay) for s in "AB"}
+    expected = dict(Key=key, ReturnA=events(data["A"])["Returned"], ReturnB=events(data["B"])["Returned"],
+                    MeetsLimit=tail(data, end)["Pass"])
+    if delay is not None:
+        expected.update(Delay=delay, GapWindows=20)
+    require(outcome == expected, "search outcome")
     return data | dict(Frames=frames, End=end), counts
 
 
@@ -88,31 +98,41 @@ def compare(original, changed, counts):
     return report
 
 
-def audit(model, gaps, recovery, trials):
+def flights(model, trials, *, gaps=False):
     s = read(trials / "summary.json")
-    protocol = {k: v for k, v in PROTOCOL.items() if k != "Delays"}
+    stage = "search-gaps" if gaps else "search-readout"
+    delays = PROTOCOL["Delays"] if gaps else [None]
     entries = s["Entries"]
-    require(s["Format"] == "FLY-004/ma-04-turns-search-readout-v1" and s["SearchLimit"] == 600 and
-            all(s[k] == v for k, v in protocol.items()) and s["Flights"] == len(entries) == 28,
-            "search protocol")
+    require(s["Format"] == f"FLY-004/ma-04-turns-{stage}-v1" and s["SearchLimit"] == 600 and
+            all(s[k] == v for k, v in PROTOCOL.items() if k != "Delays") and
+            s["Flights"] == len(entries) == 28*len(delays), "search protocol")
     weights = read(model / "candidate.json", PROTOCOL["FrozenCandidate"])["CountReadout"]
-    pairs = []
+    require(s["Steps"] == sum(e["Steps"] for e in entries) and
+            s["Ends"] == Counter(e["End"] for e in entries), "search totals")
     with (trials / "samples.jsonl.gz").open("rb") as stream:
-        old = controls(model, gaps, recovery)
-        for basis, (layout, pilot, original), entry, outcome in zip(references(), old, entries, s["Outcomes"], strict=True):
-            require((layout, pilot) == (basis["Layout"]["Name"], basis["Pilot"]) and entry["Bytes"] > 0,
-                    "search reference order")
-            changed, counts = verify(member(stream.read(entry["Bytes"])), entry, basis, outcome, weights)
-            pairs.append(dict(Layout=layout, Pilot=pilot, OriginalKey=original["Key"], ExchangeKey=changed["Key"],
-                              **compare(original, changed, counts)))
+        expected = ((b, d) for b in references() for d in delays)
+        for (basis, delay), entry, outcome in zip(expected, entries, s["Outcomes"], strict=True):
+            require(entry["Bytes"] > 0, "empty search member")
+            data = member(stream.read(entry["Bytes"]))
+            run, counts = verify(data, entry, basis, outcome, weights, delay)
+            yield basis, delay, run, counts
         require(stream.read(1) == b"", "trailing search samples")
-    steps = sum(e["Steps"] for e in entries)
-    ends = Counter(e["End"] for e in entries)
-    require(s["Steps"] == steps and s["Ends"] == ends, "search totals")
+
+
+def audit(model, gaps, recovery, trials):
+    protocol = {k: v for k, v in PROTOCOL.items() if k != "Delays"}
+    pairs = []
+    old = controls(model, gaps, recovery)
+    for (basis, _, changed, counts), (layout, pilot, original) in zip(flights(model, trials), old, strict=True):
+        require((layout, pilot) == (basis["Layout"]["Name"], basis["Pilot"]), "search reference order")
+        pairs.append(dict(Layout=layout, Pilot=pilot, OriginalKey=original["Key"], ExchangeKey=changed["Key"],
+                          **compare(original, changed, counts)))
+    steps = sum(p["Exchange"]["Steps"] for p in pairs)
+    ends = Counter(p["Exchange"]["End"] for p in pairs)
     missing = {k: sum(p[seat][k]["ExchangeTick"] is None for p in pairs for seat in "AB")
                for k in ("Lost", "Returned", "Released")}
     return dict(Format="FLY-004/ma-04-search-readout-audit-v1", **protocol, SearchLimit=600,
-                Flights=len(entries), Steps=steps, Rows=2*len(pairs), Pairs=pairs, MissingSeats=missing,
+                Flights=len(pairs), Steps=steps, Rows=2*len(pairs), Pairs=pairs, MissingSeats=missing,
                 Ends={k: ends[k] for k in ("Complete", "Boundary", "Contact", "Fault")})
 
 

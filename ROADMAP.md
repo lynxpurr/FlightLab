@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-17）
 
-**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[四批共 1,092 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**研究进度**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[五批共 1,148 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -36,6 +36,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
+| 本地 · 0.49 补充 | [搜索后中断](docs/flybrain-companion-channels.md#search-gaps-results) | `ace9649` 完成 56 场。新入口下 28 场完整与 56 场中断复飞一致。Native 1,012 项、含 PyChrono 1,210 项、标准库 134 项、研究环境 48 项通过 |
 | 本地 · 0.49 补充 | [首次失联搜索时交换读出](docs/flybrain-companion-channels.md#search-readout-results) | `fe53814` 完成 28 场，四批 1,092 场逐字节复飞通过。Native 1,006 项、含 PyChrono 1,204 项、标准库 130 项、研究环境 48 项通过 |
 | 本地 · 0.49 离线 | [逐席时钟对齐](docs/flybrain-companion-channels.md#clock-alignment) | `842b709` 从 28 场原驾驶参照复算 14 对，输出两次一致。标准库 120 项、研究环境 48 项通过。未新增试飞 |
 | 本地 · 0.49 补充 | [切换时刻](docs/flybrain-companion-channels.md#switch-results) | `188dc7a` 完成 196 场，三批共 1,064 场复飞一致。Native 998 项、含 PyChrono 1,196 项、标准库 115 项、研究环境 48 项通过 |
@@ -106,9 +107,14 @@
 
 2026-12-17 · [规格 0.49](docs/flybrain-spec.md#companion-stages) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
 
-### P2 · 0.49　MA-04 搜索期和交还后的方位中断
+### P2 · 0.49　MA-04 搜索期机体量化与读出系数
 
-- [ ] **[分离完整场余量与中断损失](docs/flybrain-spec.md#companion-search-gaps)。** 复用搜索期交换的 28 场完整参照，另飞两个延时共 56 场，逐方向核回四场结果、配对差与合格变化。
+- [ ] **[固定输入分解](docs/flybrain-spec.md#companion-search-factors)。** 从 56 场完整记录取每席的有效搜索窗，交叉比较两种机体表示和两种系数。两条计算顺序分别核回横滚和偏航差。
+- [ ] **确定单因素闭环条件。** 先核对镜像、符号、限幅和缺失反例，再单独固定切换时钟与对照。继续分列完整场余量和中断后的变化。
+
+### 0.49　MA-04 搜索期和交还后的方位中断
+
+- [x] **[分离完整场余量与中断损失](docs/flybrain-spec.md#companion-search-gaps)。** 复用搜索期交换的 28 场完整参照，另飞两个延时共 56 场，逐方向核回四场结果、配对差与合格变化。[直传 5 秒组](docs/flybrain-companion-channels.md#search-gaps-results)恢复 4 个合格方向，14 个方向的 ΔM 则全部下降。
 
 ### 0.49　MA-04 首次失联前与搜索期间
 
@@ -140,7 +146,7 @@
 
 ### 0.49　MA-04 已完成的开发验证
 
-**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 1,092 场共 5,724 场、40,516,216 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
+**[试飞计数](docs/flybrain-companion-release.md#inventory)。** 已集成九批 4,632 场，加上本地 1,148 场共 5,780 场、40,919,416 个共同物理步，含重复参照。分开统计重聚、连续 5 秒、首次达标后未中断和终场前 5 秒合格。
 
 **持续结伴与持续跟随分开验收。** 原 20 窗记忆的首次留出全开、全关仍各 0/8。已见布局下，最后方位搜索使 H02～H08 的两席再次互见。原搜索重聚后的 15,206 个距离合格帧均不满足航向要求。最后方位组加上定时反向转弯后，部分方向达到持续结伴，首次达标的 5 秒内均为单侧可见。H01 扫视仍受初始方向影响。
 

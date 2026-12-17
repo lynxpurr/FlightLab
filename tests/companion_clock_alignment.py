@@ -84,25 +84,32 @@ def compare(d, t):
                 Overlap=overlap(d["Distance"], t["Distance"], seats))
 
 
-def controls(model, gaps, recovery):
+def controls(model, gaps, recovery, *, include_gaps=False):
     hashes = sources(gaps)
     s = read(recovery / "summary.json")
     require(s["Format"] == "FLY-004/ma-04-turns-recovery-v1" and s["References"] == len(hashes) == 84 and
             all(s[k] == v for k, v in PROTOCOL.items()), "recovery source")
     weights = read(model / "candidate.json", PROTOCOL["FrozenCandidate"])["CountReadout"]
     read(model / "plan.json", PROTOCOL["FrozenPlan"])
-    bases = {b["Key"] + "-Release-Both-Stop-Both": b for b in references()}
+    bases = {}
+    for basis in references():
+        full = basis["Key"] + "-Release-Both-Stop-Both"
+        bases[full] = basis, None
+        if include_gaps:
+            for delay in PROTOCOL["Delays"]:
+                bases[f"{full}-Mask-Both-{delay}-Bearing-Gap-20"] = basis, delay
     with (recovery / "samples.jsonl.gz").open("rb") as stream:
         for (key, digest), entry in zip(hashes.items(), s["Entries"][:84], strict=True):
             require(entry["Key"] == key and entry["Bytes"] > 0, "reference order")
             if key not in bases:
                 stream.seek(entry["Bytes"], 1)
                 continue
-            basis = bases.pop(key)
+            basis, delay = bases.pop(key)
             pilot = basis["Pilot"]
             row = member(stream.read(entry["Bytes"]), digest)
             # The complete original readout never changes, including after R.
-            data = verify_run(row, entry, basis, ORIGINAL[pilot], PROTOCOL["Delays"][0], False, weights)
+            data = verify_run(row, entry, basis, ORIGINAL[pilot], delay or PROTOCOL["Delays"][0],
+                              delay is not None, weights)
             yield basis["Layout"]["Name"], pilot, data
     require(not bases, "missing control")
 

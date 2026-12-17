@@ -2,8 +2,9 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.49 本地开发 · 方位恢复
+### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
 
+- [`companion turns search-gaps`](docs/flybrain-companion-channels.md#search-gaps)新增 56 场，逐方向核对搜索期交换前后各自的完整与中断场。直传起飞的 5 秒组恢复 4 个合格方向，完整场余量增加更多。
 - [`companion turns search-readout`](docs/flybrain-companion-channels.md#search-readout)只在首次失联搜索期切换既有驾驶。新增 28 场完整参照，复飞与独立复算通过。
 - [重见前固定输入复算](docs/flybrain-companion-channels.md#early-readout)核回 28,816 个单机窗，分开统计首次可见前、连续可见与失联搜索期的操纵差异。
 - [重见和交还时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)从原有 28 场复算 14 对，逐步定位交还操纵生效前的机距差反转。
