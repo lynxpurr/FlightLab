@@ -9,6 +9,7 @@ from companion_clock_alignment import align, controls, events
 from companion_coefficients_audit import compare_runs
 from companion_recovery_audit import PROTOCOL, difference, references, save, tail, verify_vertical
 from companion_recovery_trials import member, verify_geometry
+from companion_quantization_audit import steering
 
 
 def schedule(log):
@@ -33,7 +34,14 @@ def schedule(log):
         yield search, turn, exchanged
 
 
-def verify_seat(log, frames, seat, pilot, weights, delay=None):
+def verify_seat(log, frames, seat, pilot, weights, delay=None, mix=None):
+    require(mix in (None, "TQ", "DC"), "unknown search factor")
+
+    def crossed(signal, pulses, _):
+        q = [(a-b)/8 for a, b in zip(pulses[:10:2], pulses[1:10:2])]
+        require(q[:2] == signal[:2] and q[0] in (-1, 0, 1), "search symbol")
+        return steering(q, None) if mix == "TQ" else steering(signal[:5], weights)
+
     require(len(log) == (len(frames)+4)//6, "search seat length")
     back = events(log)["Returned"]
     due = None if delay is None or back is None else back + 6*delay
@@ -44,16 +52,16 @@ def verify_seat(log, frames, seat, pilot, weights, delay=None):
         direct = (pilot == "Direct") != exchanged
         mask = due is not None and due <= row["Tick"] < due+120
         values = encode(row["Own"], marker, "Bearing" if mask else "Full", search)
-        decode(row, values, weights if direct else None, turn)
+        decode(row, values, weights if direct else None, turn, crossed if exchanged and mix else None)
         verify_vertical(row)
         require(row["Own"]["Height"] == frames[row["Tick"]][1 if seat == "A" else 5], "search seat height")
         changed += exchanged
     return changed
 
 
-def verify(row, entry, basis, outcome, weights, delay=None):
+def verify(row, entry, basis, outcome, weights, delay=None, mix=None):
     data, frames = row["Sample"], row["Geometry"]
-    key = basis["Key"] + "-SearchReadout"
+    key = basis["Key"] + "-SearchReadout" + (f"-{mix}" if mix else "")
     if delay is not None:
         require(delay in PROTOCOL["Delays"], "unexpected delay")
         key += f"-{delay}-Bearing-Gap-20"
@@ -61,10 +69,12 @@ def verify(row, entry, basis, outcome, weights, delay=None):
     require(entry["Key"] == data["Key"] == key and entry["Steps"] == len(frames)-1 and
             end in ("Complete", "Contact", "Boundary", "Fault"), "search flight")
     verify_geometry(data, frames, basis["Layout"])
-    counts = {s: verify_seat(data[s], frames, s, basis["Pilot"], weights, delay) for s in "AB"}
+    counts = {s: verify_seat(data[s], frames, s, basis["Pilot"], weights, delay, mix) for s in "AB"}
     expected = dict(Key=key, ReturnA=events(data["A"])["Returned"], ReturnB=events(data["B"])["Returned"],
                     MeetsLimit=tail(data, end)["Pass"])
-    if delay is not None:
+    if mix is not None:
+        expected.update(Mix=mix, Delay=delay, GapWindows=20 if delay else 0)
+    elif delay is not None:
         expected.update(Delay=delay, GapWindows=20)
     require(outcome == expected, "search outcome")
     return data | dict(Frames=frames, End=end), counts
@@ -98,25 +108,32 @@ def compare(original, changed, counts):
     return report
 
 
-def flights(model, trials, *, gaps=False):
+def journal(model, trials, stage):
     s = read(trials / "summary.json")
-    stage = "search-gaps" if gaps else "search-readout"
-    delays = PROTOCOL["Delays"] if gaps else [None]
+    mixes = ("TQ", "DC") if stage == "search-factors" else (None,)
+    delays = {"search-readout": [None], "search-gaps": PROTOCOL["Delays"],
+              "search-factors": [None, *PROTOCOL["Delays"]]}[stage]
     entries = s["Entries"]
     require(s["Format"] == f"FLY-004/ma-04-turns-{stage}-v1" and s["SearchLimit"] == 600 and
             all(s[k] == v for k, v in PROTOCOL.items() if k != "Delays") and
-            s["Flights"] == len(entries) == 28*len(delays), "search protocol")
+            s["Flights"] == len(entries) == 28*len(mixes)*len(delays), "search protocol")
     weights = read(model / "candidate.json", PROTOCOL["FrozenCandidate"])["CountReadout"]
     require(s["Steps"] == sum(e["Steps"] for e in entries) and
             s["Ends"] == Counter(e["End"] for e in entries), "search totals")
     with (trials / "samples.jsonl.gz").open("rb") as stream:
-        expected = ((b, d) for b in references() for d in delays)
-        for (basis, delay), entry, outcome in zip(expected, entries, s["Outcomes"], strict=True):
+        expected = ((b, m, d) for b in references() for m in mixes for d in delays)
+        for (basis, mix, delay), entry, outcome in zip(expected, entries, s["Outcomes"], strict=True):
             require(entry["Bytes"] > 0, "empty search member")
             data = member(stream.read(entry["Bytes"]))
-            run, counts = verify(data, entry, basis, outcome, weights, delay)
-            yield basis, delay, run, counts
+            run, counts = verify(data, entry, basis, outcome, weights, delay, mix)
+            yield basis, mix, delay, run, counts
         require(stream.read(1) == b"", "trailing search samples")
+
+
+def flights(model, trials, *, gaps=False):
+    stage = "search-gaps" if gaps else "search-readout"
+    for basis, _, delay, run, counts in journal(model, trials, stage):
+        yield basis, delay, run, counts
 
 
 def audit(model, gaps, recovery, trials):
