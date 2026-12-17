@@ -2,7 +2,7 @@
 
 2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
-[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)与[24 场无模型驾驶对照](#baseline-run)。
+[PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)在合入后本地验证，AF-04 未新增正式留出。AF-05 已完成[人工轨迹计分](#grid-run)、[24 场无模型驾驶对照](#baseline-run)与[外部驱动的合成输入复算](#drive-audit)。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -232,7 +232,35 @@ python -B tests/exploration_turns.py "<本次目录>" "<独立复算报告>.json
 - 新颖性只改变新颖槽，合计 29/80 窗。`H0011H11` 在第 1、3、6 窗触发，第 5 窗撤除时不触发。
 - 习惯化改变 41/80 窗的存在槽。其中正负槽各有 16 窗不同。`H0011H11` 的存在槽首差在第 2 窗，正向槽首差到第 4 窗才出现。另有 29 窗刺激相同、提交后计数不同。交替序列每个符号的计数都在下次出现前降回 0，八窗刺激全部相同。
 
-运行 `python -B tests/exploration_drive.py "<新详表>.json"` 生成本地详表，已有文件不会被覆盖。每个模式记录输入、提交前后状态与五槽刺激。`AgainstOff` 按槽列出首差与不同窗数，完全相同的槽分别记为 `null` 与 0。详表 SHA-256 为 `c20035b06eab74ac0f3be3b267d44d81e22b26c501ba79fb3a8d31eee6a7cc7f`。下一步从符号前缀独立复算。
+[下方命令](#drive-audit)生成本地详表，已有文件不会被覆盖。每个模式记录输入、提交前后状态与五槽刺激。`AgainstOff` 按槽列出首差与不同窗数，完全相同的槽分别记为 `null` 与 0。详表 SHA-256 为 `c20035b06eab74ac0f3be3b267d44d81e22b26c501ba79fb3a8d31eee6a7cc7f`。
+
+<a id="drive-audit"></a>
+### 相同窗号和当前符号下，历史能否改变刺激
+
+[复算器](../tests/exploration_drive_audit.py)按约定的符号序列独立构造 320 个模式窗和 30 对比较，核对整份详表。再枚举所有五窗历史，每个模式每窗仅用截至当窗的原始符号重建预期行。前三槽按单位增益表查值。习惯化计数从后向前计算，对目标符号记 +1，其他记 −1。每个后缀的和为 s，候选计数区间与 [s, s+3] 求交。从 [0, 3] 开始，上下界相遇即停止，否则取下界对应的零初值。参考值不读取被测状态或前窗输出。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-drive-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/exploration_drive.py "$d/fixtures.json"
+python -B -X utf8 tests/exploration_drive_audit.py "$d/fixtures.json" "$d/results.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration_drive*.py" -v
+```
+
+共 6⁵ = 7,776 条历史，每种模式 38,880 窗，合计 155,520 窗。刺激和提交前后状态均与参考相符。按 **窗号 × 当前符号** 分成 5 × 6 = 30 组，在每组内比较不同前缀的五槽刺激。
+
+| 模式 | 组内有差异 | 单组最多有几种刺激 |
+|---|---:|---:|
+| Off | 0/30 | 1 |
+| Background | 0/30 | 1 |
+| Novelty | 20/30 | 2 |
+| Habituation | 20/30 | 4 |
+
+第 0 窗没有前史，当前为 H 时也不产生新颖性或习惯化刺激。其余 4 × 5 组都能区分历史。例如同在第 1 窗看见 1，`H1` 和 `11` 的新颖槽分别为 8 和 0，习惯化存在槽分别为 8 和 6。周期背景只保留作时序对照。
+
+[额外反例](../tests/test_exploration_drive_audit.py)覆盖各可见值连用 64 窗后撤除 3 窗、暂停与未提交重试、不同前史后重置、镜像、改动旁观字段与未来帧。尝试提前读取下一帧会触发测试失败。漏窗、重复、错配、刺激或首差篡改、布尔值冒充整数均遭拒绝。穷举只保留汇总和至多五个失败样例。两次从头生成的详表与复算摘要各自字节一致，摘要 SHA-256 为 `f0a36eb46574e5c4077c15641af912da118f403ce063fd9c2683f4c6b1f125dd`。原登记、24 场报告及批次清单的哈希复核通过。
+
+**限制。** 历史差异来自外部状态机。没有接入模型、读出或实际操纵，不能推断神经记忆、飞行行为或覆盖变化。[下一步](flybrain-spec.md#exploration-drive-gates)先固定本机观测到符号的映射和独立重放方法。
 
 <a id="stages"></a>
 
@@ -255,10 +283,10 @@ python -B tests/exploration_turns.py "<本次目录>" "<独立复算报告>.json
 | AF-04 等待代价 | [固定等待](flybrain-wait-cost.md#results)中，八个已见冲突方向等到第 32 窗开放比第 23 窗少 2.75～5.64 米净距。[三批网格复盘](flybrain-rates.md#coverage)中，冲突方向没有触发延迟 |
 | AF-04 等时对照 | [6,144 对已见历史](flybrain-rates.md#adaptive-replay)逐条一致，规则驾驶短测核对操纵生效步。[覆盖检查](flybrain-spec.md#adaptive-coverage)未见未定冲突，暂缓 v7 |
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
-| [AF-05 探索驱动](flybrain-spec.md#exploration-input-history) | 分别去除背景活动、新颖性和习惯化，比较同预算覆盖和重访，披露外部驱动 |
+| [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应。待验证读出、操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
 | AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
 | AF-09 贡献归因 | 汇总新布局的配对结果，核对每项对照预算，分别判断感觉、辅助、神经动态与连接结构的贡献 |
 
-AF-05 已完成无模型基线，探索驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。
+AF-05 已完成无模型基线和外部刺激复算，闭环驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。
