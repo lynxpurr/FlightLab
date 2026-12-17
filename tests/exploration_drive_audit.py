@@ -12,18 +12,18 @@ SLOTS = ("Presence", "Positive", "Negative", "Background", "Novelty")
 BASE = {"H": (0, 0, 0), -2: (2, 0, 2), -1: (2, 0, 1), 0: (2, 0, 0), 1: (2, 1, 0), 2: (2, 2, 0)}
 
 
-def count(prefix, target):
+def count(prefix, target, initial=0):
     # Each suffix with signed sum s constrains the final count to [s, s+3]
     # until saturation fixes it. Intersect backwards, including the empty
-    # suffix. If no bounds meet, starting at zero selects the lower bound.
+    # suffix. Otherwise clamp the incoming count shifted by the net sum.
     low, high, total = 0, 3, 0
     for x in reversed(prefix):
         total += 1 if x == target else -1
         low = max(low, total)
         high = min(high, total+3)
         if low == high:
-            break
-    return low
+            return low
+    return min(high, max(low, initial+total))
 
 
 def snapshot(mode, prefix):

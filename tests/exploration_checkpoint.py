@@ -82,7 +82,11 @@ class Session:
         """Return a paused instance. The caller retains ownership of the old session."""
         data = json.loads(raw, object_pairs_hook=unique_keys)
         digest = checked_prefix(data, prefix)
-        # Load saved values only after the entire record has passed validation.
+        return cls._from_checked(data, digest)
+
+    @classmethod
+    def _from_checked(cls, data, digest):
+        """Load only after full-prefix or incremental validation has succeeded."""
         states = []
         for mode in MODES:
             s = data["Drives"][mode]
