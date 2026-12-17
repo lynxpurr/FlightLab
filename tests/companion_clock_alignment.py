@@ -9,7 +9,7 @@ from companion_recovery_audit import (ORIGINAL, PROTOCOL, contrast, difference, 
 from companion_recovery_trials import check_prefix, member, verify_run
 
 
-def events(log):
+def events(log, *, windows=PROTOCOL["SelectedWindows"]):
     seen = lost = back = None
     for i, s in enumerate(log):
         require(s["Tick"] == i*6, "local sample clock")
@@ -22,7 +22,8 @@ def events(log):
                 lost = i*6
         elif visible and back is None:
             back = i*6
-    release = back + 540 if back is not None and back + 540 < len(log)*6 else None
+    due = back + windows*6 if back is not None else None
+    release = due if due is not None and due < len(log)*6 else None
     return dict(Lost=lost, Returned=back, Released=release)
 
 

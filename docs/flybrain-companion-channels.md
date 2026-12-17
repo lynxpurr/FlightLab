@@ -628,3 +628,15 @@ python -B tests/companion_release_probe.py "<AF-02>" "<短时中断报告>" "<�
 ```
 
 两次输出字节一致，SHA-256 为 `8be1ce8d1325683ffc03dc16954b37f7b9325e9e6b22770551324af387c85add`。112 场共 224 对单窗比较，448 个席位的横滚和偏航均改变。原 90 窗操纵逐项核回。这里没有推进物理状态，不能预测随后可见性或距离余量。
+
+<a id="release-timing"></a>
+## 交还并停搜提前或推迟一窗
+
+[试飞前设计](flybrain-spec.md#companion-release-timing-trials)在 `e8aca8c` 提交。[实验入口](../tests/CompanionReleaseTiming.cs)使用原有两席独立时钟、搜索读出和转向规则。先用原 90 窗运行四种组合，按键和[原始压缩记录](../tests/companion_release_reference.py)逐字节核对，含逐步几何。112 场重放及字节核对均通过，恢复批次提供 28 场、交换批次 28 场、交叉组合批次 56 场。复现不重复计入试飞数。
+
+```powershell
+.\FlyBrain.cmd companion turns release-reference "<AF-02>"
+python -B tests/companion_release_reference.py "<恢复闭环报告>" "<搜索读出报告>" "<单因素报告>" "<90 窗复现报告>"
+.\FlyBrain.cmd companion turns release-timing "<AF-02>"
+.\FlyBrain.cmd companion turns release-timing "<AF-02>" --verify "<相邻时长报告>"
+```

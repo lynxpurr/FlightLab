@@ -12,10 +12,11 @@ from companion_recovery_trials import member, verify_geometry
 from companion_quantization_audit import steering
 
 
-def schedule(log):
+def schedule(log, *, windows=PROTOCOL["SelectedWindows"]):
     # Reconstruct the intervals from visibility, independently of the C# pilot.
-    times = events(log)
+    times = events(log, windows=windows)
     loss, back = times["Lost"], times["Returned"]
+    due = None if back is None else back+6*windows
     first = last = side = None
     for row in log:
         t = row["Tick"]
@@ -26,15 +27,16 @@ def schedule(log):
             if first is None:
                 first = side
         search = None
-        if not marker["Visible"] and last is not None and t-last <= 3600 and (back is None or t < back+540):
+        if not marker["Visible"] and last is not None and t-last <= 3600 and (due is None or t < due):
             search = side
-        turn = -first if back is not None and back <= t < back+540 else None
+        turn = -first if back is not None and back <= t < due else None
         exchanged = loss is not None and loss <= t < loss+3600 and (back is None or t < back)
         require(not exchanged or search is not None, "exchange outside search")
         yield search, turn, exchanged
 
 
-def verify_seat(log, frames, seat, pilot, weights, delay=None, mix=None):
+def verify_seat(log, frames, seat, pilot, weights, delay=None, mix=None, *,
+                windows=PROTOCOL["SelectedWindows"], exchange=True):
     require(mix in (None, "TQ", "DC"), "unknown search factor")
 
     def crossed(signal, pulses, _):
@@ -43,10 +45,11 @@ def verify_seat(log, frames, seat, pilot, weights, delay=None, mix=None):
         return steering(q, None) if mix == "TQ" else steering(signal[:5], weights)
 
     require(len(log) == (len(frames)+4)//6, "search seat length")
-    back = events(log)["Returned"]
+    back = events(log, windows=windows)["Returned"]
     due = None if delay is None or back is None else back + 6*delay
     changed = 0
-    for row, (search, turn, exchanged) in zip(log, schedule(log), strict=True):
+    for row, (search, turn, active) in zip(log, schedule(log, windows=windows), strict=True):
+        exchanged = active and exchange
         marker = delivery(row["Original"], "Full")
         require(marker == row["Delivered"], "search marker")
         direct = (pilot == "Direct") != exchanged

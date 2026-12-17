@@ -8,7 +8,8 @@ from companion_audit import read, require
 from companion_channels_audit import f32
 from companion_clock_alignment import events
 from companion_recovery_audit import PROTOCOL, save, tail
-from companion_search_factor_trials import matrix, source_cells
+from companion_release_reference import key
+from companion_search_factor_trials import matrix
 from companion_search_factors import CELLS
 from companion_search_readout_audit import schedule
 
@@ -17,14 +18,11 @@ RADIUS = 20
 
 
 def full_group(basis, block):
-    original, exchange = source_cells(basis["Pilot"])
-    suffix = {original: "-Release-Both-Stop-Both", exchange: "-SearchReadout",
-              "TQ": "-SearchReadout-TQ", "DC": "-SearchReadout-DC"}
     require(set(block) == set(CELLS), "release cells")
     full = {}
     for cell in CELLS:
         run = block[cell].get(None)
-        require(run is not None and run["Key"] == basis["Key"] + suffix[cell], "unmasked release key")
+        require(run is not None and run["Key"] == key(basis, cell, 90), "unmasked release key")
         full[cell] = run
     return full
 
