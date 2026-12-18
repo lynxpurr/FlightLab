@@ -24,10 +24,13 @@
 | 共享示范、对照和门槛怎样计数 | `python -B -X utf8 tests/intent_budget.py` | [3 个成本算例与 8 张首选空表](flybrain-intent-design.md#costs)，只查点估计的必要条件 |
 | 改名能否绕过历史排除 | `python -B -X utf8 tests/intent_identity.py` | [14 次历史别名和 42 次组间重复](flybrain-intent-design.md#identity)，只核对手填身份 |
 | 每个拟合编号允许引用哪些示范名额 | `python -B -X utf8 tests/intent_fit_sources.py` | [6 份来源摘要](flybrain-intent-design.md#fit-sources)对应 32 个不同示范名额和 840 个评测名额 |
+| 相同端点能否掩盖步间事件 | `python -B -X utf8 tests/intent_crossing_audit.py` | [11 个手算例与 110,000 种组合](flybrain-intent-zones.md#segments)，两条路径核对相切、先后与冲突 |
+| 切分单段和截断后怎样记时 | `python -B -X utf8 tests/intent_split_steps.py "$d"` | [120 次切分或接管检查](flybrain-intent-zones.md#split-steps)，另读同步目录核回 12 条原记录 |
+| 单步相容能否保证地标间距固定 | `python -B -X utf8 tests/intent_separation.py` | [53,091 次整数比较](flybrain-intent-zones.md#separation)，检查相邻步对给定间距的要求是否矛盾 |
 
 空表、原始日志与时钟检查共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `f8d7f19` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 203 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 483 项，以上十三个入口的终端输出跨版本相同。新增的会话、预算、身份与来源四项在每个版本各运行两次，重复输出逐字节相同。
+**回归范围。** 在代码 `448932f` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 238 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 518 项，以上十六个入口的终端输出跨版本相同。步间穿越、切分和固定间距三项在每个版本各运行两次，重复输出逐字节相同。
 
 <a id="suite"></a>
 ## 一次复核四份报告
