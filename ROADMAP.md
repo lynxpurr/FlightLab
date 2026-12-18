@@ -145,11 +145,12 @@
 | P2 · [固定间距](docs/flybrain-intent-zones.md#separation) | `616a454`、`448932f` | 53,091 次比较的两种算法结论一致，20 条手填记录相容。未建立真实坐标或验证可达性 |
 | P2 · [四格联合结果](docs/flybrain-intent-effects.md#joint) | `aa89172`、`6d87d88` | 6,561 种状态与 65,536 次补全相符。未将未知组合计为失败 |
 | P2 · [有限读数与判区](docs/flybrain-intent-zones.md#precision) | `722244f`、`efc0d63`、`d65771f` | 1,029 组读数与独立穷举相符。12 步压力例的 91 个联合计数与手算一致 |
+| P2 · [舍入与同源复测](docs/flybrain-intent-zones.md#rounding) | `7b8b913`、`003cb96` | 12,679 次读数组合和 30,675 次追加证据检查通过，刻度仅供手算 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 复核舍入和同一步的多次读数。** 按[§12.4.21](docs/flybrain-spec.md#intent-rounding)反推可能值并求交，检查刻度边界、同源复测和几何矛盾。
+1. [ ] **P2 · 核对共用间距的四格结果。** 按[§12.4.22](docs/flybrain-spec.md#intent-joint-precision)逐个间距核回可能的首选成功组合，排除跨间距拼接。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
