@@ -11,6 +11,7 @@
 - [持续提示配对复核](docs/flybrain-intent-matrix.md#run)逐场核对发出、送达与采样。打乱后未变化的记录保留在分母中，配对证据不足时净差留空。
 - [提示送达时钟](docs/flybrain-intent-matrix.md#timing)区分采样前收到、迟到和截至末步未见。合成时钟复核覆盖 2,352 次，缺交付不能沿用旧值。
 - [旁观判区](docs/flybrain-intent-zones.md)从距离平方重建原四条事件。三步历史中每个目标各有 3,888 条先选错再到达，均只计到达。
+- [切分预检](docs/flybrain-intent-design.md#results)核对 872 个占位名额及镜像、种子隔离。[配对差复核](docs/flybrain-intent-effects.md#results)用 72 对手填结果验证缺失范围、逐格计数和按组与拟合编号重采样。
 - [AF-05 合成命令归属](docs/flybrain-exploration.md#ownership)已复算七条记录。同值接管能改变逐轴来源，数值可以完全相同。未新增驾驶入口、模型或试飞。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
