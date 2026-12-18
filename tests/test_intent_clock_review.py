@@ -111,8 +111,9 @@ class ClockReviewTests(unittest.TestCase):
         def stale(epoch, window, tick, bits):
             return original(old if window else epoch, window, tick, bits)
 
-        with patch.object(receiver, "receive", side_effect=stale), self.assertRaises(ValueError):
-            review.replay(receiver, record, 12, 5, 1)
+        with patch.object(receiver, "receive", side_effect=stale):
+            with self.assertRaisesRegex(ValueError, r"Normal.AL.*window 1.*sent=5.*received=6.*epoch"):
+                review.replay(receiver, record, 12, 5, 1)
 
     def test_clock_may_not_extend_or_start_after_termination(self):
         for mode, through, sent, delay in (("Normal.BL", 6, 5, 1), ("Normal.BL", 8, None, None),
@@ -150,8 +151,11 @@ class ClockReviewTests(unittest.TestCase):
                 doc["Results"][DEV+"Normal.AL"]["Success"] = False
             try:
                 path.write_text(json.dumps(doc), encoding="utf8")
-                with patch.object(review, "replay", side_effect=AssertionError), self.assertRaises(ValueError):
-                    review.report(self.source)
+                error = (r"Normal.AL.*window 1.*sent=6.*received=6.*receipt"
+                         if filename == "evidence.json" else "audit.json")
+                with patch.object(review, "replay", side_effect=AssertionError):
+                    with self.assertRaisesRegex(ValueError, error):
+                        review.report(self.source)
             finally:
                 path.write_bytes(before)
 

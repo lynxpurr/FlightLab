@@ -114,17 +114,18 @@ def observe_case(planned, record):
     frames, expected_bytes = [], []
     for i, tick in enumerate(ticks):
         issue, receive, sample = log[3*i:3*i+3]
+        where = f"{name} window {i} expected sent={tick} received={tick}"
         if canonical(issue) != canonical(dict(Kind="Issue", Tick=tick, Cue=intended)):
-            raise ValueError(f"{name}: invalid instruction at {tick}")
+            raise ValueError(f"{where}: invalid instruction")
         expected = dict(Kind="Receive", Tick=tick, Source=source, Cue=planned["Delivered"])
         if canonical(receive) != canonical(expected):
-            raise ValueError(f"{name}: invalid receipt at {tick}")
+            raise ValueError(f"{where}: invalid receipt")
         # Rebuild the permitted input without calling the frame builder used in the example.
         obs = dict(Version="FLY-007/frame-v1", Tick=tick, Cue=receive["Cue"], Self={"Bank": 0},
                    Tower={"Visible": True, "Side": side}, Arch={"Visible": True, "Side": -side})
         expected_bytes.append(canonical(obs).encode())
         if canonical(sample) != canonical(dict(Kind="Sample", Tick=tick, Frame=obs)):
-            raise ValueError(f"{name}: invalid sample at {tick}")
+            raise ValueError(f"{where}: invalid sample")
         frames.append(sample["Frame"])
     result = audit(event, frames, s["Mode"])
     delivered = planned["Delivered"]

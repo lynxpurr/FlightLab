@@ -33,34 +33,36 @@ def replay(receiver, record, through, sent, delay):
     epoch = receiver.reset()
     log = record["Log"]
     windows = []
-    for tick in range(through+1):
-        i = int(tick > 0)
-        deadline = 6*i
-        if deadline >= end:
-            break
-        if tick == 0 or tick == sent:
-            receiver.issue(epoch, i, tick)
-            window = dict(Window=i, Sent=tick, Intended=log[3*i]["Cue"], Received=None, Source=None,
-                          Delivered=None, Status="Unseen", Sampled=None, SampleSHA256=None)
-            windows.append(window)
-        if tick == 0 or tick == sent+delay:
-            receipt = log[3*i+1]
-            window.update(Received=tick, Source=receipt["Source"], Delivered=receipt["Cue"])
-            if tick <= deadline:
-                receiver.receive(epoch, i, tick, receipt["Cue"])
-            else:
-                window["Status"] = "Late"
-        if tick == deadline:
-            frame = log[3*i+2]["Frame"]
-            obs = {k: v for k, v in frame.items() if k != "Cue"}
-            try:
-                raw = receiver.sample(epoch, obs)
-            except TimeoutError:
-                continue
-            if raw != canonical(frame).encode():
-                where = location(record["Case"], i, window["Sent"], window["Received"])
-                raise ValueError(f"{where}: sampled bytes changed")
-            window.update(Status="OnTime", Sampled=tick, SampleSHA256=sha256(raw).hexdigest())
+    for i, deadline in enumerate(range(0, end, 6)):
+        start = sent if i else 0
+        arrival = start+delay if i else 0
+        window = dict(Window=i, Sent=start, Intended=log[3*i]["Cue"], Received=None, Source=None,
+                      Delivered=None, Status="Unseen", Sampled=None, SampleSHA256=None)
+        windows.append(window)
+        try:
+            receiver.issue(epoch, i, start)
+            for tick in range(start, through+1):
+                if tick == arrival:
+                    receipt = log[3*i+1]
+                    window.update(Received=tick, Source=receipt["Source"], Delivered=receipt["Cue"])
+                    if tick > deadline:
+                        window["Status"] = "Late"
+                        break
+                    receiver.receive(epoch, i, tick, receipt["Cue"])
+                if tick == deadline:
+                    frame = log[3*i+2]["Frame"]
+                    obs = {k: v for k, v in frame.items() if k != "Cue"}
+                    try:
+                        raw = receiver.sample(epoch, obs)
+                    except TimeoutError:
+                        continue  # Only the observer can see a later receipt.
+                    if raw != canonical(frame).encode():
+                        raise ValueError("sampled bytes changed")
+                    window.update(Status="OnTime", Sampled=tick, SampleSHA256=sha256(raw).hexdigest())
+                    break
+        except ValueError as error:
+            where = location(record["Case"], i, start, window["Received"])
+            raise ValueError(f"{where}: {error}") from error
     return windows
 
 
