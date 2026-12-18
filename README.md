@@ -159,7 +159,7 @@ python setup.py
 
 从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
 
-**按提示选择目标**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[一次核对四份合成报告](docs/flybrain-intent.md#suite)，检查提示送达、输入隔离及首选与到达计分。另可核对[切分与预算](docs/flybrain-intent-design.md#run)和[配对差](docs/flybrain-intent-effects.md#run)。尚无提示驾驶成绩，现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
+**按提示选择目标**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[一次核对四份合成报告](docs/flybrain-intent.md#suite)，检查提示送达、输入隔离及首选与到达计分。另可核对[切分与预算](docs/flybrain-intent-design.md#run)、[配对差](docs/flybrain-intent-effects.md#run)和[跨表一致性](docs/flybrain-intent-effects.md#reconcile)。尚无提示驾驶成绩，现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
 
 ## 虚拟视觉与避让（AF-03～04）
 

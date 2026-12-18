@@ -1,6 +1,6 @@
 # FLY-007　怎样复核正常提示与对照的差异
 
-2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [正式登记待定项](flybrain-intent-review.md#scope)
+2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [双侧排程](#schedule) · [联合复核](#reconcile) · [正式登记待定项](flybrain-intent-review.md#scope)
 
 **先看一个容易误判的例子。** 正常提示和打乱提示都成功 16/72，逐对比较却有 32 对结果相反。两边的成功都集中在塔左。总差为零不足以说明逐对相同、两者等效或提示无效。
 
@@ -89,3 +89,32 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_schedule.py" -v
 |---|---:|---|
 | 上例空表 | 67,195 | `9017c1cb79f6df4929817f191d8ca0c4adc5bc1c8ae7c64ee9a8ecb09b06b5e4` |
 | 上例配对报告 | 3,606 | `b6a002565904c66381028cb27a9677337dac1cbb75af32ee61ad4c0519f91e76` |
+
+<a id="reconcile"></a>
+## 同时复核 16 张表
+
+**最短命令**为 `python -B -X utf8 tests/intent_comparisons.py`。默认在内存中核对全部空表。输出的通过标记只表示内部一致。空表中 1,440 个结果均未知。
+
+[联合复核](../tests/intent_comparisons.py)按[规格 §12.4.6](flybrain-spec.md#intent-reconcile)检查每张表的身份、来源、计划名额，再用分区成员独立推导每个名额和指标应出现几次。同一条正常记录分别和打乱、静默比较，首选结果须在两张首选表间一致，到达结果须在两张到达表间一致。首选失败且最终到达仍是有效组合。
+
+| 核对对象 | 手算与实测 |
+|---|---:|
+| 开发及留出名额 | 336 + 504 = 840 |
+| 有任务名额 | 840 − 120 = 720 |
+| 分别记录首选与到达 | 720 × 2 = 1,440 |
+| 正常记录的重复引用 | 240 × 2 = 480 |
+| 16 张表的行数合计 | 1,440 + 480 = 1,920 |
+
+如需逐表检查，使用新目录。输入目录只放 16 个固定名称的 JSON 文件。报告放在输入目录外。联合报告保留 16 项明细，避免把不同分区、约定、对照或指标混成一个均差。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("fly007-comparisons-" + [guid]::NewGuid().ToString("N"))
+python -B -X utf8 tests/intent_comparisons.py --write-templates "$d/tables"
+python -B -X utf8 tests/intent_comparisons.py --tables "$d/tables" "$d/report.json"
+python -B -X utf8 tests/intent_comparisons.py --tables "$d/tables" --verify "$d/report.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_intent_comparisons.py" -v
+```
+
+**反例。** 在 `Dev.ATower.Shuffle.Success` 与 `Dev.ATower.Silent.Success` 两表中分别把前两个正常名额填为一成一败、一败一成。每张表单独复核都通过，正常成功总数也相同。联合复核定位到冲突名额并拒绝写报告。未知与失败也不能互换。[6 项测试](../tests/test_intent_comparisons.py)还检查缺表、换名、重复、多表、乱序、成绩变化和汇总篡改。
+
+两次生成、Python 3.12 与 3.14 复算以及从导出的空表重建，均得到相同的 65,641 字节报告，SHA-256 为 `0752a6be7be177341a8cdad64c061983cfc37b05893344ec7d4093b21f477915`。只读复核和重复导出被拒后，16 个输入文件的摘要与修改时间均未变。两张表若一起填错了同一成绩，仅凭一致性检查无法发现，仍需原始事件复算。

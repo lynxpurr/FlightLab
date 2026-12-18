@@ -47,7 +47,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_delivery.py" -v
 
 **[配对差与不确定性复核](flybrain-intent-effects.md#results)。** 正常和打乱同为 16/72，却有 32 对结果相反。按组和拟合编号整行、整列抽取，729 种抽法与精确分解一致。手算例只换了塔左的提示，正式比较还须检查两种位置都有提示实际改变的机会。缺证据时报告可能范围，不按现有完整记录缩小分母。
 
-**[双侧排程检查](flybrain-intent-effects.md#schedule)。** 已用空表核对两种位置改变提示的机会和同值错源。这里只检查预期交付。正式使用前仍须绑定发出、接收和采样日志，独立核对实际送达及成绩。
+**[双侧排程检查](flybrain-intent-effects.md#schedule)。** 已用空表核对两种位置改变提示的机会和同值错源。这里只检查预期交付。[16 表联合复核](flybrain-intent-effects.md#reconcile)已能检出两个对照引用同一正常名额却填入不同结果。正式使用前仍须绑定发出、接收和采样日志，独立核对实际送达及成绩。
 
 <a id="scope"></a>
 ## 正式登记仍缺哪些内容

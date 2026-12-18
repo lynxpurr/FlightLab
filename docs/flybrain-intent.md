@@ -33,7 +33,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py" -v
 
 [跨报告测试](../tests/test_intent_suite.py)另测缺文件、错配来源、计分与提示混淆、同侧观测夹带额外信息及伪造事件。四份文件与各自脚本单独生成的报告逐字节一致。Python 3.14 写入、3.12 只读复核通过。再次写入同一目录被拒绝，原文件内容与修改时间均未变。这里只验证合成输入与离线计分，[正式驾驶条件](flybrain-intent-review.md#scope)仍未登记。
 
-**单独复核比较方法。** [切分预检](flybrain-intent-design.md#run)从符号清单还原名额与预算。[配对差复核](flybrain-intent-effects.md#run)用手填二值结果核对逐格成绩、缺失范围与两轴重采样。两项均独立于上面的四份报告。
+**单独复核比较方法。** [切分预检](flybrain-intent-design.md#run)从符号清单还原名额与预算。[配对差复核](flybrain-intent-effects.md#run)用手填二值结果核对逐格成绩、缺失范围与两轴重采样。[联合复核](flybrain-intent-effects.md#reconcile)检查 16 张合成表之间共用的正常记录。三项均独立于上面的四份报告。
 
 <a id="static"></a>
 ## 两种约定，共用六份输入
