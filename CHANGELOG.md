@@ -4,7 +4,7 @@
 
 ### FlyBrain 规格 0.51 · 按提示选择目标的离线验证
 
-[离线复核入口](docs/flybrain-intent.md#checks)按问题列出十七条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
+[离线复核入口](docs/flybrain-intent.md#checks)按问题列出二十条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
 
 - [统一复核命令](docs/flybrain-intent.md#suite)可在内存中交叉核对计分、配对、时钟与判区四份合成报告，也可保存到新目录或只读复核。
 - [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
@@ -24,6 +24,7 @@
 - [登记前的名额复核](docs/flybrain-intent-design.md#costs)核算共享示范和对照成本，检查历史别名及镜像重复，逐项核对 840 个评测名额允许引用的拟合编号。
 - [步间穿越与接管](docs/flybrain-intent-zones.md#segments)用手填位移复核相切、同段先后和首次到达，另以[固定间距](docs/flybrain-intent-zones.md#separation)检出相邻步矛盾。原端点成绩与证据文件保持不变。
 - [四格联合结果](docs/flybrain-intent-effects.md#joint)在证据不完整时分列已知成功、已知失败和未知。穷举 65,536 次补全，核对各项可能范围。
+- [读数精度检查](docs/flybrain-intent-zones.md#precision)可反推同一步多条显示值对应的原整数，分别核对首选、到达和步号。新增[四格共用间距检查](docs/flybrain-intent-effects.md#joint-precision)，检出单格相容但联合无解的记录。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 

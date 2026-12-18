@@ -1,6 +1,6 @@
 # FLY-007　怎样复核正常提示与对照的差异
 
-2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [双侧排程](#schedule) · [联合复核](#reconcile) · [四格联合结果](#joint) · [正式登记待定项](flybrain-intent-review.md#scope)
+2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [双侧排程](#schedule) · [联合复核](#reconcile) · [四格联合结果](#joint) · [共用间距](#joint-precision) · [正式登记待定项](flybrain-intent-review.md#scope)
 
 **先看一个容易误判的例子。** 正常提示和打乱提示都成功 16/72，逐对比较却有 32 对结果相反。两边的成功都集中在塔左。总差为零不足以说明逐对相同、两者等效或提示无效。
 
@@ -74,6 +74,17 @@ python -B -X utf8 tests/intent_effect.py --expect $expected --scores "$d/scores.
 | 四格全中 | 180 | 0 | 4 | 176 |
 
 开发区甲选塔的正常组在两种双中指标上各有 2 对确定失败，打乱与静默各有 1 对。占位留出甲选拱的打乱组各有 1 对。上述四组的四格全中均已确定失败。其余组合缺少足够证据。不能把 0 个已知成功解释为成功率为零。两版 Python 分别重建的 19 个同步文件与原件逐字节相同。
+
+<a id="joint-precision"></a>
+## 四格共用一个不确定的地标间距
+
+[读数复核](flybrain-intent-zones.md#precision)可以求出单格的所有相容结果。若事先明确同组四格共用同一地标间距，联合结果也必须满足这个条件。这里的约束只用于旁观复算，单格原有记录保持不变。
+
+例如四格按 AL、AR、BL、BR 排列，甲选塔。四格所见的端点读数都采用[手算表中的 P](flybrain-spec.md#intent-joint-precision)。间距平方为 300 时四格均先选塔，成功向量是 1100。间距平方为 900 时四格均先选拱，成功向量是 0011。每一格单独看都既可能成功也可能失败。但只要间距相同，就不可能四格全中。两种情况下换边双中都恰好有一对。
+
+若后两格改用交换两处读数的 R，可能向量就变成 1111 和 0000。两类双中只能各有 0 对或 2 对。只报告最小值和最大值，会漏掉 1 对不可能这一点。若任何给定间距都无法同时满足四格，报告证据矛盾。缺失格单列，只允许在推算可能范围时补全。
+
+`python -B -X utf8 tests/intent_joint_precision.py` 运行[共同间距复核](../tests/intent_joint_precision.py)。两种约定下，按四格各五种读数情况组合，1,250 次中有 862 次存在共同间距，388 次矛盾。独立真值表逐一核对 16 个可能的成功向量与三项联合计数。这些数字不代表成功率，不能用来推断另一场的驾驶选择。
 
 <a id="schedule"></a>
 ## 两种位置都有机会交换的排程

@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-18）
 
-**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[当前输入](docs/flybrain-intent-evidence.md#sense)已通过跨语言字节比较。[持续提示评审](docs/flybrain-intent-review.md#draft)已核对会话时序、成本、符号身份和示范名额来源。[步间穿越](docs/flybrain-intent-zones.md#segments)另用手填位移复核，未回填旧记录。提示能否改变驾驶选择仍须另行登记和验证。
+**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[当前输入](docs/flybrain-intent-evidence.md#sense)已通过跨语言字节比较。[持续提示评审](docs/flybrain-intent-review.md#draft)已核对会话时序、成本、符号身份和示范名额来源。[步间穿越](docs/flybrain-intent-zones.md#segments)与[读数精度](docs/flybrain-intent-zones.md#precision)另用手填位移复核，未回填旧记录。提示能否改变驾驶选择仍须另行登记和验证。
 
 **0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
@@ -42,7 +42,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`6d87d88` 已核到[步间穿越、固定间距和四格联合结果](docs/flybrain-spec.md#intent-status)，尚未接入提示驾驶 |
+| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`2d933a3` 已核到[舍入与四格共用间距](docs/flybrain-spec.md#intent-status)，尚未接入提示驾驶 |
 | 本地 · 0.50 | [AF-05 空场计分与驾驶对照](docs/flybrain-exploration.md#baseline) | `901347f` 登记，`2dd556e` 采集，`aac892e` 复算 24 对，`381faeb` 核回 8 场局部规则与固定表逐步相同 |
 | 本地 · 0.50 | [外部驱动](docs/flybrain-exploration.md#drive-audit)与[读出](docs/flybrain-exploration.md#readout-audit) | `3b3e244` 核回 155,520 个模式窗。`10aff9f` 登记读出，`4d807b3` 核回 311,040 个读出窗，`6306537` 验证习惯化无固定有限回看长度 |
 | 本地 · 0.50 | [状态恢复](docs/flybrain-exploration.md#checkpoint-audit)与[采样时刻](docs/flybrain-exploration.md#sampling) | `3099691` 核回 9,331 个前缀，`2bab716` 核回 84 个长记录段末，`0321707` 核回 12,936 次截断比较。`b327971` 核回[七条手填命令的归属](docs/flybrain-exploration.md#ownership)。全部为合成输入 |
@@ -123,7 +123,7 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**本地验证（2026-12-18，代码 `6d87d88`）。** Python 3.12 与 3.14 标准库回归各通过 526 项，每个版本均包含 246 项提示测试和 9 项 AF-05 命令归属测试。[十七个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+**本地验证（2026-12-18，代码 `2d933a3`）。** Python 3.12 与 3.14 标准库回归各通过 559 项，每个版本均包含 279 项提示测试和 9 项 AF-05 命令归属测试。[二十个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
 
 | 已完成 | 对应提交 | 结果与限制 |
 |---|---|---|
@@ -145,12 +145,13 @@
 | P2 · [固定间距](docs/flybrain-intent-zones.md#separation) | `616a454`、`448932f` | 53,091 次比较的两种算法结论一致，20 条手填记录相容。未建立真实坐标或验证可达性 |
 | P2 · [四格联合结果](docs/flybrain-intent-effects.md#joint) | `aa89172`、`6d87d88` | 6,561 种状态与 65,536 次补全相符。未将未知组合计为失败 |
 | P2 · [有限读数与判区](docs/flybrain-intent-zones.md#precision) | `722244f`、`efc0d63`、`d65771f` | 1,029 组读数与独立穷举相符。12 步压力例的 91 个联合计数与手算一致 |
-| P2 · [舍入与同源复测](docs/flybrain-intent-zones.md#rounding) | `7b8b913`、`003cb96` | 12,679 次读数组合和 30,675 次追加证据检查通过，刻度仅供手算 |
+| P2 · [舍入与同源复测](docs/flybrain-intent-zones.md#rounding) | `7b8b913`、`003cb96`、`2d933a3` | 12,679 次读数组合和 30,675 次追加证据检查通过，刻度仅供手算 |
+| P2 · [四格共用间距](docs/flybrain-intent-effects.md#joint-precision) | `5e9ae4e`、`fc6022d` | 1,250 次检查中，862 次有共同间距，388 次矛盾。未将各格可能性任意拼接 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 核对共用间距的四格结果。** 按[§12.4.22](docs/flybrain-spec.md#intent-joint-precision)逐个间距核回可能的首选成功组合，排除跨间距拼接。
+1. [ ] **P2 · 核对配对差能否同时成立。** 按[后续评审](docs/flybrain-intent-review.md#next)核对正常减打乱、正常减静默的可能净胜数，区分共用正常结果和各场独立的证据。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。

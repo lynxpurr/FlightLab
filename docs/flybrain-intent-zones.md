@@ -1,6 +1,6 @@
 # FLY-007　旁观判区与首选复算
 
-2026-12-18 · [规格 §12.4.2](flybrain-spec.md#intent-zones) · [端点计分](#cases) · [步间穿越](#segments) · [切分与接管](#split-steps) · [固定间距](#separation) · [端点复核命令](#run)
+2026-12-18 · [规格 §12.4.2](flybrain-spec.md#intent-zones) · [端点计分](#cases) · [步间穿越](#segments) · [切分与接管](#split-steps) · [固定间距](#separation) · [有限读数](#precision) · [舍入复核](#rounding) · [端点复核命令](#run)
 
 **检查范围。** `e75a836` 先固定手算例。旁观者逐步收到塔、拱门各一项距离平方。只在这个合成检查里，值不大于 25 记为在选择区内，不大于 4 记为到达。两个边界都含等号。输入没有坐标、地图或实际长度单位。原有端点法不推断步间穿越。以下另用手填位移、固定间距和直线插值复核段内事件，两种结果分别保留。所有数字均不得用作试飞阈值。
 
@@ -121,6 +121,17 @@ python -B -X utf8 tests/intent_crossing_audit.py --verify "$z/segments.json"
 运行 `python -B -X utf8 tests/intent_rounding.py`。按[手算条件](flybrain-spec.md#intent-rounding)检查 0～408 的全部整数，每个整数用 5 种刻度表示。[反推算法](../tests/intent_rounding.py)与精确分数正向舍入得到的 2,045 个候选集合相同。每个整数再查 31 种刻度组合。12,679 次中全部相容 12,412 次，部分排除 31 次，几何矛盾 236 次。额外检查 30,675 次在原证据上增加一个刻度的结果，相容集合都没有扩大，仍有相容读数时原有确定结论均保留。
 
 这里只对合成位移平方设定整数刻度，没有假定真实传感器如何舍入，也没有给实际判区增加容差。
+
+### 查看指定读数
+
+运行下列命令可以检查同一个手填末步。每个 `--reading` 后依次给出刻度间隔和显示值。只读，不需要文件或模型。
+
+```powershell
+python -B -X utf8 tests/intent_rounding.py --reading 2 384
+python -B -X utf8 tests/intent_rounding.py --reading 2 384 --reading 1 384
+```
+
+第一条得到 383、384、385。三者都确认首选塔，但到达仍未定。第二条把同一步的读数取交集，只剩 384，确认第 12 步到达。输出中的 `LastStepValues` 是取交集后的原整数，`FeasibleValues` 是再按几何条件筛选的结果。`Status=All` 只说明所有候选值都相容，各字段是否确定另看 `Consensus` 与 `Uncertain`。空交集与几何不相容分别记为 `Cause=Readouts` 和 `Cause=Geometry`。
 
 <a id="run"></a>
 ## 端点复核命令
