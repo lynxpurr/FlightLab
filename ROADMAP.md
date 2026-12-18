@@ -123,7 +123,7 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**本地验证（2026-12-18，代码 `15a2d73`）。** Python 3.12 与 3.14 标准库回归各通过 412 项，每个版本均包含 132 项提示测试和 9 项 AF-05 命令归属测试。[六个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+**本地验证（2026-12-18，代码 `43c76a0`）。** Python 3.12 与 3.14 标准库回归各通过 412 项，每个版本均包含 132 项提示测试和 9 项 AF-05 命令归属测试。[六个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
 
 | 已完成 | 对应提交 | 结果与限制 |
 |---|---|---|
@@ -132,7 +132,7 @@
 | P2 · [切分与预算](docs/flybrain-intent-design.md#results)、[配对差](docs/flybrain-intent-effects.md#results) | `68363be`、`2b72868` | 872 个符号名额含 32 个示范名额。另用 72 对手填结果复算均差及缺失范围，729 种抽法与精确分解一致 |
 | P2 · [双侧排程与跨表一致性](docs/flybrain-intent-effects.md#schedule) | `1bee87a`、`5814761` | 拒绝 480 次同值错源。16 张表共 1,920 行，其中 480 行重复引用正常成绩，去重后是 720 个任务各 2 项指标 |
 | P2 · [从交付与距离复核成绩](docs/flybrain-intent-evidence.md#results) | `544e694`～`60d4ffa` | 12 条同步日志、23 个采样窗，能判定 9 个任务。18 个结果已知，1,422 个未知。两个对照共同填错也能检出 |
-| P2 · [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock) | `f12e7d6` | 第二窗 16 次及时、12 次迟到、4 次未见。另有 1 次接管只采首窗。共 33 次检查、49 个有效窗，未新增成绩 |
+| P2 · [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock) | `f12e7d6`、`43c76a0` | 第二窗 16 次及时、12 次迟到、4 次未见。另有 1 次接管只采首窗。共 33 次检查、49 个有效窗，未新增成绩 |
 | P2 · [持续提示草案与反例](docs/flybrain-intent-review.md#draft-checks) | `4d2a3d1`、`15a2d73` | 核对 4 条独立手填的四轴记录及配对差的条件上限。未变对同分时，正常减打乱的全计划均差最多为 1/2。未登记驾驶 |
 
 <a id="intent-next"></a>
