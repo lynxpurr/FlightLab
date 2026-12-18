@@ -1,6 +1,6 @@
 # FlightLab 开发路线图
 
-[代码与发布状态](#integration) · [游戏 v0.2.0 验收](docs/scenarios-v0.2.md#release-review) · [AF-05 当前任务](#af05-work) · [提示与目标选择](#intent-work) · [FlyBrain 开发清单](#flybrain-tasks) · [海岸试飞](#next) · [多机与探索](#autonomy)
+[代码与发布状态](#integration) · [游戏 v0.2.0 验收](docs/scenarios-v0.2.md#release-review) · [当前任务](#intent-next) · [提示与目标选择](#intent-work) · [AF-05 探索](#af05-work) · [FlyBrain 开发清单](#flybrain-tasks) · [海岸试飞](#next) · [多机与探索](#autonomy)
 
 我们希望用同一架虚构飞机回答两个问题。更换物理模型后，同一组操纵会产生怎样的航迹？更换驾驶员后，谁能在相同的起始条件下稳定完成任务？
 
@@ -10,11 +10,13 @@
 
 ## 代码与发布状态（2026-12-18）
 
-**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。是否能在地标换边后按提示选对目标，仍须另行登记和验证。
+**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[下一项](#intent-next)将用同一组手填记录核对跨步送达和采样资格。提示能否改变驾驶选择仍须另行登记和验证。
 
 **0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
-**已集成与本地补充**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。[相邻时长对照](docs/flybrain-companion-channels.md#release-timing)保留原 90 窗设置。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
+**其他开发线**　[MA-04](docs/flybrain-companion-channels.md#release-timing)保留 90 窗，双神经扩展暂缓。[AF-04](docs/flybrain-rate-v6.md#results)保留 v6，暂缓 v7。AF-02 维持冻结，Original 仍为默认编码。[海岸任务](#next)保留原调度与原评分。[游戏 v0.2.0](#engineering-tasks)另按发布前清单验收。
+
+**已集成与本地补充**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。[相邻时长对照](docs/flybrain-companion-channels.md#release-timing)保留原 90 窗设置。详见[开发任务](#flybrain-tasks)。
 
 | 范围 | 已核对的版本 | 可用能力与证据 |
 |---|---|---|
@@ -40,7 +42,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。[两种约定下的计分](docs/flybrain-intent.md#run)已独立复算，尚未接入驾驶 |
+| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`60d4ffa` 已核对[从原始事件到 16 表的复算](#intent-work)，尚未接入提示驾驶 |
 | 本地 · 0.50 | [AF-05 空场计分与驾驶对照](docs/flybrain-exploration.md#baseline) | `901347f` 登记，`2dd556e` 采集，`aac892e` 复算 24 对，`381faeb` 核回 8 场局部规则与固定表逐步相同 |
 | 本地 · 0.50 | [外部驱动](docs/flybrain-exploration.md#drive-audit)与[读出](docs/flybrain-exploration.md#readout-audit) | `3b3e244` 核回 155,520 个模式窗。`10aff9f` 登记读出，`4d807b3` 核回 311,040 个读出窗，`6306537` 验证习惯化无固定有限回看长度 |
 | 本地 · 0.50 | [状态恢复](docs/flybrain-exploration.md#checkpoint-audit)与[采样时刻](docs/flybrain-exploration.md#sampling) | `3099691` 核回 9,331 个前缀，`2bab716` 核回 84 个长记录段末，`0321707` 核回 12,936 次截断比较。`b327971` 核回[七条手填命令的归属](docs/flybrain-exploration.md#ownership)。全部为合成输入 |
@@ -114,7 +116,32 @@
 <a id="flybrain-tasks"></a>
 ## FlyBrain 后续开发清单
 
-2026-12-18 · [规格 0.51](docs/flybrain-spec.md#intent) · [当前任务](#af05-work) · [提示与目标选择](#intent-work) · [工程与游戏交付](#engineering-tasks) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
+2026-12-18 · [规格 0.51](docs/flybrain-spec.md#intent) · [当前任务](#intent-next) · [提示与目标选择](#intent-work) · [AF-05 探索](#af05-work) · [工程与游戏交付](#engineering-tasks) · [集成与回归](#integration) · [已完成的诊断与试飞](#flybrain-done)
+
+<a id="intent-work"></a>
+### 0.51　FLY-007 按提示选择目标
+
+[设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
+
+**本地验证（2026-12-18，代码 `60d4ffa`）。** Python 3.12 与 3.14 标准库回归各通过 392 项，每个版本均包含 112 项提示测试和 9 项 AF-05 命令归属测试。[五个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+
+| 已完成 | 对应提交 | 结果与限制 |
+|---|---|---|
+| P1 · [输入隔离、首选与到达](docs/flybrain-intent.md#run) | `e0d88f4`、`a0dc30b` | 8 条有提示、4 条无任务。换约定时 6 对驾驶输入字节相同。4 条手填事件中首选和到达各成功 1/4，分属不同记录 |
+| P2 · [配对、时钟与判区](docs/flybrain-intent.md#suite) | `dd175b0`～`da63c98` | 56 条记录、112 窗。另有 2,352 次时序检查及 43,904 次目标计分，均不增加试飞样本 |
+| P2 · [切分与预算](docs/flybrain-intent-design.md#results)、[配对差](docs/flybrain-intent-effects.md#results) | `68363be`、`2b72868` | 872 个符号名额含 32 个示范名额。另用 72 对手填结果复算均差及缺失范围，729 种抽法与精确分解一致 |
+| P2 · [双侧排程与跨表一致性](docs/flybrain-intent-effects.md#schedule) | `1bee87a`、`5814761` | 拒绝 480 次同值错源。16 张表共 1,920 行，其中 480 行重复引用正常成绩，去重后是 720 个任务各 2 项指标 |
+| P2 · [从交付与距离复核成绩](docs/flybrain-intent-evidence.md#results) | `544e694`～`60d4ffa` | 12 条同步日志、23 个采样窗，能判定 9 个任务。18 个结果已知，1,422 个未知。两个对照共同填错也能检出 |
+
+<a id="intent-next"></a>
+#### 接下来按什么顺序推进
+
+1. [ ] **P2 · 合成时钟与原始日志联查。** 先按[§12.4.8 的手算表](docs/flybrain-spec.md#intent-clock-review)写反例，再实现独立的只读检查。判明迟到、末步仍未见和已经终止时是否有资格采样。核对正常与对照是否都实际收到，保留同步样例的原始输入、评分和文件摘要。
+2. [ ] **P2 · 评审正式登记草案。** 按[六项待定内容](docs/flybrain-intent-review.md#scope)写明协议、操纵权限、训练与冻结、真实切分、判区、对照、预算和通过条件。依据[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核实。本清单和合成样例都不能充当正式登记。
+3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
+4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
+5. [ ] **P3 · 目标保持和途中改令。** 持续提示取得行为证据且 [AF-07 分项重置](docs/flybrain-exploration.md#stages)可复算后，再测撤除提示。保持通过后，在同一决策前状态比较改令、重复原提示与不发新提示。
+6. [ ] **独立研究 · 学习与迁移。** [§12.5](docs/flybrain-spec.md#intent-stages)将反转约定交由 FLY-005 单独验证。探索与按提示选择各自取得闭环证据后，再测模式切换。未见环境另行登记。
 
 ### 0.49　MA-04 交还后的可见性与距离保持
 
@@ -217,28 +244,12 @@
 
 1. [x] **P1 · 手算控制来源。** [七条记录](docs/flybrain-spec.md#exploration-ownership)的 B 生效步数为 6、0、0、1、0、2、2。时刻 8 同值接管，归属从第 9 步起不同，数值没有变化。
 2. [x] **P1 · 独立复算。** [逐步回放与区间复算](docs/flybrain-exploration.md#ownership)核对 73 步、292 个轴值及其来源。9 项测试通过，两次报告字节一致。未接入驾驶。
-3. [ ] **后续研究 · 从读出到操纵。** 按[启动条件](docs/flybrain-spec.md#exploration-drive-gates)判断是否提出闭环比较。保留静默、时序、随机转向、同编码直传和连续角度对照。新候选、模型接入和未见布局须在生成参考、抽取或采集前另行登记并本地提交。
+3. [ ] **独立评审 · 从读出到操纵。** 先核对[已有输入依赖](docs/flybrain-spec.md#exploration-drive-gates)能否排除纯时序表，列清尚缺的提交、生效和覆盖证据。若时序表可复现，停止该项收益归因。若提出闭环比较，保留静默、时序、随机转向、同编码直传和连续角度对照。新候选、模型接入和未见布局须在生成参考、抽取或采集前另行登记并本地提交。
 
 **其他分支的约束。** AF-02 保持冻结，Original 为默认编码。MA-04 保留 90 窗和原留出结论，不再扫描时长。双神经扩展暂缓。CT 保留原调度和评分。[工程与游戏交付](#engineering-tasks)另列，当前不纳入 AF-05 合成验证。
 
 - **AF-04 暂缓 v7。** [v6](docs/flybrain-rate-v6.md#results)冲突恢复 4/4，无冲突直行 2/4，低于 3/4 的目标。[G、T、Q 已见网格](docs/flybrain-rates.md#coverage)中每种驾驶的 1,536 条冲突历史都未延迟，260 条延迟均来自无冲突层。[固定等待](docs/flybrain-wait-cost.md#results)使 Q 组八个冲突方向都损失净距。未定冲突的实际代价仍无样本，重启条件见[§11.22](docs/flybrain-spec.md#adaptive-coverage)。
 - **海岸归因。** CT-10 已完成，保留原图和直传基线。若继续检验拓扑收益，先提出能区分任务表现的判据，再独立登记。不得在原留出上重选最有利的布局或读出。
-
-<a id="intent-work"></a>
-### 0.51　FLY-007 按提示选择目标
-
-[设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
-
-**离线验收（2026-12-18）。** [AF-05](#af05-work) 与 FLY-007 各两项 P1 均已完成。`b327971` 与 `e0d88f4` 新增 9 + 15 项测试。后续覆盖交付、配对、时钟、判区与跨报告核对。继切分、配对差、排程和联合复核后，新增 19 项原始记录、独立性与文件检查。Python 3.12 与 3.14 标准库回归各 392 项通过。两条研究线只共用验证方法，AF-05 闭环按原条件单独评审。当前没有新的模型、试飞或留出登记。
-
-1. [x] **P1 · 手算测试。** [8 条有提示与 4 条无提示记录](docs/flybrain-intent.md#static)逐格通过。[四条选择记录](docs/flybrain-intent.md#events)首选成功与到达各占 1/4，分属不同记录。
-2. [x] **P1 · 独立计分和复算。** [复核入口](docs/flybrain-intent.md#run)核回输入、逐格明细和失败清单。换约定时 6 对输入字节相同。镜像、乱序、缺项、重试、重置、旁观和未来帧隔离反例通过，两次报告字节一致。
-3. [x] **P2 · 持续提示的合成验证。** [统一复核](docs/flybrain-intent.md#suite)覆盖 [56 条配对记录](docs/flybrain-intent-matrix.md#run)、[2,352 次跨步送达](docs/flybrain-intent-matrix.md#timing)和[43,904 次目标计分](docs/flybrain-intent-zones.md#sweep)。96 次同值错源均被拒绝，56 次证据缺失均保留计划名额。
-4. [x] **P2 · 离线核对比较方法。** [切分预检](docs/flybrain-intent-design.md#results)核回 872 个合成名额。[配对差复核](docs/flybrain-intent-effects.md#results)按 72 对手填结果检验缺失范围与逐格计分，729 种重采样与精确分解一致。[双侧排程](docs/flybrain-intent-effects.md#schedule)拒绝 480 次同值错源。[16 表联合复核](docs/flybrain-intent-effects.md#reconcile)核回 720 个有任务名额，避免重复统计 480 次正常结果引用。
-5. [x] **P2 · 从合成记录复核成绩。** [逐场核对](docs/flybrain-intent-evidence.md#results)覆盖 12 条交付日志、23 窗和 16 张表。双方均有日志的 4 对中 3 对实收改变。两表共同错填被检出，1,422 个未知指标结果保留。
-6. [ ] **P2 · 持续提示的正式登记与评测。** 按[登记草案评审](docs/flybrain-intent-review.md#scope)仍待锁定协议、训练、切分、主指标、阈值与预算。登记并本地提交后先比较固定观测，再决定是否进入独立驾驶。除直传、静默和提示打乱外，必须比较同数据训练的简单非线性模型。分别报告选对目标、提示产生作用与连接结构收益。
-7. [ ] **P3 · 撤除提示与途中改令。** 在持续提示有行为证据、[AF-07 分项重置](docs/flybrain-exploration.md#stages)可用后，先定位目标由谁保持。保持验证通过后，在同一决策前状态更换提示，比较不发新提示与重复原提示。
-8. [ ] **独立研究 · 学习与迁移。** [§12.5](docs/flybrain-spec.md#intent-stages)将反转约定交由 FLY-005 单独验证。探索与按提示选择各自取得闭环证据后，再测两种模式的切换。未见环境另行登记，不用已见场景宣称迁移。
 
 <a id="engineering-tasks"></a>
 ### 工程与游戏交付
@@ -372,7 +383,7 @@
 | 已集成 · 独立闭环 | [v6 区间速率](docs/flybrain-rate-v6.md#results) | Q02 相对 Drift 新增双向恢复，Q07 失去无冲突直行。无新增失败方向，联合目标未达标 |
 | 已集成 · 等待代价 | [强制等待至第 23～32 窗](docs/flybrain-wait-cost.md#results) | 8 个已见冲突方向均在第 23 窗净距最大。等到第 32 窗少 2.75～5.64 米，不能按固定速率外推 |
 | 复核 · 0.46 | [延迟与等时对照](docs/flybrain-spec.md#adaptive-wait) | 逐窗决定与覆盖反例已验证。未覆盖未定冲突，新布局须另行登记 |
-| 本地完成 · FLY-007 离线 | [外部提示与两种地标](#intent-work) | 两种约定下的手算与复算一致，驾驶输入不含答案。仅验证合成计分与隔离，不能作为 AF-05 探索成绩 |
+| 本地完成 · FLY-007 离线 | [外部提示与两种地标](#intent-work) | 已核对输入隔离、实收提示与首选及到达。合成检查不计入 AF-05 探索成绩。[后续任务](#intent-next)另列 |
 | P2 · 互动与探索 | MA-04 分开检查首次互见、分离后重聚和持续结伴。保留 Shallow 和 H01～H08 供回归。[AF-05](docs/flybrain-exploration.md#baseline) 已在离线输入上区分时钟和历史效应，尚未验证这些驱动的实际控制效果 | 保留原有记忆与直传基线。另行冻结新候选和未见布局，分别报告避让、重聚、结伴及单机覆盖 |
 | P3 · 双脑与四轴 | [MA-04～05](docs/flybrain-interaction.md#two-brains) 研究编队、信号、共同探索和扩容。单机 [AF-05～09](docs/flybrain-exploration.md#stages) 分步撤除辅助并做归因 | 每架独立运行、故障回收与复算可验证。分列外部驱动、实际控制轴、共同覆盖、个体表现和长时运行成本 |
 | 远期 · FLY-005、006 | [记忆、适应与长期生态观察](docs/flybrain-spec.md#autonomy) | 先区分外部记忆和神经状态。单机耐久与多机扩容有证据后再设计长期场次 |

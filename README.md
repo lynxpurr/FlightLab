@@ -21,7 +21,7 @@ FlightLab pairs four interactive flight lessons with a rule-based autopilot, rep
 
 - **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
 - **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-17，`develop` 已合入 [PR #16](https://github.com/lynxpurr/FlightLab/pull/16)，当前基线为 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。开发版包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
-- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的命令已合入开发分支。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，本地[规格 0.50](docs/flybrain-spec.md#exploration-next)已完成 24 场 AF-05 无模型基线和[合成读出采样](docs/flybrain-exploration.md#sampling)。详见[当前任务](ROADMAP.md#af05-work)与[规格 0.51 离线计分](docs/flybrain-intent.md)。
+- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的命令已合入开发分支。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，本地[规格 0.50](docs/flybrain-spec.md#exploration-next)已完成 24 场 AF-05 无模型基线和[合成读出采样](docs/flybrain-exploration.md#sampling)。本地 0.51 已能[从同步日志核对提示与成绩](docs/flybrain-intent-evidence.md#results)。详见[当前任务](ROADMAP.md#intent-next)与[AF-05 后续条件](ROADMAP.md#af05-work)。
 
 ```powershell
 python setup.py
@@ -159,7 +159,9 @@ python setup.py
 
 从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
 
-**按提示选择目标**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[一次核对四份合成报告](docs/flybrain-intent.md#suite)，检查提示送达、输入隔离及首选与到达计分。另可核对[切分与预算](docs/flybrain-intent-design.md#run)、[配对差](docs/flybrain-intent-effects.md#run)，或[从原始事件复核 16 张表](docs/flybrain-intent-evidence.md#run)。尚无提示驾驶成绩，现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
+**按提示选择目标（本地 0.51）**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。现阶段只验证合成输入和计分，尚无提示驾驶成绩。现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
+
+在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[核对四份合成报告](docs/flybrain-intent.md#suite)。运行 `python -B -X utf8 tests/intent_evidence.py` 可[从 12 条手填日志复核 16 张表](docs/flybrain-intent-evidence.md#run)。两条命令均只需 Python 标准库，默认不写文件。[按问题选择复核入口](docs/flybrain-intent.md#checks)另列切分、配对差和跨表检查。
 
 ## 虚拟视觉与避让（AF-03～04）
 

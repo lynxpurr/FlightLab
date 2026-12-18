@@ -6,7 +6,7 @@
 
 **0.50 本地开发**　[AF-05 进度与复核入口](#baseline) · [24 场驾驶结果](#baseline-run) · [合成驱动](#drive-audit) · [算术读出](#readout-audit) · [中断恢复](#segment-recovery) · [采样时刻](#sampling) · [命令归属](#ownership)
 
-**与 0.51 设计的分工**　[FLY-007](flybrain-spec.md#intent)另测按外部提示选择塔或拱门。[提示计分的手算反例](flybrain-spec.md#intent-fixtures)沿用 AF-05 的时钟约定。两项不共享驾驶输入。FLY-007 的无提示场只用于比较自然偏好，不加入 AF-05 的覆盖统计。
+**与 0.51 离线验证的分工**　[FLY-007](flybrain-spec.md#intent)另测按外部提示选择塔或拱门。[提示计分的手算反例](flybrain-spec.md#intent-fixtures)沿用 AF-05 的时钟约定。两项不共享驾驶输入。FLY-007 的[无任务场](flybrain-spec.md#intent-choice)只记自然偏好。有任务的静默场仍按原始目标计分。两者都不加入 AF-05 的覆盖统计。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 

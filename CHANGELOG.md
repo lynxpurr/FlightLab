@@ -4,9 +4,11 @@
 
 ### FlyBrain 规格 0.51 · 按提示选择目标的离线验证
 
+[离线复核入口](docs/flybrain-intent.md#checks)按问题列出五条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
+
 - [统一复核命令](docs/flybrain-intent.md#suite)可在内存中交叉核对计分、配对、时钟与判区四份合成报告，也可保存到新目录或只读复核。
 - [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
-- [提示计分复核](docs/flybrain-intent.md#run)核对 8 条有提示、4 条无提示与 4 条手填事件。只换计分约定时驾驶输入字节相同，首次选对和到达分别计分。
+- [提示计分复核](docs/flybrain-intent.md#run)核对 8 条有提示和 4 条无任务的静态记录，另有 4 条手填事件。只换计分约定时驾驶输入字节相同，首次选对和到达分别计分。
 - [持续提示草案](docs/flybrain-intent-review.md#checks)另用合成事件验证打乱、静默与无指定任务的区别。主指标沿用原始意图，不随错误送达改变。尚未登记试飞。
 - [持续提示配对复核](docs/flybrain-intent-matrix.md#run)逐场核对发出、送达与采样。打乱后未变化的记录保留在分母中，配对证据不足时净差留空。
 - [提示送达时钟](docs/flybrain-intent-matrix.md#timing)区分采样前收到、迟到和截至末步未见。合成时钟复核覆盖 2,352 次，缺交付不能沿用旧值。
@@ -14,10 +16,11 @@
 - [切分预检](docs/flybrain-intent-design.md#results)核对 872 个占位名额及镜像、种子隔离。[配对差复核](docs/flybrain-intent-effects.md#results)用 72 对手填结果验证缺失范围、逐格计数和按组与拟合编号重采样。
 - [双侧排程与联合复核](docs/flybrain-intent-effects.md#schedule)检查两个位置的提示来源，核回 16 张合成表中共用的正常记录，拒绝总数相同但成功名额不同的对照。
 - [从原始记录复核成绩](docs/flybrain-intent-evidence.md#run)核对 12 条手填交付记录和 23 个采样窗，检出两个对照共同填错正常成绩的情况，分列预期和已证实的提示改变次数。
-- [AF-05 合成命令归属](docs/flybrain-exploration.md#ownership)已复算七条记录。同值接管能改变逐轴来源，数值可以完全相同。未新增驾驶入口、模型或试飞。
+- 同一次[成绩核对](docs/flybrain-intent-evidence.md#results)只复算一次排程，16 张表的可修改字段彼此独立。优化前后 19 个文件逐字节一致。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 
+- [AF-05 合成命令归属](docs/flybrain-exploration.md#ownership)已复算七条记录。同值接管能改变逐轴来源，数值可以完全相同。未新增驾驶入口、模型或试飞。
 - [AF-05 网格与配对计分](docs/flybrain-exploration.md#pair-run)分别核对覆盖、重访、停留、航程及提前终止。2,401 条人工线段的停留时间与独立复算相符。
 - [`explore baseline`](docs/flybrain-exploration.md#baseline-run)完成 24 场无模型驾驶对照。6 对覆盖差在对齐时长后反号，局部规则的横向操纵与[固定方向表](docs/flybrain-exploration.md#baseline-turns)逐步一致，尚未验证神经探索能力。
 - [AF-05 外部驱动复算](docs/flybrain-exploration.md#drive-audit)核对 320 个手算样例模式窗和 155,520 个穷举模式窗。新颖性与习惯化能随输入历史改变刺激，尚未接入驾驶。
