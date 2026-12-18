@@ -1,6 +1,6 @@
 # FLY-007　怎样复核正常提示与对照的差异
 
-2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [双侧排程](#schedule) · [联合复核](#reconcile) · [四格联合结果](#joint) · [共用间距](#joint-precision) · [正式登记待定项](flybrain-intent-review.md#scope)
+2026-12-18 · [规格 §12.4.4 的手算表](flybrain-spec.md#intent-effects) · [切分与预算](flybrain-intent-design.md) · [双侧排程](#schedule) · [联合复核](#reconcile) · [四格联合结果](#joint) · [共用间距](#joint-precision) · [两项净胜数](#net) · [正式登记待定项](flybrain-intent-review.md#scope)
 
 **先看一个容易误判的例子。** 正常提示和打乱提示都成功 16/72，逐对比较却有 32 对结果相反。两边的成功都集中在塔左。总差为零不足以说明逐对相同、两者等效或提示无效。
 
@@ -85,6 +85,38 @@ python -B -X utf8 tests/intent_effect.py --expect $expected --scores "$d/scores.
 若后两格改用交换两处读数的 R，可能向量就变成 1111 和 0000。两类双中只能各有 0 对或 2 对。只报告最小值和最大值，会漏掉 1 对不可能这一点。若任何给定间距都无法同时满足四格，报告证据矛盾。缺失格单列，只允许在推算可能范围时补全。
 
 `python -B -X utf8 tests/intent_joint_precision.py` 运行[共同间距复核](../tests/intent_joint_precision.py)。两种约定下，按四格各五种读数情况组合，1,250 次中有 862 次存在共同间距，388 次矛盾。独立真值表逐一核对 16 个可能的成功向量与三项联合计数。这些数字不代表成功率，不能用来推断另一场的驾驶选择。
+
+<a id="net"></a>
+## 两张表的净胜数能否同时成立
+
+**先看开发区甲选塔的首选。** 正常减打乱的净胜数最多为 44，正常减静默最少为 −46。前者必须让正常成功 45 次，后者却要求只成功 1 次。同一批正常场不能同时给出这两个值。分别取上下界再拼接会多出 1,980 对不可能的结果。
+
+### 只读核对已有的同步目录
+
+先按[同步复核说明](flybrain-intent-evidence.md#run)准备 `$d`。下面的[联查工具](../tests/intent_net_evidence.py)核对证据、16 张表与两份汇总，按[规格 §12.4.24](flybrain-spec.md#intent-net-evidence)重新计数。各分区、约定、指标分别输出。无需模型，不写入目录。
+
+```powershell
+python -B -X utf8 tests/intent_net_evidence.py "$d"
+python -B -X utf8 tests/intent_net_evidence.py "$d" --net 44 -46
+python -B -X utf8 tests/intent_net_evidence.py "$d" --net 44 45
+```
+
+两个参数依次是正常减打乱、正常减静默的净胜数。查看 `Dev.ATower.Success`，第二条的 `Query.Normal` 为 `null`，第三条为 `[45, 45]`，表示只有正常成功 45 次才可能同时达到两项要求。相同查询在到达指标下得到的区间可能不同。
+
+| 分区、约定 | 每项计划对数 | 每项指标已知 / 未知结果 | 可同时成立的净胜数对 | 排除的数对 |
+|---|---:|---:|---:|---:|
+| 开发、甲选塔 | 48 | 7 / 137 | 6,392 | 1,980 |
+| 开发、甲选拱 | 48 | 0 / 144 | 7,057 | 2,352 |
+| 占位留出、甲选塔 | 72 | 0 / 216 | 15,769 | 5,256 |
+| 占位留出、甲选拱 | 72 | 2 / 214 | 15,480 | 5,112 |
+
+上表的计数对首选和到达分别成立。每项指标按三个交付条件统计已知和未知结果，正常只数一次。两项指标合计 18 个已知、1,422 个未知。`Wins` 是各条件的可能成功次数，`Bounds` 是两项净胜数各自的范围。分别除以 `Planned` 后与 16 张旧表的均差边界逐项相符。未知仍占计划名额。这里只算能否补全，不给任何补全分配概率。
+
+### 间距约束来自哪里
+
+原同步日志没有共同间距的证明。另运行 `python -B -X utf8 tests/intent_net.py`，用[四格手算](flybrain-spec.md#intent-net)单独检验这种约束的影响。三种条件都用 P、P、R、R 时，十二场各自取间距可得 61 对净胜数。每个条件内共用间距时只剩 7 对，十二场全部共用时只剩 (0, 0)。同一间距仍允许不同运动或终止原因。
+
+[联合复算](../tests/intent_net.py)与逐格穷举对照 3,000 次，2,808 次相容，192 次矛盾。另在[名额测试](../tests/test_intent_net_evidence.py)中，两个正常名额各配两个对照，729 种部分已知状态的 4,096 次补全与区间求交一致。复核识别共同错填和同值错源。以上数字均不增加试飞样本。
 
 <a id="schedule"></a>
 ## 两种位置都有机会交换的排程
