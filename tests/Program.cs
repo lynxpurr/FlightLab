@@ -6,7 +6,10 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "vision", "check"])
+        if (args is ["flybrain", "intent", "check-input", .. var options] &&
+            options is [] or ["--write" or "--verify", _])
+            IntentSenseChecks.Run(options);
+        else if (args is ["flybrain", "vision", "check"])
             Console.WriteLine($"PASS AF-03 {VisionChecks.Run()} camera checks");
         else if (args is ["flybrain", "avoid", "check"])
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "check");
@@ -188,6 +191,7 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore baseline [--verify <batch>]");
+            Console.Error.WriteLine("FlyBrain.cmd intent check-input [--write <new-file> | --verify <file>]");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
             Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates|rate-windows|adaptive <batch> <AF-02> | avoid wait-cost|verify-cost <v6> <AF-02> <cost-dir> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
