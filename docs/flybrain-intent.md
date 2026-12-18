@@ -19,10 +19,11 @@
 | 跨步送达后是否有资格采样 | `python -B -X utf8 tests/intent_clock_review.py "$d"` | 先按[同步目录说明](flybrain-intent-evidence.md#run)准备 `$d`。[33 次联查](flybrain-intent-evidence.md#clock)共采到 49 窗 |
 | 隐藏与正前方是否可区分 | `python -B -X utf8 tests/intent_sense.py` | [96 个组合与 30 个边界](flybrain-intent-evidence.md#sense)，另有 C# 入口交叉验证 |
 | 有效窗收到哪些输入字节 | `python -B -X utf8 tests/intent_sense_clock.py "$d" "$clock"` | 复用[时钟报告](flybrain-intent-evidence.md#clock)，49 份输入共 1,440 字节 |
+| 缺输入时能否认定超时 | `python -B -X utf8 tests/intent_deadline.py "$d" "$clock"` | [只看截至时刻 6 的证据](flybrain-intent-evidence.md#deadline)，区分超时、未发起及未知 |
 
-第 4～6 行共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
+空表、原始日志与时钟检查共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `64de540` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 149 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 429 项，以上八个入口的终端输出跨版本相同。
+**回归范围。** 在代码 `9fe1639` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 157 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 437 项，以上九个入口的终端输出跨版本相同。
 
 <a id="suite"></a>
 ## 一次复核四份报告
