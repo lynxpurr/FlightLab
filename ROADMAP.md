@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-18）
 
-**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[持续提示评审](docs/flybrain-intent-review.md#draft)已列出六项建议和待定参数。提示能否改变驾驶选择仍须另行登记和验证。
+**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[当前输入](docs/flybrain-intent-evidence.md#sense)已通过跨语言字节比较。[持续提示评审](docs/flybrain-intent-review.md#draft)已列出六项建议和待定参数。提示能否改变驾驶选择仍须另行登记和验证。
 
 **0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
@@ -123,7 +123,7 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**本地验证（2026-12-18，代码 `43c76a0`）。** Python 3.12 与 3.14 标准库回归各通过 412 项，每个版本均包含 132 项提示测试和 9 项 AF-05 命令归属测试。[六个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+**本地验证（2026-12-18，代码 `64de540`）。** Python 3.12 与 3.14 标准库回归各通过 429 项，每个版本均包含 149 项提示测试和 9 项 AF-05 命令归属测试。[八个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
 
 | 已完成 | 对应提交 | 结果与限制 |
 |---|---|---|
@@ -134,11 +134,12 @@
 | P2 · [从交付与距离复核成绩](docs/flybrain-intent-evidence.md#results) | `544e694`～`60d4ffa` | 12 条同步日志、23 个采样窗，能判定 9 个任务。18 个结果已知，1,422 个未知。两个对照共同填错也能检出 |
 | P2 · [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock) | `f12e7d6`、`43c76a0` | 第二窗 16 次及时、12 次迟到、4 次未见。另有 1 次接管只采首窗。共 33 次检查、49 个有效窗，未新增成绩 |
 | P2 · [持续提示草案与反例](docs/flybrain-intent-review.md#draft-checks) | `4d2a3d1`、`15a2d73` | 核对 4 条独立手填的四轴记录及配对差的条件上限。未变对同分时，正常减打乱的全计划均差最多为 1/2。未登记驾驶 |
+| P2 · [可见性与采样字节](docs/flybrain-intent-evidence.md#sense) | `488787c`、`f109024`、`64de540` | Python 与 C# 的 126 行一致。按时采样 49 份，共 1,440 字节。迟到和截至末步未见均未取观测 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 先核对输入字节，再联查采样资格。** 按[§12.4.9](docs/flybrain-spec.md#intent-sense)手算 96 份输入与 30 个边界，比较 Python 和 C# 的独立输出。通过后按[§12.4.10](docs/flybrain-spec.md#intent-sense-clock)复核 49 个有效采样窗，检查迟到、不可见与零角的区别。
+1. [ ] **P2 · 区分超时与证据缺失。** 按[§12.4.11](docs/flybrain-spec.md#intent-deadline)只查时刻 6 之前及当刻的事件，核对 16 对旁观期限变化和 33 次整段缺失。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。

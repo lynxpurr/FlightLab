@@ -105,3 +105,43 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_clock_review.py"
 **单侧采样。** `Pair` 用从零开始的下标引用 `Checks` 中第 3 号正常 AL 和第 13 号打乱 AL。观察至第 12 步时，前者在时刻 6 采到甲，后者在时刻 7 收到乙，采样时已超时。第二窗记 `OnlyNormal`，`Changed` 留空。不得沿用上一窗、填入 00 或将旁观记录补作输入。此配对不另计次数。
 
 [11 项测试](../tests/test_intent_clock_review.py)还注入同值错源、旧场消息、损坏的输入字节、跨窗补采、终止后续写及报告替换。Python 3.14 与 3.12 各生成一次并交叉复算，报告同为 31,620 字节，SHA-256 为 `6059ad987a7254ee911d1298d4153f95d2f64f4c3cb81126e378283bcf75d52f`。报告里的 `EvidenceSHA256` 和 `AuditSHA256` 分别绑定规范化的原始输入和同步复核结果。原四份报告与同步目录的 19 个文件均通过复核，内容和修改时间未变。
+
+<a id="sense"></a>
+## 当前输入的字节与采样资格
+
+**单独查字节。** [Python 入口](../tests/intent_sense.py)与 [C# 入口](../tests/IntentSenseChecks.cs)各自用手填量构造[同一组输入](flybrain-spec.md#intent-sense)。前者直接用标准库，后者使用仓库的 .NET 测试工具。两者都不启动模型或飞行。使用新的目录可以保留两份文件并互相复核。
+
+```powershell
+$p = Join-Path "reports/flybrain" ("fly007-sense-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $p | Out-Null
+python -B -X utf8 tests/intent_sense.py --write "$p/python.txt"
+.\FlyBrain.cmd intent check-input --write "$p/native.txt"
+python -B -X utf8 tests/intent_sense.py --verify "$p/native.txt"
+.\FlyBrain.cmd intent check-input --verify "$p/python.txt"
+```
+
+**把字节与采样时刻对上。** 复用[同步目录](#run)的 `$d` 和[跨步联查](#clock)的 `$clock`，报告保存到上面新建的 `$p`。若只使用 Python，先创建目录即可，无需生成 C# 文件。
+
+```powershell
+python -B -X utf8 tests/intent_sense_clock.py "$d" "$clock" --write "$p/samples.json"
+python -B -X utf8 tests/intent_sense_clock.py "$d" "$clock" --verify "$p/samples.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_intent_sense*.py" -v
+```
+
+[联查入口](../tests/intent_sense_clock.py)先核对同步目录与旧时钟报告，重放时只在接收器成功采样后读取当窗手填观测。仅时刻与实收提示传给采样回调，感觉字节不含时刻。复核路径用发收时刻与手写字节独立拼出结果，不调用重放或感觉输入函数。报告用 `ClockSHA256` 绑定时钟文件原始字节，`EvidenceSHA256` 绑定原始同步记录的规范化摘要。
+
+| 复核项 | 实测 |
+|---|---|
+| 96 份组合 | 6 份双隐藏、36 份单处可见、54 份双可见，共 2,688 字节。仅换时刻的 48 对完全一致 |
+| 30 个数值边界 | 正负边界及内侧相邻值 20 份通过，外侧相邻值 10 份拒绝。隐藏地标只有一个零标志，可见且正对机头还保留两个零角 |
+| 33 次时钟检查 | 首窗 33 × 32 字节，第二窗 16 × 24 字节，共 1,440 字节、6 种输入。时刻 6 塔不可见，原角度没有沿用 |
+| 空输入 | 迟到 12 次、未见 4 次，第二窗为 `null`。接管例仅有首窗。静默与无任务在有效窗收到的 00 仍有完整字节 |
+
+[9 项字节测试](../tests/test_intent_sense.py)与[8 项时钟测试](../tests/test_intent_sense_clock.py)还检查错窗、额外字段、旧角度、超时填零、重复采样及替换报告。重复通知有可能写回完全相同的值，故另核对取观测与编码的次数和顺序。改错第 99 行后，两种语言都定位到该行。覆盖已有输出被拒绝。
+
+| 保存的文件 | 文件长度 | SHA-256 |
+|---|---:|---|
+| Python 3.12、3.14 及 C# 各自输出的 126 行 | 6,842 字节 | `c1fe233db9e577e9e697b433abf486cf813e2886a43c8e5ddca182e01d25cb2a` |
+| 两个 Python 版本各自输出的 `samples.json` | 8,804 字节 | `978d4b91e1075ed3e5a8d8b61699d4fe30fe8117270b5f8e1f5e40b564ec5344` |
+
+各行内逐字节相同。原四份报告、同步目录 19 个文件和所用时钟报告的内容及修改时间均未变。这里没有重新生成飞行参考或改判成绩。
