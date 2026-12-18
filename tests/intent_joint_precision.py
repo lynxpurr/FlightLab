@@ -11,12 +11,16 @@ SEPARATIONS = (300, 900)
 CODES = ("P", "R", "P3", "P9", "Missing")
 
 
-def example(rule, codes):
+def _case(rule, cell, mode):
+    return f"{rule}_{cell}" if mode is None else f"{rule}_{mode}_{cell}"
+
+
+def example(rule, codes, *, mode=None):
     rows = {}
     for cell, code in zip(CELLS, codes, strict=True):
         if code not in CODES:
             raise ValueError("unknown hand example")
-        row = probe(rule+"_"+cell, [400])
+        row = probe(_case(rule, cell, mode), [400])
         rows[cell] = row
         row.update(Rule=rule, Cue=[1, 0] if cell[0] == "A" else [0, 1])
         if code == "Missing":
@@ -36,10 +40,10 @@ def example(rule, codes):
     return rows
 
 
-def _by_separation(rule, cell, row):
+def by_separation(rule, cell, row, *, mode=None):
     goal, domains = precision.parse(row)
     intended = [1, 0] if cell[0] == "A" else [0, 1]
-    if row["Case"] != rule+"_"+cell or row["Rule"] != rule or row["Cue"] != intended:
+    if row["Case"] != _case(rule, cell, mode) or row["Rule"] != rule or row["Cue"] != intended:
         raise ValueError(f"{cell}: incorrect case, rule or intent")
     if domains is None:
         return None
@@ -55,7 +59,7 @@ def review(rule, rows):
     if rule not in RULES:
         raise ValueError("unexpected scoring rule")
     fields(rows, CELLS, "joint readings")
-    by_cell = {c: _by_separation(rule, c, rows[c]) for c in CELLS}
+    by_cell = {c: by_separation(rule, c, rows[c]) for c in CELLS}
     missing = [c for c in CELLS if by_cell[c] is None]
     feasible, vectors = [], set()
     for s in SEPARATIONS:
