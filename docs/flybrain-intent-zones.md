@@ -53,11 +53,11 @@
 
 ```powershell
 python -B -X utf8 tests/intent_crossing_audit.py
-python -B -X utf8 tests/intent_crossing_audit.py --write "$d/segments.json"
-python -B -X utf8 tests/intent_crossing_audit.py --verify "$d/segments.json"
+python -B -X utf8 tests/intent_crossing_audit.py --write "$z/segments.json"
+python -B -X utf8 tests/intent_crossing_audit.py --verify "$z/segments.json"
 ```
 
-可先按[端点复核命令](#run)建立新目录 `$d`。11 个完整算例含 2 个冲突反例。另取两地标各两个端点的 10 种距离平方和 11 种位移平方，共 110,000 种单段组合。这一枚举允许某步起点已在区内。整场开始仍须在两区外。
+可先按[端点复核命令](#run)建立新目录 `$z`。11 个完整算例含 2 个冲突反例。另取两地标各两个端点的 10 种距离平方和 11 种位移平方，共 110,000 种单段组合。这一枚举允许某步起点已在区内。整场开始仍须在两区外。
 
 | 位移与距离矛盾 | 两区间重合 | 全程在外 | 只入塔区 | 只入拱区 | 先塔后拱 | 先拱后塔 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -65,19 +65,30 @@ python -B -X utf8 tests/intent_crossing_audit.py --verify "$d/segments.json"
 
 两条路径逐项一致。Python 3.12 和 3.14 各生成两次并交叉复核，四份报告均为 7,036 字节，SHA-256 为 `81e3742f4ab7924f934e41cf974b38c46670af7b6dcd4edb4e44e060a6d062a9`。这些是无量纲输入的检查次数，不能作为飞行样本或设定真实判区。
 
+<a id="split-steps"></a>
+## 同一段拆开后，首选与到达是否一致
+
+`python -B -X utf8 tests/intent_split_steps.py "$d"` 复核[四条手填段](flybrain-spec.md#intent-split-steps)和原始同步目录。这里的 `$d` 是[已有的同步证据目录](flybrain-intent-evidence.md#run)，不用为它补写位移证据。
+
+以先拱后塔为例，整段在 1/8 首选拱，在 7/10 到达塔。等分后，第 6 步在 1/4 首选拱，第 7 步在 2/5 到达塔。换算回整段，分别是 (1/4)/2 和 (1+2/5)/2。若在第 6 步结束时接管，只记录前者。相切恰在中点时，归于第 6 步末。
+
+[120 次检查](../tests/intent_split_steps.py)中，80 次指定目标，40 次无任务只记偏好。正常首选成功 16 次，到达目标 36 次，包含到达后接管的 16 次。这些数字来自同一组手填段的不同切分、截断与目标，不能作为独立样本。
+
+只读核回同步目录 19 个文件。12 条记录中有 11 条端点完整，其中 9 个指定目标、2 个只记偏好。另 1 条整层距离缺失。原端点法仍有 18 个已知指标及 1,422 个未知指标。12 条都没有逐步位移平方，段内结论全部留空。不能把缺证据记成未进入。
+
 <a id="run"></a>
 ## 复核命令
 
 在仓库根目录运行。只需标准库，输出文件须为新路径。
 
 ```powershell
-$d = Join-Path "reports/flybrain" ("fly007-zones-" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $d | Out-Null
+$z = Join-Path "reports/flybrain" ("fly007-zones-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $z | Out-Null
 python -B -X utf8 -m unittest discover -s tests -p "test_intent_zones.py" -v
-python -B -X utf8 tests/intent_zones.py "$d/one.json"
-python -B -X utf8 tests/intent_zones.py "$d/two.json"
-python -B -X utf8 tests/intent_zones.py --verify "$d/one.json"
-python -B -c "import sys; from pathlib import Path; a,b=map(Path,sys.argv[1:]); assert a.read_bytes() == b.read_bytes()" "$d/one.json" "$d/two.json"
+python -B -X utf8 tests/intent_zones.py "$z/one.json"
+python -B -X utf8 tests/intent_zones.py "$z/two.json"
+python -B -X utf8 tests/intent_zones.py --verify "$z/one.json"
+python -B -c "import sys; from pathlib import Path; a,b=map(Path,sys.argv[1:]); assert a.read_bytes() == b.read_bytes()" "$z/one.json" "$z/two.json"
 ```
 
 [8 项测试](../tests/test_intent_zones.py)覆盖等号、双选、交换物体、非法截止步、乱序、漏项、接管后续写、篡改与信息隔离。缺整段读数时相应判断为空，局部缺步拒绝。驾驶帧不能携带距离、判区或选中标记。仅有端点读数，未验证真实坐标变换、连续穿越或可达性。
