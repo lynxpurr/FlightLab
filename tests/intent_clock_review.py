@@ -19,7 +19,7 @@ def location(name, window, sent, received):
     return f"{name} window {window} sent={sent} received={received}"
 
 
-def replay(receiver, record, through, sent, delay):
+def replay(receiver, record, through, sent, delay, *, on_sample=None):
     """Walk ticks in order. Read only current observations, never score or extend the trace."""
     end = record["EndStep"]
     if type(through) is not int or through > end or through not in (6, 8, 12):
@@ -59,6 +59,8 @@ def replay(receiver, record, through, sent, delay):
                     if raw != canonical(frame).encode():
                         raise ValueError("sampled bytes changed")
                     window.update(Status="OnTime", Sampled=tick, SampleSHA256=sha256(raw).hexdigest())
+                    if on_sample is not None:
+                        on_sample(tick, window["Delivered"].copy())
                     break
         except ValueError as error:
             where = location(record["Case"], i, start, window["Received"])
@@ -133,9 +135,17 @@ def check(actual, expected):
     raise ValueError("clock report metadata, totals or pair mismatch")
 
 
-def report(directory, *, simulate=True):
+def _inputs(directory):
     batch, audit = evidence.verified_inputs(directory, read_design(), evidence.example())
     records = {r["Record"]["Case"]: r["Record"] for r in batch["Rows"] if r["Record"]}
+    return records, audit
+
+
+def report(directory, *, simulate=True):
+    return _review(*_inputs(directory), simulate=simulate)
+
+
+def _review(records, audit, *, simulate):
     receiver = Receiver() if simulate else None
     rows = []
     for name, through, sent, delay in probes():
@@ -161,9 +171,17 @@ def report(directory, *, simulate=True):
                 AuditSHA256=evidence.digest(audit), Totals=totals, Checks=rows, Pair=comparison)
 
 
-def verify(directory, raw):
+def verified_records(directory, raw):
+    """Return the same checked snapshot for subsequent read-only clock probes."""
     actual = json.loads(raw, object_pairs_hook=unique_keys)
-    check(actual, report(directory, simulate=False))
+    records, audit = _inputs(directory)
+    expected = _review(records, audit, simulate=False)
+    check(actual, expected)
+    return records, expected
+
+
+def verify(directory, raw):
+    verified_records(directory, raw)
 
 
 def write(directory, output):
