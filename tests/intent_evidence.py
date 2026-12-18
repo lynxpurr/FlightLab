@@ -256,7 +256,7 @@ def write(directory, batch, report, tables, comparisons):
     save(report, directory/"audit.json")
 
 
-def verified_inputs(directory, raw, reference):
+def verified_snapshot(directory, raw, reference):
     """Require the expected source, even if all the saved derivatives agree with one another."""
     batch = read(directory/"evidence.json")
     tables = read_tables(directory/"tables")
@@ -267,6 +267,11 @@ def verified_inputs(directory, raw, reference):
     for name, expected in (("audit.json", report), ("comparisons.json", comparisons)):
         if canonical(read(directory/name)) != canonical(expected):
             raise ValueError(f"wrong saved report: {name}")
+    return batch, report, tables
+
+
+def verified_inputs(directory, raw, reference):
+    batch, report, _ = verified_snapshot(directory, raw, reference)
     return batch, report
 
 
