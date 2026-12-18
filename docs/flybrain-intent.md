@@ -1,8 +1,37 @@
 # FLY-007　按提示选择目标的离线复核
 
-2026-12-18 · [规格 0.51 §12](flybrain-spec.md#intent) · [复核命令](#run) · [开发清单](../ROADMAP.md#intent-work)
+2026-12-18 · [规格 0.51 §12](flybrain-spec.md#intent) · [统一复核](#suite) · [只复核 P1](#run) · [开发清单](../ROADMAP.md#intent-work)
 
 **本次验证了什么。** 同一对地标换边，计分侧仍能按提示找出正确物体并翻转方向。只改变甲乙的含义，驾驶侧收到的字节保持相同。四条手填事件中，首次选对与最后到达各占 1/4，成功记录不同。全部结果来自合成输入，没有接入模型、引擎或飞行控制。
+
+<a id="suite"></a>
+## 一次复核四份报告
+
+在仓库根目录运行下列命令。只需 Python 标准库，默认在内存中完成，既不读取历史试飞，也不写报告。
+
+```powershell
+python -B -X utf8 tests/intent_suite.py
+```
+
+[统一入口](../tests/intent_suite.py)先独立验证各份报告，再核对共同证据。选择与到达从旁观读数重新判定。采样使用同一侧的观测和实际送达的提示，计分使用原始意图。表中多处复用同一条记录，数量不能相加当作场次。
+
+| 文件 | 复核范围 |
+|---|---|
+| [choice.json](#static) | 12 条静态记录、4 条手填事件，确认只改约定不会改变输入 |
+| [matrix.json](flybrain-intent-matrix.md#results) | 56 条配对记录，对照实际送达的提示重放 112 窗，核对字节与逐场计分 |
+| [timing.json](flybrain-intent-matrix.md#timing) | 2,352 次时钟检查，绑定本次配对报告的完整字节 |
+| [zones.json](flybrain-intent-zones.md#cases) | 从距离平方重建 4 条原始事件，另有 43,904 次目标计分 |
+
+需要留存时指定一个尚不存在的目录。写入后自动逐字节读回。`--verify` 只读检查已有目录，也可以在另一版本的 Python 下运行。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("fly007-suite-" + [guid]::NewGuid().ToString("N"))
+python -B -X utf8 tests/intent_suite.py --write "$d"
+python -B -X utf8 tests/intent_suite.py --verify "$d"
+python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py" -v
+```
+
+[跨报告测试](../tests/test_intent_suite.py)另测缺文件、错配来源、计分与提示混淆、同侧观测夹带额外信息及伪造事件。四份文件与各自脚本单独生成的报告逐字节一致。Python 3.14 写入、3.12 只读复核通过。再次写入同一目录被拒绝，原文件内容与修改时间均未变。这里只验证合成输入与离线计分，[正式驾驶条件](flybrain-intent-review.md#scope)仍未登记。
 
 <a id="static"></a>
 ## 两种约定，共用六份输入

@@ -4,6 +4,7 @@
 
 ### FlyBrain 规格 0.51 · 按提示选择目标的离线验证
 
+- [统一复核命令](docs/flybrain-intent.md#suite)可在内存中交叉核对计分、配对、时钟与判区四份合成报告，也可保存到新目录或只读复核。
 - [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
 - [提示计分复核](docs/flybrain-intent.md#run)核对 8 条有提示、4 条无提示与 4 条手填事件。只换计分约定时驾驶输入字节相同，首次选对和到达分别计分。
 - [持续提示草案](docs/flybrain-intent-review.md#checks)另用合成事件验证打乱、静默与无指定任务的区别。主指标沿用原始意图，不随错误送达改变。尚未登记试飞。

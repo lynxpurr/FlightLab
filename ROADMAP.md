@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-18）
 
-**0.51 本地进度**　[FLY-007](#intent-work)已用 12 条静态记录和 4 条手填事件完成[输入隔离与计分复核](docs/flybrain-intent.md)。是否能在地标换边后按提示选对目标，仍须另行登记和验证。
+**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。是否能在地标换边后按提示选对目标，仍须另行登记和验证。
 
 **0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
@@ -229,13 +229,14 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**离线验收（2026-12-18）。** [AF-05](#af05-work) 与 FLY-007 各两项 P1 均已完成。`b327971` 与 `e0d88f4` 新增 9 + 15 项测试。补充 4 项交付反例、11 项配对、10 项时钟和 8 项旁观判区测试后，Python 3.12 与 3.14 标准库回归各 328 项通过。两条研究线只共用验证方法，AF-05 闭环按原条件单独评审。当前没有新的模型、试飞或留出登记。
+**离线验收（2026-12-18）。** [AF-05](#af05-work) 与 FLY-007 各两项 P1 均已完成。`b327971` 与 `e0d88f4` 新增 9 + 15 项测试。另有 4 项交付反例、11 项配对、10 项时钟、8 项判区和 5 项跨报告测试。Python 3.12 与 3.14 标准库回归各 333 项通过。两条研究线只共用验证方法，AF-05 闭环按原条件单独评审。当前没有新的模型、试飞或留出登记。
 
 1. [x] **P1 · 手算测试。** [8 条有提示与 4 条无提示记录](docs/flybrain-intent.md#static)逐格通过。[四条选择记录](docs/flybrain-intent.md#events)首选成功与到达各占 1/4，分属不同记录。
 2. [x] **P1 · 独立计分和复算。** [复核入口](docs/flybrain-intent.md#run)核回输入、逐格明细和失败清单。换约定时 6 对输入字节相同。镜像、乱序、缺项、重试、重置、旁观和未来帧隔离反例通过，两次报告字节一致。
-3. [ ] **P2 · 持续提示。** [登记草案评审](docs/flybrain-intent-review.md)已区分原始意图与实际送达。[合成配对复核](docs/flybrain-intent-matrix.md#run)通过 56 条记录、96 次同值错源拒绝和 56 次证据缺失检查。[跨步送达](docs/flybrain-intent-matrix.md#timing)的 2,352 次检查与按时刻复算一致。[旁观判区](docs/flybrain-intent-zones.md#sweep)核回 43,904 次目标计分。仍待锁定协议、训练、切分、主指标、阈值与预算。登记并本地提交后先比较固定观测，再决定是否进入独立驾驶。除直传、静默和提示打乱外，必须比较同数据训练的简单非线性模型。分别报告选对目标、提示产生作用与连接结构收益。
-4. [ ] **P3 · 撤除提示与途中改令。** 在持续提示有行为证据、[AF-07 分项重置](docs/flybrain-exploration.md#stages)可用后，先定位目标由谁保持。保持验证通过后，在同一决策前状态更换提示，比较不发新提示与重复原提示。
-5. [ ] **独立研究 · 学习与迁移。** [§12.5](docs/flybrain-spec.md#intent-stages)将反转约定交由 FLY-005 单独验证。探索与按提示选择各自取得闭环证据后，再测两种模式的切换。未见环境另行登记，不用已见场景宣称迁移。
+3. [x] **P2 · 持续提示的合成验证。** [统一复核](docs/flybrain-intent.md#suite)覆盖 [56 条配对记录](docs/flybrain-intent-matrix.md#run)、[2,352 次跨步送达](docs/flybrain-intent-matrix.md#timing)和[43,904 次目标计分](docs/flybrain-intent-zones.md#sweep)。96 次同值错源均被拒绝，56 次证据缺失均保留计划名额。
+4. [ ] **P2 · 持续提示的正式登记与评测。** [登记草案评审](docs/flybrain-intent-review.md#scope)仍待锁定协议、训练、切分、主指标、阈值与预算。登记并本地提交后先比较固定观测，再决定是否进入独立驾驶。除直传、静默和提示打乱外，必须比较同数据训练的简单非线性模型。分别报告选对目标、提示产生作用与连接结构收益。
+5. [ ] **P3 · 撤除提示与途中改令。** 在持续提示有行为证据、[AF-07 分项重置](docs/flybrain-exploration.md#stages)可用后，先定位目标由谁保持。保持验证通过后，在同一决策前状态更换提示，比较不发新提示与重复原提示。
+6. [ ] **独立研究 · 学习与迁移。** [§12.5](docs/flybrain-spec.md#intent-stages)将反转约定交由 FLY-005 单独验证。探索与按提示选择各自取得闭环证据后，再测两种模式的切换。未见环境另行登记，不用已见场景宣称迁移。
 
 <a id="engineering-tasks"></a>
 ### 工程与游戏交付
