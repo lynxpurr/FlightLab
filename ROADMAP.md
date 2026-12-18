@@ -136,11 +136,12 @@
 | P2 · [持续提示草案与反例](docs/flybrain-intent-review.md#draft-checks) | `4d2a3d1`、`15a2d73` | 核对 4 条独立手填的四轴记录及配对差的条件上限。未变对同分时，正常减打乱的全计划均差最多为 1/2。未登记驾驶 |
 | P2 · [可见性与采样字节](docs/flybrain-intent-evidence.md#sense) | `488787c`、`f109024`、`64de540` | Python 与 C# 的 126 行一致。按时采样 49 份，共 1,440 字节。迟到和截至末步未见均未取观测 |
 | P2 · [采样截止证据](docs/flybrain-intent-evidence.md#deadline) | `4ff0773`、`9fe1639` | 截止时 16 次及时、16 次超时、1 次未发起。改变旁观期限的 16 对判定一致，逐项移除证据时只有该项未知 |
+| P2 · [协议字段和会话时序](docs/flybrain-intent-review.md#protocol-fields) | `da238b1`、`efcde46`、`838a907` | 手填字段分流，12 行手算、64 种暂停和回看组合、4 条逐轴记录均吻合。未接入真实会话 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 核对协议字段与会话时序。** 按[字段对照](docs/flybrain-intent-review.md#protocol-fields)核对横向与纵向输入，按[§12.4.12 的 12 行手算表](docs/flybrain-spec.md#intent-session)检查采样、接受与首步生效。合成输入的验证不代替正式协议。
+1. [ ] **P2 · 复核登记草案的预算与分母。** 按[§12.4.13 的手算例](docs/flybrain-spec.md#intent-budget-review)核对共享示范、配置搜索、对照重放和首选判据。标明只有在逐步复现前提下才成立的上限。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。

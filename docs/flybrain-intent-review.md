@@ -117,6 +117,10 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_delivery.py" -v
 
 AF-01 暂停或回看时不能新建请求或前进，已发请求仍能接受首条匹配回复。恢复后首次成功前进才增加窗数。旧或重复回复返回失败，非法轴值会触发故障。接管、故障或退出清空待答请求和回复。草案的重试由外层缓存处理，重复调用 `Request()` 本身不会再返回请求。明确超时与提交被拒是本次手填事件，不能据此改写 AF-01 的结束原因。
 
+**只读复核。** `python -B -X utf8 tests/intent_session.py` 遍历采样前、回复时、记步前的 64 种暂停与回看组合，核对 4 条手填逐轴记录。[会话测试](../tests/test_intent_session.py)另查[12 行手算](flybrain-spec.md#intent-session)与同值异场反例。两个同时存在的测试会话各有独立编号，重置后丢弃待答、已收提示、回复和原命令。暂停时已接受的 B 在恢复前生效 0 步，恢复前接管则永不生效。
+
+`FlyBrain.cmd intent check-input` 另以[手填结构](../tests/IntentSenseChecks.cs)核对两窗字段。只换纵向量或未下发量，横向输入保持不变。换横向量和地标时，纵向五项保持不变。隐藏槽残留非零角度会被拒绝。原有 [126 行字节](flybrain-intent-evidence.md#sense)与 Python 一致。此处只检查字段分流，不调用真实采样或投影。
+
 <a id="draft-axes"></a>
 ### 2　提交是否真的生效
 
@@ -196,7 +200,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_review.py" -v
 <a id="next"></a>
 ## 接下来的登记准备
 
-1. **先核对协议能否落实。** [合成字节](flybrain-spec.md#intent-sense)和[截止判定](flybrain-spec.md#intent-deadline)已可复算。下一项按字段核对真实接口的来源、单位、采样时刻和可见范围，注明哪些只存在于测试。明确每条消息的身份校验、重复请求的处理、何时判定超时、何时结束会话。将暂停、旧场消息、同值重试、采样成功但提交被拒写成同一份时序表，分别核对是否消费输入、能否提交、是否有下一物理步。
+1. **核对名额与判据。** [协议字段](#protocol-fields)和[合成会话](flybrain-spec.md#intent-session)已复核。按[手算预算](flybrain-spec.md#intent-budget-review)检查共享示范、配置搜索与无拟合回放的成本。对照首选空表逐格核回分母和可达的净胜上限。
 2. **再核对登记材料是否齐备。** 在不取数的情况下列明待评方法与对照、允许更新的参数、冻结办法、历史排除依据、样本量与计算成本上限。用计划分母检查各判据能否达到，明确失败和证据不足时各项结果如何报告。对[六类事项](#scope)保留未决项及其影响，不能用占位例填空。
 3. **独立登记后才接入。** [§12.4](flybrain-spec.md#intent-gates)要求在生成参考、抽取或采集前独立登记并本地提交。固定观测、开发闭环、独立留出分别执行[下列验收条件](#comparisons)，不因离线测试通过而提前启动。
 
