@@ -41,6 +41,8 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_delivery.py" -v
 
 **[后续配对复核](flybrain-intent-matrix.md#results)。** 增加独立任务表，对 56 条记录分别核对发出、送达、采样和指定来源。打乱与静默的计划分母相同。每一种条件下都独立检查换提示、换边与四格全中。这张表的三个事件在同一时刻顺序处理。[另测跨步延迟](flybrain-intent-matrix.md#timing)时按已有末步截断，共 2,352 次，仍未接入真实传输。
 
+**[判区边界复核](flybrain-intent-zones.md)。** 已用手填距离平方恢复四条事件，另用 21,952 条历史逐一比较指定塔与指定拱时的首选、到达。只看端点，未登记实际判区尺寸和穿越规则。
+
 <a id="scope"></a>
 ## 正式登记仍缺哪些内容
 
