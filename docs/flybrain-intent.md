@@ -2,7 +2,7 @@
 
 2026-12-18 · [规格 0.51 §12](flybrain-spec.md#intent) · [复核入口](#checks) · [四份报告](#suite) · [只复核 P1](#run) · [开发清单](../ROADMAP.md#intent-work)
 
-**能核对到哪一步。** 地标换边后，计分端仍能按原始意图找出正确物体并翻转方向。只换计分约定时，驾驶侧收到的字节不变。现已能从合成日志复算首选与到达，尚无驾驶行为结果。[规格中的证据范围](flybrain-spec.md#intent-status)列出各项限制。
+**能核对到哪一步。** 地标换边后，计分端仍能按原始意图找出正确物体并翻转方向。只换计分约定时，驾驶侧收到的字节不变。现已能从合成日志复算首选与到达，核对两项净胜数是否相容，检查输入能否归到正确窗口。尚无驾驶行为结果。[规格中的证据范围](flybrain-spec.md#intent-status)列出各项限制。
 
 <a id="checks"></a>
 ## 按问题选择复核入口
@@ -31,10 +31,13 @@
 | 有限读数能确定哪些结论 | `python -B -X utf8 tests/intent_precision_audit.py` | [1,029 组候选读数与 12 步压力例](flybrain-intent-zones.md#precision)，分别核对首选、到达和步号 |
 | 同一步的多次读数如何合并 | `python -B -X utf8 tests/intent_rounding.py` | [12,679 次刻度组合](flybrain-intent-zones.md#rounding)，可加 `--reading 2 384` 查看指定末步 |
 | 四格能否共用一个地标间距 | `python -B -X utf8 tests/intent_joint_precision.py` | [1,250 次联合检查](flybrain-intent-effects.md#joint-precision)，保留可能的计数集合 |
+| 共用正常结果时两项净胜数能否同时成立 | `python -B -X utf8 tests/intent_net.py` | [三种间距约定](flybrain-spec.md#intent-net)，按手算真值表穷举核对 3,000 次 |
+| 16 表的两项极值能否同时取到 | `python -B -X utf8 tests/intent_net_evidence.py "$d"` | [八组同步复核](flybrain-intent-effects.md#net)，可加 `--net 44 -46` 查询所需的正常成功次数 |
+| 格式合法的输入能否确认属于当前窗 | `python -B -X utf8 tests/intent_sense_decode.py "$d" "$clock"` | [逐位检查](flybrain-intent-evidence.md#decode)并读回 49 份实收输入，按外层记录区分同值异场 |
 
 空表、原始日志与时钟检查共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `2d933a3` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 279 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 559 项，以上二十个入口的终端输出跨版本相同。有限读数、舍入与四格共同间距三项在每个版本各运行两次，重复输出逐字节相同。
+**回归范围。** 在代码 `789d908` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 313 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 593 项，以上二十三个入口的终端输出跨版本相同。有限读数、舍入、四格共同间距、两项净胜数、同步净胜数和输入读回六个入口在每个版本各运行两次，重复输出逐字节相同。两版分别重建的同步目录均与原有 19 个文件逐字节一致。
 
 <a id="suite"></a>
 ## 一次复核四份报告

@@ -42,7 +42,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`2d933a3` 已核到[舍入与四格共用间距](docs/flybrain-spec.md#intent-status)，尚未接入提示驾驶 |
+| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`789d908` 已核到[两项净胜数与输入归属](docs/flybrain-spec.md#intent-status)，尚未接入提示驾驶 |
 | 本地 · 0.50 | [AF-05 空场计分与驾驶对照](docs/flybrain-exploration.md#baseline) | `901347f` 登记，`2dd556e` 采集，`aac892e` 复算 24 对，`381faeb` 核回 8 场局部规则与固定表逐步相同 |
 | 本地 · 0.50 | [外部驱动](docs/flybrain-exploration.md#drive-audit)与[读出](docs/flybrain-exploration.md#readout-audit) | `3b3e244` 核回 155,520 个模式窗。`10aff9f` 登记读出，`4d807b3` 核回 311,040 个读出窗，`6306537` 验证习惯化无固定有限回看长度 |
 | 本地 · 0.50 | [状态恢复](docs/flybrain-exploration.md#checkpoint-audit)与[采样时刻](docs/flybrain-exploration.md#sampling) | `3099691` 核回 9,331 个前缀，`2bab716` 核回 84 个长记录段末，`0321707` 核回 12,936 次截断比较。`b327971` 核回[七条手填命令的归属](docs/flybrain-exploration.md#ownership)。全部为合成输入 |
@@ -123,9 +123,9 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**进展盘点。** P1 已核实输入隔离与原意图计分。P2 已能在同一份合成证据上核对计时、名额和成绩来源。两张对照表共用同一正常名额，按表分别求界会遗漏这项限制。登记前还须区分能从现有记录直接核实的关系和需要另行声明的物理假设。
+**进展盘点。** P1 已核实输入隔离与原意图计分。P2 已能在同一份合成证据上核对计时、名额和成绩来源。[两项净胜数](docs/flybrain-intent-effects.md#net)已能按共用的正常名额联合核对。[输入读回](docs/flybrain-intent-evidence.md#decode)确认格式合法仍可能用错场次或地标。正式协议、训练与冻结、真实布局排除和统计门槛仍待登记。
 
-**本地验证（2026-12-18，代码 `2d933a3`）。** Python 3.12 与 3.14 标准库回归各通过 559 项，每个版本均包含 279 项提示测试和 9 项 AF-05 命令归属测试。[二十个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+**本地验证（2026-12-18，代码 `789d908`）。** Python 3.12 与 3.14 标准库回归各通过 593 项，每个版本均包含 313 项提示测试和 9 项 AF-05 命令归属测试。[二十三个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
 
 | 已完成 | 对应提交 | 结果与限制 |
 |---|---|---|
@@ -149,12 +149,13 @@
 | P2 · [有限读数与判区](docs/flybrain-intent-zones.md#precision) | `722244f`、`efc0d63`、`d65771f` | 1,029 组读数与独立穷举相符。12 步压力例的 91 个联合计数与手算一致 |
 | P2 · [舍入与同源复测](docs/flybrain-intent-zones.md#rounding) | `7b8b913`、`003cb96`、`2d933a3` | 12,679 次读数组合和 30,675 次追加证据检查通过，刻度仅供手算 |
 | P2 · [四格共用间距](docs/flybrain-intent-effects.md#joint-precision) | `5e9ae4e`、`fc6022d` | 1,250 次检查中，862 次有共同间距，388 次矛盾。未将各格可能性任意拼接 |
-| P2 · [两项净胜数](docs/flybrain-intent-effects.md#net) | `21851f4`、`91313b2`、`46b86af`、`f4f26a5` | 3,000 次手算与穷举核对。同步目录另核回 8 组联合范围与原 16 表边界，未假定跨场共用间距 |
+| P2 · [两项净胜数](docs/flybrain-intent-effects.md#net) | `21851f4`、`91313b2`、`46b86af`、`f4f26a5` | 按手算真值表穷举核对 3,000 次。同步目录另核回 8 组联合范围与原 16 表边界，未假定跨场共用间距 |
+| P2 · [输入字节与场次归属](docs/flybrain-intent-evidence.md#decode) | `1d8c686`、`5eac7c7`、`789d908` | 21,504 次单比特变化中 14,918 次格式仍合法。核回 49 份输入，6 种字节中的 3 种跨场相同 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 复核输入格式和归属。** 按[协议评审](docs/flybrain-intent-review.md#next)在合成字节上查截断、多余字段和单比特变化。区分格式可读、与当前观测一致、外层场次及时钟证据齐全三个条件。
+1. [ ] **P2 · 复核采样后的回复时限。** 按[协议评审](docs/flybrain-intent-review.md#next)用手填时刻区分提示未及时送达、采样后等待回复、明确拒绝和接管。核对暂停、回看和重试是否影响计时，先写截止边界反例，不接入真实会话。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
