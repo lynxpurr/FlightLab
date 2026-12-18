@@ -27,10 +27,11 @@
 | 相同端点能否掩盖步间事件 | `python -B -X utf8 tests/intent_crossing_audit.py` | [11 个手算例与 110,000 种组合](flybrain-intent-zones.md#segments)，两条路径核对相切、先后与冲突 |
 | 切分单段和截断后怎样记时 | `python -B -X utf8 tests/intent_split_steps.py "$d"` | [120 次切分或接管检查](flybrain-intent-zones.md#split-steps)，另读同步目录核回 12 条原记录 |
 | 单步相容能否保证地标间距固定 | `python -B -X utf8 tests/intent_separation.py` | [53,091 次整数比较](flybrain-intent-zones.md#separation)，检查相邻步对给定间距的要求是否矛盾 |
+| 四格缺项时能确认哪些联合结果 | `python -B -X utf8 tests/intent_joint.py "$d"` | [6,561 种状态与 65,536 次补全](flybrain-intent-effects.md#joint)，按 12 个条件复核同步证据 |
 
 空表、原始日志与时钟检查共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `448932f` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 238 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 518 项，以上十六个入口的终端输出跨版本相同。步间穿越、切分和固定间距三项在每个版本各运行两次，重复输出逐字节相同。
+**回归范围。** 在代码 `6d87d88` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 246 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 526 项，以上十七个入口的终端输出跨版本相同。步间穿越、切分、固定间距与四格联合结果四项在每个版本各运行两次，重复输出逐字节相同。
 
 <a id="suite"></a>
 ## 一次复核四份报告
