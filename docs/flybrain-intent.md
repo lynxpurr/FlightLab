@@ -16,10 +16,11 @@
 | 总均差是否掩盖了相反结果 | `python -B -X utf8 tests/intent_effect.py` | [单侧手算例](flybrain-intent-effects.md#run)共 72 对，32 对结果相反，总均差为 0 |
 | 两个对照是否引用同一正常成绩 | `python -B -X utf8 tests/intent_comparisons.py` | [16 张空表](flybrain-intent-effects.md#reconcile)中 1,440 个指标结果均未知 |
 | 如何从原始记录重建成绩 | `python -B -X utf8 tests/intent_evidence.py` | [12 条同步日志](flybrain-intent-evidence.md#run)核回 18 个已知指标结果，其余 1,422 个未知 |
+| 跨步送达后是否有资格采样 | `python -B -X utf8 tests/intent_clock_review.py "$d"` | 先按[同步目录说明](flybrain-intent-evidence.md#run)准备 `$d`。[33 次联查](flybrain-intent-evidence.md#clock)共采到 49 窗 |
 
-最后两行共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。两次核对不能相加。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
+最后三行共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `60d4ffa` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 112 项提示测试。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 392 项，以上五个入口的终端输出跨版本相同。
+**回归范围。** 在代码 `f12e7d6` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 123 项提示测试。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 403 项，以上六个入口的终端输出跨版本相同。
 
 <a id="suite"></a>
 ## 一次复核四份报告
