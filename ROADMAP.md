@@ -138,11 +138,12 @@
 | P2 · [采样截止证据](docs/flybrain-intent-evidence.md#deadline) | `4ff0773`、`9fe1639` | 截止时 16 次及时、16 次超时、1 次未发起。改变旁观期限的 16 对判定一致，逐项移除证据时只有该项未知 |
 | P2 · [协议字段和会话时序](docs/flybrain-intent-review.md#protocol-fields) | `da238b1`、`efcde46`、`838a907` | 手填字段分流，12 行手算、64 种暂停和回看组合、4 条逐轴记录均吻合。未接入真实会话 |
 | P2 · [预算与分母](docs/flybrain-intent-design.md#costs) | `7da63c8`、`06ef187` | 3 个成本算例、8 张首选空表与手算一致。配置上限未知与零拟合分开，未锁定正式预算 |
+| P2 · [改名与镜像查重](docs/flybrain-intent-design.md#identity) | `f058fc9`、`9050e9b` | 14 次历史别名、42 次重复组反例与手算一致。未验证真实布局身份 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 检查改名与镜像重复。** 只用[§12.4.14 的手填符号](docs/flybrain-spec.md#intent-identity)，核对同物异名、已见方向、镜像关系和历史缺项。
+1. [ ] **P2 · 核对拟合编号和示范来源。** 用[§12.4.15 的占位名额](docs/flybrain-spec.md#intent-fit-sources)复核拟合引用，排除跨约定借用和评测名额混入。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
