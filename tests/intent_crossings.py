@@ -8,6 +8,14 @@ from intent_design import fields
 from intent_zones import reconstruct
 
 
+class Impossible(ValueError):
+    """The two endpoint ranges cannot come from the stated displacement."""
+
+
+class Overlap(ValueError):
+    """Both closed choice intervals contain a common point."""
+
+
 @dataclass(frozen=True)
 class Interval:
     """Closed contact interval before clipping, in units of 1 / (2 * length2)."""
@@ -34,7 +42,7 @@ def _interval(a, b, length2, threshold):
     # cannot establish contact if the nearer endpoint is outside as well.
     n = a + length2 - b
     if n*n > 4*length2*a:
-        raise ValueError("impossible endpoint distances for this displacement")
+        raise Impossible("impossible endpoint distances for this displacement")
     if (n <= 0 and a > threshold) or (n >= 2*length2 and b > threshold):
         return None
     radius2 = n*n - 4*length2*(a-threshold)
@@ -53,7 +61,7 @@ def contacts(start, stop, length2):
             arrival = _interval(a, b, length2, 4)
             hits.append((choice, name, arrival))
     if len(hits) == 2 and hits[0][0].overlaps(hits[1][0]):
-        raise ValueError("overlapping closed choice intervals")
+        raise Overlap("overlapping closed choice intervals")
     # For disjoint intervals meeting this step, the centers order the entries.
     hits.sort(key=lambda item: item[0].center)
     return [(name, span.entry(length2), arrival.entry(length2) if arrival else None)
@@ -73,7 +81,7 @@ def _observe(points, segments):
         try:
             hits = contacts(a, b, segment["Length2"])
         except ValueError as error:
-            raise ValueError(f"step {step}: {error}") from error
+            raise type(error)(f"step {step}: {error}") from error
         for name, entered, reached in hits:
             if first is None:
                 first = name, step, entered
