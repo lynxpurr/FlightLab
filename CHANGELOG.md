@@ -2,6 +2,11 @@
 
 ## 开发中 · 尚未发布
 
+### FlyBrain 规格 0.51 · 按提示选择目标的研究提案
+
+- [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
+- [任务顺序](ROADMAP.md#intent-work)保留 AF-05 合成命令归属优先。仅更新设计与文档，未新增驾驶入口、模型或试飞。
+
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 
 - [AF-05 网格与配对计分](docs/flybrain-exploration.md#pair-run)分别核对覆盖、重访、停留、航程及提前终止。2,401 条人工线段的停留时间与独立复算相符。

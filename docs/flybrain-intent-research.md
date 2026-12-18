@@ -1,6 +1,8 @@
 # 能否告诉虚拟果蝇往哪里飞？
 
-2026-12-17 · FlightLab / FlyBrain 0.50 · 公开资料调研与实验建议 · [路线图](../ROADMAP.md#af05-work) · [自主飞行的判据](flybrain-spec.md#autonomy)
+2026-12-17 · FlightLab / FlyBrain 0.50 · 公开资料调研与实验建议 · [路线图](../ROADMAP.md#intent-work) · [自主飞行的判据](flybrain-spec.md#autonomy)
+
+**后续设计（2026-12-18）**　[规格 0.51 §12](flybrain-spec.md#intent)将本调研转为 FLY-007 提案。以[任务清单](../ROADMAP.md#intent-work)和[分阶段条件](flybrain-spec.md#intent-stages)为准。更换当前提示与改变提示含义分别验收，途中改令不依赖在线学习。
 
 **可以先尝试传递一个二选一的目标。** 人选择“塔”或“拱门”，模型收到一个没有方向含义的提示。塔和拱门换边后，模型要自己改变转向才能选中同一目标。这个任务能检验人能否影响目的地，同时把怎样转弯留给驾驶员。无提示时自发探索是另一个问题。
 

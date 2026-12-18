@@ -1,10 +1,12 @@
 # FLY-003　无指定航线的自主探索
 
-2026-12-17 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
+2026-12-18 · AF-04 的双眼回放、提前判断和水平采样见 [PR #11](https://github.com/lynxpurr/FlightLab/pull/11)、[PR #12](https://github.com/lynxpurr/FlightLab/pull/12) 和 [PR #13](https://github.com/lynxpurr/FlightLab/pull/13) · [总规格与证据要求](flybrain-spec.md#autonomy) · [开发顺序](../ROADMAP.md#flybrain-tasks) · [多机互动](flybrain-interaction.md)
 
 [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)已随 [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 合入，AF-04 未新增正式留出。
 
 **0.50 本地开发**　[AF-05 进度与复核入口](#baseline) · [24 场驾驶结果](#baseline-run) · [合成驱动](#drive-audit) · [算术读出](#readout-audit) · [中断恢复](#segment-recovery) · [采样时刻](#sampling) · [下一项验收](flybrain-spec.md#exploration-ownership)
+
+**与 0.51 设计的分工**　[FLY-007](flybrain-spec.md#intent)另测按外部提示选择塔或拱门。先核对 AF-05 的命令归属，再做[提示计分的手算反例](flybrain-spec.md#intent-fixtures)。两项不共享驾驶输入。FLY-007 的无提示场只用于比较自然偏好，不加入 AF-05 的覆盖统计。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -523,7 +525,7 @@ python -B -X utf8 tests/exploration_sampling.py "$d/traces.json" "$d/sampling.js
 | [AF-05 无模型驾驶](#baseline-run) | 24 场复算完成。局部规则的[横向操纵](#baseline-turns)与固定首段方向表逐步相同 |
 | [AF-05 探索驱动](#drive-audit) | 合成输入下已区分时钟与历史效应，已核对[横滚角映射](#bank-run)和[分层计数](#layer-run)。已验证[算术读出](#readout-run)、[增量校验](#segment-audit)与[采样时刻](#sampling)，尚未验证实际操纵、共同末步和同预算覆盖 |
 | AF-06 四轴飞行 | 按上表撤除辅助。重做扰动和新场景，分引擎列出存续、干预、限幅与失败原因 |
-| AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习 |
+| AF-07 空间记忆 | 完成成对历史与分项重置检查。与 FLY-005 共享数据定义，另评外部记忆和学习。[FLY-007 提示撤除](flybrain-spec.md#intent-stages)复用重置方法，目标保持与空间记忆分别验收 |
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
 | AF-09 贡献归因 | 汇总新布局的配对结果，核对每项对照预算，分别判断感觉、辅助、神经动态与连接结构的贡献 |
 
