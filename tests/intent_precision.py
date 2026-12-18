@@ -25,7 +25,7 @@ def _domain(values, pairs=False):
     return sorted(values)
 
 
-def _steps(rows, times, key):
+def _steps(rows, times, key, decode):
     if type(rows) is not list or len(rows) != len(times):
         raise ValueError(f"{key}: missing or extra steps")
     result = []
@@ -33,11 +33,11 @@ def _steps(rows, times, key):
         fields(point, ("Step", key), key)
         if type(point["Step"]) is not int or point["Step"] != t:
             raise ValueError(f"{key}: invalid step at {t}")
-        result.append(_domain(point[key], pairs=key == "Pairs"))
+        result.append(decode(point[key]))
     return result
 
 
-def parse(row):
+def parse(row, *, decode_reports=None):
     fields(row, ("Case", "Rule", "Cue", "EndStep", "Reason", "Readings"), "precision evidence")
     identifier(row["Case"])
     end = row["EndStep"]
@@ -48,9 +48,10 @@ def parse(row):
     if data is None:
         return meta["Target"], None
     fields(data, ("Separation2", "Distances", "Segments"), "observer readings")
-    domains = (_domain(data["Separation2"]), _steps(data["Distances"], range(end+1), "Pairs"),
-               _steps(data["Segments"], range(1, end+1), "Length2"))
-    return meta["Target"], domains
+    points = _steps(data["Distances"], range(end+1), "Pairs", lambda values: _domain(values, pairs=True))
+    key, decode = ("Length2", _domain) if decode_reports is None else ("Reports", decode_reports)
+    lengths = _steps(data["Segments"], range(1, end+1), key, decode)
+    return meta["Target"], (_domain(data["Separation2"]), points, lengths)
 
 
 def _advance(history, hits, step):
@@ -87,6 +88,10 @@ def histories(separations, points, lengths):
 
 def review(row):
     goal, domains = parse(row)
+    return summarize(goal, row["Reason"], domains)
+
+
+def summarize(goal, reason, domains):
     if domains is None:
         return dict(Status="Missing", Total=None, Compatible=None, Excluded=None,
                     Consensus=None, Uncertain=None, Outcomes=[])
@@ -96,7 +101,7 @@ def review(row):
     for (_, _, history), count in histories(*domains).items():
         first, step, tower, arch = history
         arrival = {"Tower": tower, "Arch": arch, None: None}[goal]
-        success = None if goal is None else first == goal and row["Reason"] == "Normal"
+        success = None if goal is None else first == goal and reason == "Normal"
         arrived = None if goal is None else arrival is not None
         counts[first, step, success, arrived, arrival] += count
     valid = counts.total()
