@@ -144,7 +144,7 @@
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 核对步间穿越的证据要求。** 按[后续评审](docs/flybrain-intent-review.md#next)先写相同端点、不同段内行为的手算反例，区分相切、先后与同刻冲突。只检查旁观证据，保留原有[端点计分](docs/flybrain-intent-zones.md#cases)。
+1. [ ] **P2 · 核对步间穿越的证据要求。** 按[§12.4.16 手算例](docs/flybrain-spec.md#intent-crossings)核对相同端点、不同段内行为，区分相切、先后与同刻冲突。只检查旁观证据，保留原有[端点计分](docs/flybrain-intent-zones.md#cases)。
 2. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 3. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 4. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
