@@ -62,4 +62,4 @@ python -B -X utf8 -m unittest discover -s tests -v
 | 计分、复算及共用序列化脚本 `VersionSHA256` | `4cd0520e2d666783e7be91a0dc411565ce5f378a6def14f9f285d67b8c985a4a` |
 | 完整报告 `FLY-007/choice-v1` | `ac93f1c894f8698bb78208f0f1afb378133210e528e15064ed1ace29a4ec29e0` |
 
-Python 3.14 两次独立生成与 3.12 复算的 17,387 字节报告完全相同。新增提示测试 15 项、[命令归属测试](flybrain-exploration.md#ownership) 9 项。两个版本的标准库回归各通过 295 项。未重飞历史批次。后续持续提示仍需按[进入驾驶的条件](flybrain-spec.md#intent-gates)独立登记。
+Python 3.14 两次独立生成与 3.12 复算的 17,387 字节报告完全相同。新增提示测试 15 项、[命令归属测试](flybrain-exploration.md#ownership) 9 项。在 `e0d88f4` 的 P1 阶段，两个版本的标准库回归各通过 295 项。[持续提示的补充测试](flybrain-intent-review.md#checks)单列，未改变本报告。未重飞历史批次。后续持续提示仍需按[进入驾驶的条件](flybrain-spec.md#intent-gates)独立登记。
