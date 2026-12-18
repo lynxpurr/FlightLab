@@ -150,15 +150,21 @@ def delivery_counts(pairs):
 
 
 def analyze(raw, batch):
+    if isinstance(batch, dict) and batch.get("Format") == intent_schedule.SOURCED:
+        return analyze_scheduled(intent_schedule.Schedule(raw), batch)
+    return _analyze(parse(raw), sha256(raw).hexdigest(), batch, None)
+
+
+def analyze_scheduled(schedule, batch):
+    return _analyze(schedule.plan, schedule.digest, batch, schedule.by_slot)
+
+
+def _analyze(plan, design_digest, batch, deliveries):
     fields(batch, ("Format", "DesignSHA256", "Split", "Rule", "Control", "Metric", "Rows"), "score batch")
-    sourced = batch["Format"] == intent_schedule.SOURCED
-    if ((not sourced and batch["Format"] != "FLY-007/synthetic-scores-v1")
-            or sha256(raw).hexdigest() != batch["DesignSHA256"]):
+    sourced = deliveries is not None
+    expected = intent_schedule.SOURCED if sourced else "FLY-007/synthetic-scores-v1"
+    if batch["Format"] != expected or design_digest != batch["DesignSHA256"]:
         raise ValueError("wrong score format or split declaration")
-    plan = parse(raw)
-    deliveries = None
-    if sourced:
-        deliveries = {canonical(row["Slot"]): row for row in intent_schedule.schedule(raw)}
     pairs, ordered = pair_scores(plan, batch, deliveries)
     groups = sorted({s["Group"] for s, *_ in pairs})
     fits = sorted(plan["Fits"][batch["Rule"]])

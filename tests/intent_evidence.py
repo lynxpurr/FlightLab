@@ -7,10 +7,10 @@ from pathlib import Path
 from exploration_drive import save
 from exploration_drive_audit import canonical, unique_keys
 from intent_choice import frame
-from intent_comparisons import read_tables, reconcile, templates
+from intent_comparisons import check_tables, read_tables, templates
 from intent_delivery import audit
 from intent_design import fields, read_design
-from intent_schedule import schedule
+from intent_schedule import Schedule, schedule
 from intent_zones import reconstruct
 
 FORMAT = "FLY-007/synthetic-evidence-v1"
@@ -140,11 +140,15 @@ def observe_case(planned, record):
 
 
 def observe(raw, batch):
+    return observe_scheduled(Schedule(raw), batch)
+
+
+def observe_scheduled(plan, batch):
     fields(batch, ("Format", "DesignSHA256", "Rows"), "evidence file")
-    if (batch["Format"] != FORMAT or batch["DesignSHA256"] != sha256(raw).hexdigest()
+    if (batch["Format"] != FORMAT or batch["DesignSHA256"] != plan.digest
             or not isinstance(batch["Rows"], list)):
         raise ValueError("invalid synthetic evidence or design")
-    remaining = {canonical(p["Slot"]): p for p in schedule(raw)}
+    remaining = plan.by_slot.copy()
     results = {}
     for row in batch["Rows"]:
         fields(row, ("Slot", "Record"), "evidence row")
@@ -208,12 +212,13 @@ def ordered_rows(batch):
 
 def assess(raw, batch, tables=None):
     """Derive the 16 tables or check all their references against the supplied records."""
-    results = observe(raw, batch)
+    plan = Schedule(raw)
+    results = observe_scheduled(plan, batch)
     deriving = tables is None
     if deriving:
-        tables = templates()
+        tables = templates(plan)
     else:
-        comparisons = reconcile(raw, tables)
+        comparisons = check_tables(plan, tables)
     for table in tables.values():
         metric = table["Metric"]
         for row in table["Rows"]:
@@ -224,7 +229,7 @@ def assess(raw, batch, tables=None):
             elif row["Hit"] is not hit:
                 raise ValueError(f"evidence mismatch for {name} {metric}")
     if deriving:
-        comparisons = reconcile(raw, tables)
+        comparisons = check_tables(plan, tables)
     rows = ordered_rows(batch)
     totals = counts(rows, results)
     if comparisons["Counts"]["Unknown"] != 2*(totals["Tasks"]-totals["Known"]):

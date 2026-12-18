@@ -1,4 +1,5 @@
 """Observer-only delivery plan for the pinned synthetic split in §12.4.5."""
+from copy import deepcopy
 from hashlib import sha256
 
 from exploration_drive_audit import canonical
@@ -56,22 +57,32 @@ def audit(plan, rows):
         raise ValueError("incomplete delivery schedule")
 
 
+class Schedule:
+    """Validate once per operation. Keep the originals separate from editable table rows."""
+
+    def __init__(self, raw):
+        self.plan = parse(raw, expected=EXAMPLE_SHA256)
+        self.digest = sha256(raw).hexdigest()
+        rows = list(planned(self.plan))
+        audit(self.plan, rows)
+        self.by_slot = {canonical(row["Slot"]): row for row in rows}
+
+    def template(self, split, rule, control, metric):
+        if (split not in ("Dev", "Holdout") or rule not in RULES or control not in ("Shuffle", "Silent")
+                or metric not in ("Success", "Arrived")):
+            raise ValueError("invalid template selection")
+        rows = []
+        for entry in self.by_slot.values():
+            s = entry["Slot"]
+            if s["Split"] == split and s["Rule"] == rule and s["Mode"] in ("Normal", control):
+                rows.append(dict(deepcopy(entry), Hit=None))
+        return dict(Format=SOURCED, DesignSHA256=self.digest, Split=split,
+                    Rule=rule, Control=control, Metric=metric, Rows=rows)
+
+
 def schedule(raw):
-    plan = parse(raw, expected=EXAMPLE_SHA256)
-    rows = list(planned(plan))
-    audit(plan, rows)
-    return rows
+    return list(Schedule(raw).by_slot.values())
 
 
 def template(split, rule, control, metric):
-    if (split not in ("Dev", "Holdout") or rule not in RULES or control not in ("Shuffle", "Silent")
-            or metric not in ("Success", "Arrived")):
-        raise ValueError("invalid template selection")
-    raw = read_design()
-    rows = []
-    for entry in schedule(raw):
-        s = entry["Slot"]
-        if s["Split"] == split and s["Rule"] == rule and s["Mode"] in ("Normal", control):
-            rows.append(dict(entry, Hit=None))
-    return dict(Format=SOURCED, DesignSHA256=sha256(raw).hexdigest(), Split=split,
-                Rule=rule, Control=control, Metric=metric, Rows=rows)
+    return Schedule(read_design()).template(split, rule, control, metric)

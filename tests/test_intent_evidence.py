@@ -6,6 +6,7 @@ from unittest.mock import patch
 from intent_comparisons import reconcile
 from intent_design import read_design
 import intent_evidence as evidence
+import intent_schedule
 
 
 def record(batch, suffix):
@@ -188,6 +189,30 @@ class EvidenceTests(unittest.TestCase):
                 return dict(baseline(event), **{key: value})
             with patch("intent_delivery.score_event", corrupt), self.assertRaisesRegex(ValueError, "distance"):
                 evidence.observe(self.raw, self.batch)
+
+    def test_one_schedule_audit_per_assessment_without_cross_call_state(self):
+        with patch.object(intent_schedule, "audit", wraps=intent_schedule.audit) as audit_plan:
+            _, tables, _ = evidence.assess(self.raw, self.batch)
+            self.assertEqual(audit_plan.call_count, 1)
+            evidence.assess(self.raw, self.batch, tables)
+            self.assertEqual(audit_plan.call_count, 2)
+        with patch.object(intent_schedule, "audit", side_effect=ValueError("bad plan")):
+            with self.assertRaisesRegex(ValueError, "bad plan"):
+                evidence.assess(self.raw, self.batch)
+
+    def test_tables_do_not_share_mutable_delivery_fields(self):
+        _, tables, _ = evidence.assess(self.raw, self.batch)
+        ids = set()
+        for table in tables.values():
+            for row in table["Rows"]:
+                for obj in (row, row["Slot"], row["Source"], row["Delivered"]):
+                    if obj is not None:
+                        self.assertNotIn(id(obj), ids)
+                        ids.add(id(obj))
+        row = tables["Dev.ATower.Silent.Success"]["Rows"][0]
+        row["Delivered"].reverse()
+        with self.assertRaisesRegex(ValueError, "cue"):
+            evidence.assess(self.raw, self.batch, tables)
 
     def test_raw_and_table_order_do_not_change_reports(self):
         batch, tables = deepcopy(self.batch), deepcopy(self.tables)

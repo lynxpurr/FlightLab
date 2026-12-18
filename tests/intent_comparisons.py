@@ -1,16 +1,15 @@
 """Reconcile all 16 synthetic FLY-007 comparisons against their shared planned slots."""
 import argparse
 from collections import Counter
-from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
 
 from exploration_drive import save
 from exploration_drive_audit import canonical, unique_keys
-from intent_design import RULES, fields, parse, read_design, reference
-from intent_effect import analyze
-from intent_schedule import SOURCED, template
+from intent_design import RULES, fields, read_design, reference
+from intent_effect import analyze_scheduled
+from intent_schedule import SOURCED, Schedule
 
 METRICS = ("Success", "Arrived")
 OPTIONS = ("Split", "Rule", "Control", "Metric")
@@ -18,14 +17,20 @@ COMBINATIONS = {".".join(values): values for values in
                 product(("Dev", "Holdout"), RULES, ("Shuffle", "Silent"), METRICS)}
 
 
-def templates():
-    return {name: template(*selection) for name, selection in COMBINATIONS.items()}
+def templates(schedule=None):
+    if schedule is None:
+        schedule = Schedule(read_design())
+    return {name: schedule.template(*selection) for name, selection in COMBINATIONS.items()}
 
 
 def reconcile(raw, tables):
+    return check_tables(Schedule(raw), tables)
+
+
+def check_tables(schedule, tables):
     fields(tables, COMBINATIONS, "comparison set")
     # Count references independently of the tables and the order of their rows.
-    slots = {canonical(s): s["Mode"] for s in reference(parse(raw))
+    slots = {canonical(s): s["Mode"] for s in reference(schedule.plan)
              if s["Mode"] in ("Normal", "Shuffle", "Silent")}
     expected = {(key, metric): 2 if mode == "Normal" else 1
                 for key, mode in slots.items() for metric in METRICS}
@@ -35,7 +40,7 @@ def reconcile(raw, tables):
         if (not isinstance(table, dict) or table.get("Format") != SOURCED
                 or tuple(table.get(k) for k in OPTIONS) != selection):
             raise ValueError(f"wrong comparison in {name}")
-        comparisons[name] = analyze(raw, table)
+        comparisons[name] = analyze_scheduled(schedule, table)
         for row in table["Rows"]:
             key = canonical(row["Slot"]), table["Metric"]
             if key in values and values[key] is not row["Hit"]:
@@ -46,12 +51,15 @@ def reconcile(raw, tables):
         raise ValueError("slot references differ from the comparison plan")
     counts = dict(Tables=len(tables), Rows=seen.total(), Slots=len(slots), Metrics=len(values),
                   ReusedNormal=seen.total()-len(values), Unknown=sum(v is None for v in values.values()))
-    return dict(Format="FLY-007/comparisons-v1", DesignSHA256=sha256(raw).hexdigest(),
+    return dict(Format="FLY-007/comparisons-v1", DesignSHA256=schedule.digest,
                 Counts=counts, Comparisons=comparisons)
 
 
 def verify(raw, tables, saved):
-    result = reconcile(raw, tables)
+    return check_report(reconcile(raw, tables), saved)
+
+
+def check_report(result, saved):
     if canonical(json.loads(saved, object_pairs_hook=unique_keys)) != canonical(result):
         raise ValueError("combined comparison report mismatch")
     return result
@@ -79,12 +87,12 @@ if __name__ == "__main__":
     if args.tables and args.output and args.output.resolve().parent == args.tables.resolve():
         parser.error("keep the report outside the table directory")
 
-    design = read_design()
-    inputs = read_tables(args.tables) if args.tables else templates()
+    plan = Schedule(read_design())
+    inputs = read_tables(args.tables) if args.tables else templates(plan)
+    report = check_tables(plan, inputs)
     if args.verify:
-        report = verify(design, inputs, args.output.read_bytes())
+        check_report(report, args.output.read_bytes())
     else:
-        report = reconcile(design, inputs)
         if args.write_templates:
             args.write_templates.mkdir(parents=True, exist_ok=False)
             for name, table in inputs.items():
