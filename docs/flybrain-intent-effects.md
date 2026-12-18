@@ -57,3 +57,35 @@ python -B -X utf8 tests/intent_effect.py --expect $expected --scores "$d/scores.
 | 配对报告 | `0b0304b298e6ce85c56f34e3fd66513b9cf611f3f2d403d34ac832662fe4d40c` |
 
 这里验证的是配对和重采样算法。样例只在塔左改变提示，不能据此估计塔右改变提示的效果。组数、拟合数、区间方法、主对照及最低实际差异均须在正式试验前另行登记。
+
+<a id="schedule"></a>
+## 两种位置都有机会交换的排程
+
+[规格 §12.4.5](flybrain-spec.md#intent-schedule)在原向与镜像选择互补的交换位置。保留上面的单侧反例，另用带来源的空表检查排程。`Delivered` 在空表中表示预期送达的两位值，不能证明已经送达。每个 `Hit` 初始均为 `null`。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("fly007-schedule-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 tests/intent_effect.py --template Holdout ATower Shuffle Success "$d/table.json"
+python -B -X utf8 tests/intent_effect.py --scores "$d/table.json" "$d/report.json"
+python -B -X utf8 tests/intent_effect.py --scores "$d/table.json" --verify "$d/report.json"
+python -B -X utf8 -m unittest discover -s tests -p "test_intent_schedule.py" -v
+```
+
+四个参数依次可选分区（`Dev`、`Holdout`）、约定（`ATower`、`AArch`）、对照（`Shuffle`、`Silent`）和指标（`Success`、`Arrived`）。此格式只接受[指定清单](flybrain-intent-design-example.json)。`Source` 记录完整的来源名额，静默没有来源。`DeliveryByCell` 分格报告提示改变与未变时的配对结果。
+
+[排程脚本](../tests/intent_schedule.py)从打乱编号和镜像关系推导来源。第二条路径从分区成员出发，按规格给出的方向表查询[原 56 条任务](flybrain-intent-matrix-plan.md)的交付规则。只取规则，未复制任务的成绩。两条路径在 840 个名额上吻合。
+
+| 每种约定、每格 | 配对数 | 打乱时改变 | 打乱时未变 | 静默时改变 |
+|---|---:|---:|---:|---:|
+| 开发 | 12 | 6 | 6 | 12 |
+| 留出 | 18 | 9 | 9 | 18 |
+
+[9 项测试](../tests/test_intent_schedule.py)覆盖全部 16 种组合。正常与打乱的 480 个来源逐个改成相同提示值的另一个拟合编号，均被拒绝。原向和镜像一起调反交换位置仍能维持逐格改变总数，也被检出。上例留出模板的 72 对均未知，可取均差范围为 −1 至 +1，点估计与方差留空。
+
+两次导出与 Python 3.12、3.14 复算结果逐字节一致。重复导出到已有文件被拒绝，原单侧手算报告字节保持不变。
+
+| 对象 | 字节数 | SHA-256 |
+|---|---:|---|
+| 上例空表 | 67,195 | `9017c1cb79f6df4929817f191d8ca0c4adc5bc1c8ae7c64ee9a8ecb09b06b5e4` |
+| 上例配对报告 | 3,606 | `b6a002565904c66381028cb27a9677337dac1cbb75af32ee61ad4c0519f91e76` |

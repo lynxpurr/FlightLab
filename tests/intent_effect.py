@@ -10,6 +10,7 @@ from exploration_drive import save
 from exploration_drive_audit import canonical, unique_keys
 from intent_choice import check_cue, paired_counts
 from intent_design import CELLS, RULES, fields, parse, read_design, slots
+import intent_schedule
 
 
 def crossed(grid):
@@ -72,15 +73,18 @@ def example(split="Holdout", rule="ATower", control="Shuffle", metric="Success")
                 Split=split, Rule=rule, Control=control, Metric=metric, Rows=rows)
 
 
-def pair_scores(plan, batch):
+def pair_scores(plan, batch, deliveries=None):
     split, rule, control = batch["Split"], batch["Rule"], batch["Control"]
     if (split not in ("Dev", "Holdout") or rule not in RULES or control not in ("Shuffle", "Silent")
             or batch["Metric"] not in ("Success", "Arrived") or not isinstance(batch["Rows"], list)):
         raise ValueError("invalid comparison")
     expected = selected(plan, split, rule, control)
     by_slot = {}
+    keys = ("Slot", "Hit", "Delivered")
+    if deliveries is not None:
+        keys += ("Source",)
     for record in batch["Rows"]:
-        fields(record, ("Slot", "Hit", "Delivered"), "binary score")
+        fields(record, keys, "binary score")
         key = canonical(record["Slot"])
         if key in by_slot or (record["Hit"] is not None and type(record["Hit"]) is not bool):
             raise ValueError("duplicate slot or invalid outcome")
@@ -89,7 +93,10 @@ def pair_scores(plan, batch):
     if set(by_slot) != {canonical(s) for s in expected}:
         raise ValueError("missing or unexpected planned slot")
 
-    # The §12.4.4 contrast swaps only the two tower-left cells in every view.
+    if deliveries is not None:
+        for key, row in by_slot.items():
+            intent_schedule.check_delivery(row, deliveries[key])
+
     pairs = []
     for s in expected:
         if s["Mode"] != "Normal":
@@ -100,7 +107,8 @@ def pair_scores(plan, batch):
         received = other["Delivered"]
         if normal["Delivered"] != intended or (control == "Silent" and received != [0, 0]):
             raise ValueError("incorrect normal or silent delivery")
-        if control == "Shuffle":
+        if control == "Shuffle" and deliveries is None:
+            # The original §12.4.4 hand table swaps only the tower-left cells.
             planned = intended[::-1] if s["Cell"][1] == "L" else intended
             if received != planned:
                 raise ValueError("delivery differs from the planned tower-left exchange")
@@ -137,15 +145,24 @@ def tally(pairs):
     return counts
 
 
+def delivery_counts(pairs):
+    return {"Changed": tally(p for p in pairs if p[3]), "Unchanged": tally(p for p in pairs if not p[3])}
+
+
 def analyze(raw, batch):
     fields(batch, ("Format", "DesignSHA256", "Split", "Rule", "Control", "Metric", "Rows"), "score batch")
-    if batch["Format"] != "FLY-007/synthetic-scores-v1" or sha256(raw).hexdigest() != batch["DesignSHA256"]:
+    sourced = batch["Format"] == intent_schedule.SOURCED
+    if ((not sourced and batch["Format"] != "FLY-007/synthetic-scores-v1")
+            or sha256(raw).hexdigest() != batch["DesignSHA256"]):
         raise ValueError("wrong score format or split declaration")
     plan = parse(raw)
-    pairs, ordered = pair_scores(plan, batch)
+    deliveries = None
+    if sourced:
+        deliveries = {canonical(row["Slot"]): row for row in intent_schedule.schedule(raw)}
+    pairs, ordered = pair_scores(plan, batch, deliveries)
     groups = sorted({s["Group"] for s, *_ in pairs})
     fits = sorted(plan["Fits"][batch["Rule"]])
-    by_delivery = {"Changed": tally(p for p in pairs if p[3]), "Unchanged": tally(p for p in pairs if not p[3])}
+    by_delivery = delivery_counts(pairs)
     totals = tally(pairs)
     totals["Changed"] = by_delivery["Changed"]["Planned"]
     arms = {"Normal": arm_summary(pairs, 1, batch["Metric"]),
@@ -169,12 +186,20 @@ def analyze(raw, batch):
             resamples, mean, variance = exhaustive(grid)
             if (str(mean), str(variance)) != (effect["Mean"], effect["Variance"]):
                 raise ValueError("crossed resampling disagrees with enumeration")
-    return dict(Format="FLY-007/paired-effect-v1", DesignSHA256=batch["DesignSHA256"],
-                ScoresSHA256=sha256(canonical(dict(batch, Rows=ordered)).encode()).hexdigest(),
-                Split=batch["Split"], Rule=batch["Rule"], Control=batch["Control"], Metric=batch["Metric"],
-                Groups=groups, Fits=fits, Pairs=totals, ByDelivery=by_delivery, Arms=arms,
-                Net=net, Effect=effect, Resamples=resamples,
-                Bounds=[str(Fraction(x, len(pairs))) for x in (low, high)])
+    report = dict(
+        Format="FLY-007/sourced-effect-v1" if sourced else "FLY-007/paired-effect-v1",
+        DesignSHA256=batch["DesignSHA256"],
+        ScoresSHA256=sha256(canonical(dict(batch, Rows=ordered)).encode()).hexdigest(),
+        Split=batch["Split"], Rule=batch["Rule"], Control=batch["Control"], Metric=batch["Metric"],
+        Groups=groups, Fits=fits, Pairs=totals, ByDelivery=by_delivery, Arms=arms,
+        Net=net, Effect=effect, Resamples=resamples,
+        Bounds=[str(Fraction(x, len(pairs))) for x in (low, high)],
+    )
+    if sourced:
+        report["DeliveryByCell"] = {
+            c: delivery_counts([p for p in pairs if p[0]["Cell"] == c]) for c in CELLS
+        }
+    return report
 
 
 def verify(raw, batch, saved):
@@ -191,11 +216,14 @@ if __name__ == "__main__":
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--verify", action="store_true", help="check a saved report without writing")
     action.add_argument("--write-example", action="store_true", help="export the hand-filled input table")
+    action.add_argument("--template", nargs=4, metavar=("SPLIT", "RULE", "CONTROL", "METRIC"),
+                        help="export an unscored two-position template from the pinned design")
     args = parser.parse_args()
-    if args.write_example:
+    if args.write_example or args.template:
         if not args.output or args.scores or args.design or args.expect is not None:
-            parser.error("--write-example takes only a new output path")
-        print(save(example(), args.output))
+            parser.error("export requires a new output path and no input options")
+        table = intent_schedule.template(*args.template) if args.template else example()
+        print(save(table, args.output))
     else:
         raw = read_design(args.design, args.expect)
         scores = json.loads(args.scores.read_bytes(), object_pairs_hook=unique_keys) if args.scores else example()
