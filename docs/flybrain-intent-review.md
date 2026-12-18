@@ -43,6 +43,8 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent_delivery.py" -v
 
 **[判区边界复核](flybrain-intent-zones.md)。** 已用手填距离平方恢复四条事件，另用 21,952 条历史逐一比较指定塔与指定拱时的首选、到达。只看端点，未登记实际判区尺寸和穿越规则。
 
+**[切分与预算预检](flybrain-intent-design.md)。** 用占位标识验证整组划分、种子用途隔离和示范共享。镜像增加组内方向，不增加独立组数。真实布局身份、已见清单和预算仍待登记。
+
 <a id="scope"></a>
 ## 正式登记仍缺哪些内容
 

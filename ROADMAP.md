@@ -234,7 +234,7 @@
 1. [x] **P1 · 手算测试。** [8 条有提示与 4 条无提示记录](docs/flybrain-intent.md#static)逐格通过。[四条选择记录](docs/flybrain-intent.md#events)首选成功与到达各占 1/4，分属不同记录。
 2. [x] **P1 · 独立计分和复算。** [复核入口](docs/flybrain-intent.md#run)核回输入、逐格明细和失败清单。换约定时 6 对输入字节相同。镜像、乱序、缺项、重试、重置、旁观和未来帧隔离反例通过，两次报告字节一致。
 3. [x] **P2 · 持续提示的合成验证。** [统一复核](docs/flybrain-intent.md#suite)覆盖 [56 条配对记录](docs/flybrain-intent-matrix.md#run)、[2,352 次跨步送达](docs/flybrain-intent-matrix.md#timing)和[43,904 次目标计分](docs/flybrain-intent-zones.md#sweep)。96 次同值错源均被拒绝，56 次证据缺失均保留计划名额。
-4. [ ] **P2 · 持续提示的正式登记与评测。** [登记草案评审](docs/flybrain-intent-review.md#scope)仍待锁定协议、训练、切分、主指标、阈值与预算。登记并本地提交后先比较固定观测，再决定是否进入独立驾驶。除直传、静默和提示打乱外，必须比较同数据训练的简单非线性模型。分别报告选对目标、提示产生作用与连接结构收益。
+4. [ ] **P2 · 持续提示的正式登记与评测。** [切分预检](docs/flybrain-intent-design.md#results)已核回 872 个合成名额。按[登记草案评审](docs/flybrain-intent-review.md#scope)仍待锁定协议、训练、切分、主指标、阈值与预算。登记并本地提交后先比较固定观测，再决定是否进入独立驾驶。除直传、静默和提示打乱外，必须比较同数据训练的简单非线性模型。分别报告选对目标、提示产生作用与连接结构收益。
 5. [ ] **P3 · 撤除提示与途中改令。** 在持续提示有行为证据、[AF-07 分项重置](docs/flybrain-exploration.md#stages)可用后，先定位目标由谁保持。保持验证通过后，在同一决策前状态更换提示，比较不发新提示与重复原提示。
 6. [ ] **独立研究 · 学习与迁移。** [§12.5](docs/flybrain-spec.md#intent-stages)将反转约定交由 FLY-005 单独验证。探索与按提示选择各自取得闭环证据后，再测两种模式的切换。未见环境另行登记，不用已见场景宣称迁移。
 
