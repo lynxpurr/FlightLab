@@ -18,6 +18,7 @@
 - [从原始记录复核成绩](docs/flybrain-intent-evidence.md#run)核对 12 条手填交付记录和 23 个采样窗，检出两个对照共同填错正常成绩的情况，分列预期和已证实的提示改变次数。
 - 同一次[成绩核对](docs/flybrain-intent-evidence.md#results)只复算一次排程，16 张表的可修改字段彼此独立。优化前后 19 个文件逐字节一致。
 - [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock)在 33 次检查中核回 49 个采样窗。迟到只记旁观，单侧采样不比较提示变化，接管结束后不再发起新窗。
+- [持续提示登记草案评审](docs/flybrain-intent-review.md#draft)补充六项建议，用独立手填记录核对四轴命令归属及正常对打乱的均差上限和失效条件。正式参数尚未确定。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 

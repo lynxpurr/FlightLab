@@ -42,7 +42,7 @@
 | 已集成 · 0.49 补充 | [交还控制与反馈诊断](docs/flybrain-companion-release.md) | `bdd9948` 完成 840 场交还对照，`bf2a9af` 完成 588 场停搜对照，`4f50e84` 完成 280 场延迟撤除，均含重复条件。Native 931 项、含 PyChrono 1,129 项、Python 单测 78 项通过 |
 | 已集成 · 0.49 补充 | [同伴方位与仰角](docs/flybrain-companion-channels.md) | `b61b991` 与 `fd73af7` 完成 96 项固定输入、1,036 场闭环、逐字节复飞与独立复算。Native 945 项、Python 单测 84 项通过 |
 | 已集成 · 0.49 补充 | [短时方位中断](docs/flybrain-companion-channels.md#gaps) | `832bc13` 完成 252 场、复飞和独立复算。Native 947 项、含 PyChrono 1,145 项、Python 单测 88 项通过 |
-| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`f12e7d6` 已完成[原始事件、16 表与跨步时钟复核](#intent-work)，尚未接入提示驾驶 |
+| 本地 · 0.51 离线 | [按外部提示选择目标](docs/flybrain-spec.md#intent) | `9105922` 汇总[公开研究](docs/flybrain-intent-research.md)。`15a2d73` 已核对[登记草案的四轴归属和配对差反例](docs/flybrain-intent-review.md#draft-checks)，尚未接入提示驾驶 |
 | 本地 · 0.50 | [AF-05 空场计分与驾驶对照](docs/flybrain-exploration.md#baseline) | `901347f` 登记，`2dd556e` 采集，`aac892e` 复算 24 对，`381faeb` 核回 8 场局部规则与固定表逐步相同 |
 | 本地 · 0.50 | [外部驱动](docs/flybrain-exploration.md#drive-audit)与[读出](docs/flybrain-exploration.md#readout-audit) | `3b3e244` 核回 155,520 个模式窗。`10aff9f` 登记读出，`4d807b3` 核回 311,040 个读出窗，`6306537` 验证习惯化无固定有限回看长度 |
 | 本地 · 0.50 | [状态恢复](docs/flybrain-exploration.md#checkpoint-audit)与[采样时刻](docs/flybrain-exploration.md#sampling) | `3099691` 核回 9,331 个前缀，`2bab716` 核回 84 个长记录段末，`0321707` 核回 12,936 次截断比较。`b327971` 核回[七条手填命令的归属](docs/flybrain-exploration.md#ownership)。全部为合成输入 |
@@ -123,7 +123,7 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**本地验证（2026-12-18，代码 `f12e7d6`）。** Python 3.12 与 3.14 标准库回归各通过 403 项，每个版本均包含 123 项提示测试和 9 项 AF-05 命令归属测试。[六个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
+**本地验证（2026-12-18，代码 `15a2d73`）。** Python 3.12 与 3.14 标准库回归各通过 412 项，每个版本均包含 132 项提示测试和 9 项 AF-05 命令归属测试。[六个离线入口](docs/flybrain-intent.md#checks)均无需模型或重飞。下表只列本地合成验证，尚无提示驾驶、训练或独立留出成绩。
 
 | 已完成 | 对应提交 | 结果与限制 |
 |---|---|---|
@@ -133,11 +133,12 @@
 | P2 · [双侧排程与跨表一致性](docs/flybrain-intent-effects.md#schedule) | `1bee87a`、`5814761` | 拒绝 480 次同值错源。16 张表共 1,920 行，其中 480 行重复引用正常成绩，去重后是 720 个任务各 2 项指标 |
 | P2 · [从交付与距离复核成绩](docs/flybrain-intent-evidence.md#results) | `544e694`～`60d4ffa` | 12 条同步日志、23 个采样窗，能判定 9 个任务。18 个结果已知，1,422 个未知。两个对照共同填错也能检出 |
 | P2 · [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock) | `f12e7d6` | 第二窗 16 次及时、12 次迟到、4 次未见。另有 1 次接管只采首窗。共 33 次检查、49 个有效窗，未新增成绩 |
+| P2 · [持续提示草案与反例](docs/flybrain-intent-review.md#draft-checks) | `4d2a3d1`、`15a2d73` | 核对 4 条独立手填的四轴记录及配对差的条件上限。未变对同分时，正常减打乱的全计划均差最多为 1/2。未登记驾驶 |
 
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 评审正式登记草案。** 已按[评审清单](docs/flybrain-intent-review.md#review-outputs)列出[六项建议](docs/flybrain-intent-review.md#draft)。先核对[四轴手填记录](docs/flybrain-intent-review.md#draft-axes)的生效与中断边界，再检查配对差门槛与排程是否相容。[正式参数](docs/flybrain-intent-review.md#scope)仍待锁定。本清单和合成样例都不能充当正式登记。
+1. [ ] **P2 · 补齐登记前的待定项。** 按[六项评审意见](docs/flybrain-intent-review.md#draft)确定输入版本、可见性与数值边界、接收时限和拒绝策略。再核实候选与训练冻结方案、真实布局身份和历史排除办法、预算、判区及统计门槛。按[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核对，合成测试不能充当正式登记。
 2. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 3. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
 4. [ ] **P3 · 目标保持和途中改令。** 持续提示取得行为证据且 [AF-07 分项重置](docs/flybrain-exploration.md#stages)可复算后，再测撤除提示。保持通过后，在同一决策前状态比较改令、重复原提示与不发新提示。
