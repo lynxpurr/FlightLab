@@ -1,7 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using FlightLab;
 
-// §12.4.9 only. Typed synthetic observations, independent of the flight and scoring interfaces.
+// Typed synthetic observations only. No flight state, scene generation or scoring.
 static class IntentSenseChecks
 {
     const string Version = "FLY-007/sense-draft-v1";
@@ -41,8 +42,55 @@ static class IntentSenseChecks
         return stream.ToArray();
     }
 
+    // §12.4.12. Use hand-constructed field types only. No capture, projection or flight.
+    static Marker ReadMarker(Bearing b)
+    {
+        if (b.Visible) return new(true, b.Azimuth, b.Elevation);
+        if (b != default) throw new InvalidDataException("Hidden bearing has non-default angles");
+        return new(false);
+    }
+
+    static Observation Lateral(OpenRequest request, Panorama scene)
+    {
+        var local = request.Sense;
+        return new(Version, request.Tick, local.Bank, local.BodyRate.Y, local.BodyRate.Z,
+            ReadMarker(scene.Spire), ReadMarker(scene.Arch));
+    }
+
+    static (float Height, float Airspeed, float Climb, float X, float Throttle) Longitudinal(OpenSense s)
+        => (s.Height, s.Airspeed, s.Climb, s.BodyRate.X, s.Throttle);
+
+    static void CheckFields()
+    {
+        OpenSense own = new(200, 84, -3, .0625f, .25f, new(.75f, -.125f, .5f), .375f, .625f);
+        OpenRequest request = new(Guid.Empty, 0, 0, own);
+        Panorama view = new(new(true, -Az, El), new(true, Az, -El));
+        Observation expected = new(Version, 0, .25f, -.125f, .5f, new(true, -Az, El), new(true, Az, -El));
+        if (Exploration.WindowSteps != 6 || Lateral(request, view) != expected ||
+            Longitudinal(own) != (200f, 84f, -3f, .75f, .375f))
+            throw new InvalidDataException("Unexpected local field or axis order");
+
+        var changed = own with { Height = 250, Airspeed = 82, Climb = 0, BodyRate = new(-1, -.125f, .5f),
+            Throttle = .75f, Pitch = -.25f, Power = .5f };
+        if (Lateral(request with { Sense = changed }, view) != expected ||
+            Longitudinal(changed) != (250f, 82f, 0f, -1f, .75f))
+            throw new InvalidDataException("Auxiliary fields changed lateral input");
+
+        var next = own with { Bank = -.25f, BodyRate = new(.75f, .125f, -.5f), Pitch = 0, Power = 0 };
+        var actual = Lateral(request with { Window = 1, Tick = 6, Sense = next }, new(default, new(true, 0, 0)));
+        Observation second = new(Version, 6, -.25f, .125f, -.5f, new(false), new(true, 0, 0));
+        if (actual != second || Longitudinal(next) != Longitudinal(own) ||
+            Convert.ToHexStringLower(Encode(actual, (1, 0), 6)) != "0100000080be0000003e000000bf00010000000000000000")
+            throw new InvalidDataException("Hidden and centered slots or auxiliary input disagree");
+
+        try { ReadMarker(new(false, Az, 0)); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidDataException("Stale hidden angles accepted");
+    }
+
     public static void Run(string[] options)
     {
+        CheckFields();
         Marker center = new(true, 0, -0f);
         Marker[] markers = [new(false), center, new(true, -Az, El), new(true, Az, -El)];
         (byte, byte)[] cues = [(1, 0), (0, 1), (0, 0)];
