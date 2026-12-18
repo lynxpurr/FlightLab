@@ -74,3 +74,14 @@ python -B -X utf8 tests/intent_design.py --verify "$d/counts.json"
 在[改名反例](../tests/test_intent_identity.py)中，已见的 f 与 e 同属 G3。若历史中只记录旧名，同时把 G3 调入占位留出并换回另一完整组，仅查编号和名额总数会放行。按身份核对会拒绝。G3 留在开发区时，即使 f 在当前目录改名也能标出已见。
 
 [14 次历史别名与 42 次重复](flybrain-spec.md#intent-identity)均按手算处理。4 次开发重合保留已见标记，4 次训练和 6 次占位留出重合被拒。7 组两两复制，原序与逆序都能检出。本例已知有历史，清空历史资料不能解释为没有重合。正式评测仍需[独立的历史来源和身份定义](flybrain-intent-review.md#draft-budget)。
+
+<a id="fit-sources"></a>
+## 允许引用的示范名额怎样绑定到评测
+
+运行 `python -B -X utf8 tests/intent_fit_sources.py`。在[占位清单](flybrain-intent-design-example.json)中，甲选塔对应 101～103，甲选拱对应 201～203。每次只允许引用同一约定下 G1 与 G2 的四个方向，每方向四格，共 16 个训练名额。三个拟合编号共享同一份示范集合，六次合计 96 个引用，去重后 32 个。
+
+[生成与复算](../tests/intent_fit_sources.py)分别按组和分区成员展开。用清单原始摘要、约定、拟合编号和排序后的完整名额生成每个编号的 SHA-256，再将六个摘要排序并对规范 JSON 字节求 SHA-256。手工从 a、b、c、d 与四格枚举的结果同为 `4b299b2d13b8eb85bbbc1050e80c79595dc65c5c5596742b77f09abcb4440294`。
+
+每个编号在开发和占位留出分别引用 56 和 84 次，合计 840 个评测名额，含 120 个无任务项。[反例](../tests/test_intent_fit_sources.py)把一个训练名额换成另一约定的同格名额，重算摘要并同步改写所有评测引用，仍会被独立复算检出。把相同示范集合的两个编号在两区一起对调，也会被拒绝。两版 Python 各生成两次，完整引用表逐字节相同。
+
+这里绑定的是[事先允许的来源](flybrain-spec.md#intent-fit-sources)。没有示范内容、模型或训练产物，不能证明实际使用了哪些数据。[正式冻结](flybrain-intent-review.md#draft-freeze)还有单独的核验要求。

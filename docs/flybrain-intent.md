@@ -20,10 +20,14 @@
 | 隐藏与正前方是否可区分 | `python -B -X utf8 tests/intent_sense.py` | [96 个组合与 30 个边界](flybrain-intent-evidence.md#sense)，另有 C# 入口交叉验证 |
 | 有效窗收到哪些输入字节 | `python -B -X utf8 tests/intent_sense_clock.py "$d" "$clock"` | 复用[时钟报告](flybrain-intent-evidence.md#clock)，49 份输入共 1,440 字节 |
 | 缺输入时能否认定超时 | `python -B -X utf8 tests/intent_deadline.py "$d" "$clock"` | [只看截至时刻 6 的证据](flybrain-intent-evidence.md#deadline)，区分超时、未发起及未知 |
+| 暂停期间的回复何时生效 | `python -B -X utf8 tests/intent_session.py` | [64 种暂停和回看组合](flybrain-intent-review.md#protocol-fields)，另核对 4 条逐轴记录 |
+| 共享示范、对照和门槛怎样计数 | `python -B -X utf8 tests/intent_budget.py` | [3 个成本算例与 8 张首选空表](flybrain-intent-design.md#costs)，只查点估计的必要条件 |
+| 改名能否绕过历史排除 | `python -B -X utf8 tests/intent_identity.py` | [14 次历史别名和 42 次组间重复](flybrain-intent-design.md#identity)，只核对手填身份 |
+| 每个拟合编号允许引用哪些示范名额 | `python -B -X utf8 tests/intent_fit_sources.py` | [6 份来源摘要](flybrain-intent-design.md#fit-sources)对应 32 个不同示范名额和 840 个评测名额 |
 
 空表、原始日志与时钟检查共用同一排程。空表用于查身份、来源和分母，加入独立的合成记录后才有成绩可核对。重放次数不增加样本量。检查已有表是否共同填错时，用[带 `--tables` 的命令](flybrain-intent-evidence.md#run)逐项对照独立保存的输入。
 
-**回归范围。** 在代码 `9fe1639` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 157 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 437 项，以上九个入口的终端输出跨版本相同。
+**回归范围。** 在代码 `f8d7f19` 上，运行 `python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py"` 覆盖 203 项提示测试，含[草案的 9 项反例](flybrain-intent-review.md#draft-checks)。去掉 `-p` 和文件模式即可运行完整标准库回归。Python 3.12 与 3.14 各通过 483 项，以上十三个入口的终端输出跨版本相同。新增的会话、预算、身份与来源四项在每个版本各运行两次，重复输出逐字节相同。
 
 <a id="suite"></a>
 ## 一次复核四份报告

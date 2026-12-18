@@ -4,7 +4,7 @@
 
 ### FlyBrain 规格 0.51 · 按提示选择目标的离线验证
 
-[离线复核入口](docs/flybrain-intent.md#checks)按问题列出九条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
+[离线复核入口](docs/flybrain-intent.md#checks)按问题列出十三条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
 
 - [统一复核命令](docs/flybrain-intent.md#suite)可在内存中交叉核对计分、配对、时钟与判区四份合成报告，也可保存到新目录或只读复核。
 - [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
@@ -20,6 +20,8 @@
 - [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock)在 33 次检查中核回 49 个采样窗。迟到只记旁观，单侧采样不比较提示变化，接管结束后不再发起新窗。
 - [持续提示登记草案评审](docs/flybrain-intent-review.md#draft)补充六项建议，用独立手填记录核对四轴命令归属及正常对打乱的均差上限和失效条件。正式参数尚未确定。
 - [当前输入与采样检查](docs/flybrain-intent-evidence.md#sense)区分隐藏地标和正前方，核对 Python、C# 的 126 行输出与合成时钟的 49 份有效输入。[截止证据检查](docs/flybrain-intent-evidence.md#deadline)另将明确超时、接管未发起和证据缺失分开。
+- [会话检查](docs/flybrain-intent-review.md#protocol-fields)区分采样、接受回复和首次生效，覆盖暂停、回看、重置、同值异场、拒绝与接管。手填 C# 字段检查保持原 126 行输入向量不变。
+- [登记前的名额复核](docs/flybrain-intent-design.md#costs)核算共享示范和对照成本，检查历史别名及镜像重复，逐项核对 840 个评测名额允许引用的拟合编号。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 

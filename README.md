@@ -159,7 +159,7 @@ python setup.py
 
 从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
 
-**按提示选择目标（本地 0.51）**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。现阶段只验证合成输入和计分，尚无提示驾驶成绩。现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
+**按提示选择目标（本地 0.51）**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。现阶段可[复核合成输入、计分、会话时序和登记草案中的名额](docs/flybrain-intent.md#checks)，尚无提示驾驶成绩。现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
 
 在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[核对四份合成报告](docs/flybrain-intent.md#suite)。运行 `python -B -X utf8 tests/intent_evidence.py` 可[从 12 条手填日志复核 16 张表](docs/flybrain-intent-evidence.md#run)。两条命令均只需 Python 标准库，默认不写文件。[按问题选择复核入口](docs/flybrain-intent.md#checks)另列切分、配对差和跨表检查。
 
