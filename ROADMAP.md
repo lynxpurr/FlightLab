@@ -10,7 +10,7 @@
 
 ## 代码与发布状态（2026-12-18）
 
-**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[下一项](#intent-next)评审持续提示的登记草案。提示能否改变驾驶选择仍须另行登记和验证。
+**0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[持续提示评审](docs/flybrain-intent-review.md#draft)已列出六项建议和待定参数。提示能否改变驾驶选择仍须另行登记和验证。
 
 **0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
@@ -137,7 +137,7 @@
 <a id="intent-next"></a>
 #### 接下来按什么顺序推进
 
-1. [ ] **P2 · 评审正式登记草案。** 按[六项待定内容](docs/flybrain-intent-review.md#scope)写明协议、操纵权限、训练与冻结、真实切分、判区、对照、预算和通过条件。依据[评审清单](docs/flybrain-intent-review.md#review-outputs)逐项核实。本清单和合成样例都不能充当正式登记。
+1. [ ] **P2 · 评审正式登记草案。** 已按[评审清单](docs/flybrain-intent-review.md#review-outputs)列出[六项建议](docs/flybrain-intent-review.md#draft)。先核对[四轴手填记录](docs/flybrain-intent-review.md#draft-axes)的生效与中断边界，再检查配对差门槛与排程是否相容。[正式参数](docs/flybrain-intent-review.md#scope)仍待锁定。本清单和合成样例都不能充当正式登记。
 2. [ ] **P2 · 独立登记后再比较固定观测。** 涉及新候选、模型或未见布局时，按[§11.25.6](docs/flybrain-spec.md#exploration-drive-gates)和[§12.4](docs/flybrain-spec.md#intent-gates)先独立登记并本地提交，随后才可生成参考、抽取或采集。独立改变提示和地标次序，核对信息权限及读出差异。若答案泄漏或提示差异到不了输出，停止进入闭环。
 3. [ ] **P2 · 开发验证后才进入独立留出。** 开发条件下逐轴核对提交、生效和中断，复算失败案例。达到预定条件并冻结后再按约定、引擎、位置与分组评测。纳入同信息直传、静默、打乱、线性及同数据训练的简单非线性对照。分别回答能否选对、提示是否有用、复杂结构是否增加收益。
 4. [ ] **P3 · 目标保持和途中改令。** 持续提示取得行为证据且 [AF-07 分项重置](docs/flybrain-exploration.md#stages)可复算后，再测撤除提示。保持通过后，在同一决策前状态比较改令、重复原提示与不发新提示。
