@@ -1,11 +1,14 @@
 """FLY-007 §12.4.21. Invert finite, ties-to-even squared-displacement readings."""
+import argparse
 from collections import Counter, defaultdict
 from fractions import Fraction
 from itertools import combinations
+import json
 
 from intent_design import fields
 import intent_precision as precision
 from intent_precision_audit import probe
+from intent_separation import compatible
 
 
 QUANTA = (1, 2, 3, 4, 8)
@@ -52,6 +55,28 @@ def _expected(values):
     return Counter((v >= 300, v >= 384) for v in legal)
 
 
+def _hand_row(reports):
+    row = probe("LastStep", [0])
+    for step in row["Readings"]["Segments"]:
+        step.pop("Length2")
+        step["Reports"] = [dict(Quantum=1, Value=0)]
+    row["Readings"]["Segments"][-1]["Reports"] = reports
+    return row
+
+
+def inspect_readings(pairs):
+    """Use only the final step of the fixed, synthetic example in §12.4.21."""
+    reports = [dict(Quantum=q, Value=v) for q, v in pairs]
+    row = _hand_row(reports)
+    result = review(row)
+    values = result.pop("Domains")[-1]
+    point = row["Readings"]["Distances"][-1]["Pairs"][0]
+    s, = row["Readings"]["Separation2"]
+    feasible = [v for v in values if compatible(point, point, v, s)]
+    return dict(Case=row["Case"], Target="Tower", EndStep=row["EndStep"], BothEndpoints=point,
+                Separation2=s, Reports=reports, LastStepValues=values, FeasibleValues=feasible, **result)
+
+
 def sweep():
     # Build the inverse independently by forward rounding. Extend beyond the final
     # tested reading to include the full preimage of the top display bin.
@@ -60,11 +85,8 @@ def sweep():
         for q in QUANTA:
             bins[q, q*round(Fraction(value, q))].add(value)
 
-    base = probe("Sweep", [0])
+    base = _hand_row([dict(Quantum=1, Value=0)])
     spans = base["Readings"]["Segments"]
-    for step in spans:
-        step.pop("Length2")
-        step["Reports"] = [dict(Quantum=1, Value=0)]
 
     singles = combined = refinements = 0
     statuses = Counter()
@@ -110,4 +132,14 @@ def sweep():
 
 
 if __name__ == "__main__":
-    print("PASS FLY-007 synthetic rounding checks", sweep())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reading", nargs=2, action="append", type=int, metavar=("Q", "V"),
+                        help="inspect the synthetic last step, repeat for other scales of the same step")
+    args = parser.parse_args()
+    if args.reading:
+        try:
+            print(json.dumps(inspect_readings(args.reading), indent=2))
+        except ValueError as error:
+            parser.error(str(error))
+    else:
+        print("PASS FLY-007 synthetic rounding checks", sweep())

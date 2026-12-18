@@ -1,5 +1,9 @@
 """Hand checks for finite quantization of an observer's displacement (§12.4.21)."""
 from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 import intent_precision as precision
@@ -92,6 +96,21 @@ class RoundingTests(unittest.TestCase):
                 drive_bytes(dict(frame([1, 0], -1), **{key: 4}))
             with self.assertRaises(ValueError):
                 encode(dict(observation(0, "H", "H"), **{key: 4}), [1, 0], 0)
+
+    def test_read_only_hand_probe_cli(self):
+        cmd = [sys.executable, "-B", "-X", "utf8", str(Path(rounding.__file__).resolve())]
+        root = Path(__file__).resolve().parents[1]
+        for args, values, valid, success in (
+                (["2", "300"], [299, 300, 301], 3, None),
+                (["2", "300", "--reading", "8", "304"], [300, 301], 2, True),
+                (["2", "400"], [399, 400, 401], 2, True)):
+            result = json.loads(subprocess.check_output(cmd+["--reading", *args], cwd=root))
+            self.assertEqual((result["LastStepValues"], result["Compatible"]), (values, valid))
+            self.assertEqual(result["FeasibleValues"], [v for v in values if v <= 400])
+            self.assertIs(result["Consensus"]["Success"], success)
+        bad = subprocess.run(cmd+["--reading", "2", "301"], cwd=root, capture_output=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn(b"off-grid", bad.stderr)
 
     def test_complete_round_trip_sweep(self):
         totals = rounding.sweep()
