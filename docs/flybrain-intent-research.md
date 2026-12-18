@@ -73,6 +73,6 @@
 
 ## 与当前路线图的关系
 
-眼下继续 [AF-05 的七条合成命令归属检查](flybrain-spec.md#exploration-ownership)，复用[采样时刻核对](flybrain-exploration.md#sampling)区分读出和实际操纵。目标保持可在 [AF-07 分项重置](flybrain-exploration.md#stages)后再讨论，在线学习属于 FLY-005 的独立研究问题。
+[AF-05 的七条合成命令归属检查](flybrain-exploration.md#ownership)与 [FLY-007 的提示计分复核](flybrain-intent.md)已完成。合成输入只验证计分和来源，实际操纵仍需独立证据。目标保持可在 [AF-07 分项重置](flybrain-exploration.md#stages)后再讨论，在线学习属于 FLY-005 的独立研究问题。
 
 以上建议不修改 AF-02、AF-04、AF-05 或沿岸任务的判据。任何后续候选、模型接入或未见布局，仍须先按[启动条件](flybrain-spec.md#exploration-drive-gates)独立登记并本地提交，再生成参考、抽取或采集。

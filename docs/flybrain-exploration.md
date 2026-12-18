@@ -526,7 +526,7 @@ python -B -X utf8 -m unittest discover -s tests -p "test_exploration_ownership.p
 python -B -X utf8 tests/exploration_ownership.py "$d/one.json"
 python -B -X utf8 tests/exploration_ownership.py "$d/two.json"
 python -B -X utf8 tests/exploration_ownership.py --verify "$d/one.json"
-python -B -c "from pathlib import Path; assert Path('$d/one.json').read_bytes() == Path('$d/two.json').read_bytes()"
+python -B -c "import sys; from pathlib import Path; a,b=map(Path,sys.argv[1:]); assert a.read_bytes() == b.read_bytes()" "$d/one.json" "$d/two.json"
 ```
 
 [9 项测试](../tests/test_exploration_ownership.py)通过。另在测试内遍历第 6～12 步间的接管和截止时刻，接受与拒绝合计 56 种组合。镜像、旁观和后窗隔离通过。错序、漏项、错轴、同值冒名、截止后补步及同时篡改回放和逐步证据均被拒绝。Python 3.14 两次输出与 3.12 复算逐字节相同，SHA-256 为 `8495888ead4ffe93b69cf8aae2a947633c6fadcbe5148ce507d5067133f91054`。接管后续写仅限此人工条件。AF-01 仍在接管时结束，[算术读出](#readout-run)的实际提交和生效仍为空。
