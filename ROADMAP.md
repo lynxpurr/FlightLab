@@ -12,7 +12,7 @@
 
 **0.51 设计提案**　[FLY-007](#intent-work)研究地标交换位置后，驾驶员能否继续按同一提示选择同一类目标。先验证手算与计分，不更改 0.50 驾驶或既有验收。
 
-**0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[下一项](#af05-work)用手填事件核对同值接管时的控制来源。
+**0.50 本地进度**　[AF-05 空场对照](docs/flybrain-exploration.md#baseline-run)共 24 场。局部规则的横向操纵可由固定方向表复现。另用合成输入核对了刺激、限幅读出、断点恢复和[采样时刻](docs/flybrain-exploration.md#sampling)。这些读出没有控制飞机。[七条手填记录](docs/flybrain-exploration.md#ownership)已核回同值接管时的控制来源。
 
 **已集成与本地补充**　[PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`。在已见条件下，[单清方位](docs/flybrain-companion-channels.md#results)复现撤除标记的操纵。本地已完成[七批共 1,540 场](docs/flybrain-companion-release.md#inventory)及逐字节复飞。恢复时改变表示或交换读出系数均未挽回直传组丢失的四个方向。提前切换读出改变了合格方向。[时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)将机距差反转定位在交还操纵生效前。[搜索期改用教师](docs/flybrain-companion-channels.md#search-gaps-results)让直传起飞的 5 秒组从 6/14 升至 10/14，完整场余量增幅更大。[交叉试飞](docs/flybrain-companion-channels.md#search-factor-results)显示机体量化会改变换系数对重见时间的影响。[相邻时长对照](docs/flybrain-companion-channels.md#release-timing)保留原 90 窗设置。详见[开发任务](#flybrain-tasks)。游戏 v0.2.0 尚待[场景回归与评审](docs/scenarios-v0.2.md#release-review)。
 
@@ -215,8 +215,8 @@
 <a id="af05-work"></a>
 #### AF-05 后续任务与依赖
 
-1. [ ] **P1 · 手算控制来源。** 按[规格 §11.25.14](docs/flybrain-spec.md#exploration-ownership)先写七条合成记录的测试，覆盖提交拒绝、接受但尚未生效、末步截断和同值或异值接管。分别列出命令生效步数、控制来源首差和数值首差。
-2. [ ] **P1 · 独立复算。** 从事件顺序重建每轴每步的命令归属，再按有效区间核对。检验错时、重复、缺项和错误署名，未测项保留为空。验收要求手算预期与复算相符，两次报告字节一致。前两项都不接入驾驶。
+1. [x] **P1 · 手算控制来源。** [七条记录](docs/flybrain-spec.md#exploration-ownership)的 B 生效步数为 6、0、0、1、0、2、2。时刻 8 同值接管，归属从第 9 步起不同，数值没有变化。
+2. [x] **P1 · 独立复算。** [逐步回放与区间复算](docs/flybrain-exploration.md#ownership)核对 73 步、292 个轴值及其来源。9 项测试通过，两次报告字节一致。未接入驾驶。
 3. [ ] **后续研究 · 从读出到操纵。** 按[启动条件](docs/flybrain-spec.md#exploration-drive-gates)判断是否提出闭环比较。保留静默、时序、随机转向、同编码直传和连续角度对照。新候选、模型接入和未见布局须在生成参考、抽取或采集前另行登记并本地提交。
 
 **其他分支的约束。** AF-02 保持冻结，Original 为默认编码。MA-04 保留 90 窗和原留出结论，不再扫描时长。双神经扩展暂缓。CT 保留原调度和评分。[工程与游戏交付](#engineering-tasks)另列，当前不纳入 AF-05 合成验证。
@@ -229,7 +229,7 @@
 
 [设计与信息权限](docs/flybrain-spec.md#intent) · [研究依据](docs/flybrain-intent-research.md) · [进入驾驶的条件](docs/flybrain-spec.md#intent-gates)
 
-**排期。** 先做 [AF-05 的前两项](#af05-work)，接着做下列两项 P1。两条研究线只共用验证方法，AF-05 闭环按原条件单独评审。当前没有新的模型、试飞或留出登记。
+**排期。** [AF-05 的前两项](#af05-work)已完成，接着做下列两项 P1。两条研究线只共用验证方法，AF-05 闭环按原条件单独评审。当前没有新的模型、试飞或留出登记。
 
 1. [ ] **P1 · 先写手算测试。** 按[§12.2](docs/flybrain-spec.md#intent-fixtures)手填两种甲乙约定、两种地标次序和无提示对照。核对 8 条有提示、4 条无提示记录。再写[四条选择记录](docs/flybrain-spec.md#intent-choice)，验证首选、到达、截止和中断的区别。只使用合成输入。
 2. [ ] **P1 · 实现独立计分和复算。** 计分端从原始提示、约定和地标次序重建答案，换约定不得改变驾驶输入。覆盖镜像、乱序、缺项、重试、重置、旁观和未来帧隔离。交付可复查的逐格明细、失败清单及字节一致的两次报告。把实测结果和复核入口写回规格。
@@ -310,7 +310,7 @@
 | CT-04 海岸神经闭环 | [Coast-B0](docs/flybrain-coast-training.md#results)只训练偏航读出。独立留出、公开回归在两引擎分别通过 20/20，零接触。54,927 个决策窗的下游计数都与输入刺激次数一致，未显示额外的拓扑收益 |
 | CT-05 海岸驾驶对照 | [560 个新增回合](docs/flybrain-coast-controls.md#results)已复算。新布局每引擎 B、P、D 各 20/20，屏蔽邻近实体后 M 各 16/20，S、T 和三张重连图各 4/20。脉冲直传复现 120 对实际操纵和轨迹 |
 | CT-06 Godot 海岸驾驶 | [独立入口与回放](docs/flybrain-coast-godot.md#results)已验证。两个引擎各 20/20、零接触。40 个公开回合与 CT-04 的状态、世界、得分和神经通信记录相符。接管、迟到回复和进程回收测试通过 |
-| FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7。[AF-05](#af05-work) 已完成无模型试飞和合成读出采样 |
+| FLY-003 单机探索 | [AF-04 结果与证据范围](#autonomy)覆盖双眼视觉、横穿和航路恢复。等待与回退已用旧记录复核，未覆盖未定冲突，暂缓 v7。[AF-05](#af05-work) 已完成无模型试飞、合成读出采样和手填命令归属复算 |
 | FLY-004 多机互动 | [MA-04 留出](docs/flybrain-companion.md#holdout)中记忆全开、全关均为 0/8 组重聚。[原搜索](docs/flybrain-companion-search.md#audit)能重聚。[双方交还并停搜](docs/flybrain-companion-release.md#delayed)后，最后方位组观察到影响末段维持的单侧反馈，未验证双向合作 |
 
 <a id="next"></a>

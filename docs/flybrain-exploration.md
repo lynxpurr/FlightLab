@@ -4,9 +4,9 @@
 
 [PR #14](https://github.com/lynxpurr/FlightLab/pull/14) 已将 0.41～0.45 的纵向采样、区间精度、v6 和等待代价复核合入 `develop`。0.46 的[自适应等待与等时对照](flybrain-spec.md#adaptive-wait)已随 [PR #15](https://github.com/lynxpurr/FlightLab/pull/15) 合入，AF-04 未新增正式留出。
 
-**0.50 本地开发**　[AF-05 进度与复核入口](#baseline) · [24 场驾驶结果](#baseline-run) · [合成驱动](#drive-audit) · [算术读出](#readout-audit) · [中断恢复](#segment-recovery) · [采样时刻](#sampling) · [下一项验收](flybrain-spec.md#exploration-ownership)
+**0.50 本地开发**　[AF-05 进度与复核入口](#baseline) · [24 场驾驶结果](#baseline-run) · [合成驱动](#drive-audit) · [算术读出](#readout-audit) · [中断恢复](#segment-recovery) · [采样时刻](#sampling) · [命令归属](#ownership)
 
-**与 0.51 设计的分工**　[FLY-007](flybrain-spec.md#intent)另测按外部提示选择塔或拱门。先核对 AF-05 的命令归属，再做[提示计分的手算反例](flybrain-spec.md#intent-fixtures)。两项不共享驾驶输入。FLY-007 的无提示场只用于比较自然偏好，不加入 AF-05 的覆盖统计。
+**与 0.51 设计的分工**　[FLY-007](flybrain-spec.md#intent)另测按外部提示选择塔或拱门。[提示计分的手算反例](flybrain-spec.md#intent-fixtures)沿用 AF-05 的时钟约定。两项不共享驾驶输入。FLY-007 的无提示场只用于比较自然偏好，不加入 AF-05 的覆盖统计。
 
 **首个问题**　不指定目的地、航门、目标航向或下一次转向，仅提供局部感觉和自身运动信息，飞机能否在陌生场景里持续飞行，随环境变化改变航迹？先检验它能否选择方向，再检验它能否独立控制四轴。
 
@@ -124,7 +124,7 @@
 python -B -X utf8 -m unittest discover -s tests -p "test_exploration*.py"
 ```
 
-**待验证。** [命令归属检查](flybrain-spec.md#exploration-ownership)将用七条手填记录区分被拒、尚未生效、提前结束和接管。接管前后即使数值相同，控制来源也可能已经改变。后续闭环须另按[启动条件](flybrain-spec.md#exploration-drive-gates)处理。固定可见观测历史后，更换隐藏地图、访问计分或未来帧不得改变动作。外部状态、时钟相位和神经状态须分开重置并记录。
+**合成记录。** [命令归属检查](#ownership)用七条手填记录区分被拒、尚未生效、提前结束和接管。接管前后即使数值相同，控制来源也可能已经改变。后续闭环须另按[启动条件](flybrain-spec.md#exploration-drive-gates)处理。固定可见观测历史后，更换隐藏地图、访问计分或未来帧不得改变动作。外部状态、时钟相位和神经状态须分开重置并记录。
 
 <a id="grid-run"></a>
 ### 离线计分与手算样例
@@ -502,6 +502,35 @@ python -B -X utf8 tests/exploration_sampling.py "$d/traces.json" "$d/sampling.js
 
 两次独立生成与 Python 3.12、3.14 的复算报告逐字节一致，SHA-256 为 `e49a31d167666a686bfe4f8a757b6fe6e9bc9c93153a04bd9ded3c470d4690d5`。这里的延迟是人为指定的观察条件，实际提交和操纵均未测。
 
+<a id="ownership"></a>
+### 合成命令归属与生效步
+
+[规格 §11.25.14](flybrain-spec.md#exploration-ownership)给出七行手算值。[离线脚本](../tests/exploration_ownership.py)把提交事件与逐步记录分开填写。先按时间回放，再独立核对每条命令的有效区间。例如时刻 6 接受 B、时刻 8 接管，B 只占 (6, 8]，M 占 (8, 12]。时刻 6 就接管时，B 的区间为空。
+
+| 相对未接管的接受记录 | 比较到第几步 | B 生效步数 | 偏航归属不同的步 | 偏航值不同的步 |
+|---|---:|---:|---|---|
+| 接受 B | 12 | 6 | 无 | 无 |
+| 拒绝，续用 A | 12 | 0 | 7～12 | 7～12 |
+| 接受后截止 | 6 | 0 | 无 | 无 |
+| 只记首步 | 7 | 1 | 无 | 无 |
+| 时刻 6 同值接管 | 12 | 0 | 7～12 | 无 |
+| 时刻 8 同值接管 | 12 | 2 | 9～12 | 无 |
+| 时刻 8 异值接管 | 12 | 2 | 9～12 | 9～12 |
+
+共 73 步、292 个轴值及其来源与标识均可复算。三条固定轴没有差异。两侧先各自验完整记录，再按共同末步比较。整层提交缺失时不认定接受、归属差和 B 生效步数，仍可比较已记数值。整层生效缺失时只保留已有提交和截止信息。已测无差异记首差 `null`、步数 0。
+
+```powershell
+$d = Join-Path "reports/flybrain" ("af05-ownership-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $d | Out-Null
+python -B -X utf8 -m unittest discover -s tests -p "test_exploration_ownership.py" -v
+python -B -X utf8 tests/exploration_ownership.py "$d/one.json"
+python -B -X utf8 tests/exploration_ownership.py "$d/two.json"
+python -B -X utf8 tests/exploration_ownership.py --verify "$d/one.json"
+python -B -c "from pathlib import Path; assert Path('$d/one.json').read_bytes() == Path('$d/two.json').read_bytes()"
+```
+
+[9 项测试](../tests/test_exploration_ownership.py)通过。另在测试内遍历第 6～12 步间的接管和截止时刻，接受与拒绝合计 56 种组合。镜像、旁观和后窗隔离通过。错序、漏项、错轴、同值冒名、截止后补步及同时篡改回放和逐步证据均被拒绝。Python 3.14 两次输出与 3.12 复算逐字节相同，SHA-256 为 `8495888ead4ffe93b69cf8aae2a947633c6fadcbe5148ce507d5067133f91054`。接管后续写仅限此人工条件。AF-01 仍在接管时结束，[算术读出](#readout-run)的实际提交和生效仍为空。
+
 <a id="stages"></a>
 
 ## 实施与验收
@@ -529,4 +558,4 @@ python -B -X utf8 tests/exploration_sampling.py "$d/traces.json" "$d/sampling.js
 | AF-08 长时运行 | 从短测逐步扩展至小时级。记录仿真时间、墙钟时间、内存、日志增长、接管、回收和分段复算 |
 | AF-09 贡献归因 | 汇总新布局的配对结果，核对每项对照预算，分别判断感觉、辅助、神经动态与连接结构的贡献 |
 
-AF-05 已完成无模型基线和合成输入下的读出采样。下一项为[合成控制来源检查](flybrain-spec.md#exploration-ownership)，闭环驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。
+AF-05 已完成无模型基线、合成读出采样和[合成控制来源检查](#ownership)。闭环驱动与后续阶段仍属提案。工程验证可在负结果下完成，能力结论只覆盖实际通过的条件。AF-02 已有可复算的单机策略，[MA-01](flybrain-interaction.md#results) 已验证双规则控制。[MA-02](flybrain-encounter.md#results) 已完成单脑与 NPC 对照。[MA-03](flybrain-twin.md#results) 已复核两个独立神经实例的短时共飞。

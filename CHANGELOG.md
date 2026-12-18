@@ -5,7 +5,7 @@
 ### FlyBrain 规格 0.51 · 按提示选择目标的研究提案
 
 - [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
-- [任务顺序](ROADMAP.md#intent-work)保留 AF-05 合成命令归属优先。仅更新设计与文档，未新增驾驶入口、模型或试飞。
+- [AF-05 合成命令归属](docs/flybrain-exploration.md#ownership)已复算七条记录。同值接管能改变逐轴来源，数值可以完全相同。未新增驾驶入口、模型或试飞。
 
 ### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
 

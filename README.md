@@ -151,7 +151,7 @@ python setup.py
 
 以下入口仅在含 0.50 改动的本地源码中可用，尚未合入 `develop`。`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
 
-[离线检查](docs/flybrain-exploration.md#baseline)只需 Python 标准库，无需重飞。7,776 条五窗历史显示，新颖性和习惯化能在同一窗号、同一当前符号下改变刺激。[算术读出](docs/flybrain-exploration.md#readout-audit)的一部分差异会被限幅消除。[长记录恢复](docs/flybrain-exploration.md#segment-recovery)可核验已有段并补齐尾段。[采样时刻](docs/flybrain-exploration.md#sampling)也会影响记录到的差异。这些合成读出没有控制飞机。
+[离线检查](docs/flybrain-exploration.md#baseline)只需 Python 标准库，无需重飞。7,776 条五窗历史显示，新颖性和习惯化能在同一窗号、同一当前符号下改变刺激。[算术读出](docs/flybrain-exploration.md#readout-audit)的一部分差异会被限幅消除。[长记录恢复](docs/flybrain-exploration.md#segment-recovery)可核验已有段并补齐尾段。[采样时刻](docs/flybrain-exploration.md#sampling)也会影响记录到的差异。[手填命令](docs/flybrain-exploration.md#ownership)验证了同值接管后如何逐步核对控制来源。这些合成读出没有控制飞机。
 
 ## 地标与转向（AF-02）
 
