@@ -1,9 +1,13 @@
 """Bind FLY-007 synthetic comparison tables to observer logs and endpoint readings."""
+import argparse
 from hashlib import sha256
+import json
+from pathlib import Path
 
-from exploration_drive_audit import canonical
+from exploration_drive import save
+from exploration_drive_audit import canonical, unique_keys
 from intent_choice import frame
-from intent_comparisons import reconcile, templates
+from intent_comparisons import read_tables, reconcile, templates
 from intent_delivery import audit
 from intent_design import fields, read_design
 from intent_schedule import schedule
@@ -198,6 +202,10 @@ def receipts(rows, results):
     return dict(sorted(groups.items()))
 
 
+def ordered_rows(batch):
+    return sorted(batch["Rows"], key=lambda r: case_name(r["Slot"]))
+
+
 def assess(raw, batch, tables=None):
     """Derive the 16 tables or check all their references against the supplied records."""
     results = observe(raw, batch)
@@ -217,7 +225,7 @@ def assess(raw, batch, tables=None):
                 raise ValueError(f"evidence mismatch for {name} {metric}")
     if deriving:
         comparisons = reconcile(raw, tables)
-    rows = sorted(batch["Rows"], key=lambda r: case_name(r["Slot"]))
+    rows = ordered_rows(batch)
     totals = counts(rows, results)
     if comparisons["Counts"]["Unknown"] != 2*(totals["Tasks"]-totals["Known"]):
         raise ValueError("evidence and table denominators disagree")
@@ -225,3 +233,54 @@ def assess(raw, batch, tables=None):
                   EvidenceSHA256=digest(dict(batch, Rows=rows)), ComparisonsSHA256=digest(comparisons),
                   Counts=totals, Receipts=receipts(rows, results), Results=results)
     return report, tables, comparisons
+
+
+def read(path):
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+
+
+def write(directory, batch, report, tables, comparisons):
+    directory.mkdir(parents=True, exist_ok=False)
+    folder = directory/"tables"
+    folder.mkdir()
+    save(batch, directory/"evidence.json")
+    for name, table in tables.items():
+        save(table, folder/(name+".json"))
+    save(comparisons, directory/"comparisons.json")
+    save(report, directory/"audit.json")
+
+
+def verify(directory, raw, reference):
+    """Require the expected source, even if all the saved derivatives agree with one another."""
+    batch = read(directory/"evidence.json")
+    tables = read_tables(directory/"tables")
+    report, _, comparisons = assess(raw, batch, tables)
+    observe(raw, reference)
+    if report["EvidenceSHA256"] != digest(dict(reference, Rows=ordered_rows(reference))):
+        raise ValueError("evidence differs from the expected reference")
+    for name, expected in (("audit.json", report), ("comparisons.json", comparisons)):
+        if canonical(read(directory/name)) != canonical(expected):
+            raise ValueError(f"wrong saved report: {name}")
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, help="expected synthetic evidence instead of the hand table")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", type=Path, help="create and check a new evidence directory")
+    mode.add_argument("--tables", type=Path, help="check existing comparison inputs against the source")
+    mode.add_argument("--verify", type=Path, help="check all saved files read-only against the source")
+    args = parser.parse_args()
+    design = read_design()
+    source = read(args.source) if args.source else example()
+    if args.verify:
+        audit_report = verify(args.verify, design, source)
+    else:
+        inputs = read_tables(args.tables) if args.tables else None
+        audit_report, scores, combined = assess(design, source, inputs)
+        if args.write:
+            write(args.write, source, audit_report, scores, combined)
+            verify(args.write, design, source)
+    print("PASS FLY-007 synthetic evidence consistency", audit_report["Counts"])
+    print("EvidenceSHA256", audit_report["EvidenceSHA256"])

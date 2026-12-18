@@ -35,6 +35,8 @@ python -B -X utf8 -m unittest discover -s tests -p "test_intent*.py" -v
 
 **单独复核比较方法。** [切分预检](flybrain-intent-design.md#run)从符号清单还原名额与预算。[配对差复核](flybrain-intent-effects.md#run)用手填二值结果核对逐格成绩、缺失范围与两轴重采样。[联合复核](flybrain-intent-effects.md#reconcile)检查 16 张合成表之间共用的正常记录。三项均独立于上面的四份报告。
 
+**从原始事件检查 16 张表。** 运行 `python -B -X utf8 tests/intent_evidence.py`，按[12 条手填记录](flybrain-intent-evidence.md#run)核对发出、实收、采样和距离读数。即使两张表把同一名额同时填错，也能查明场次和指标。
+
 <a id="static"></a>
 ## 两种约定，共用六份输入
 
