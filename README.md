@@ -1,40 +1,36 @@
 # FlightLab · 飞行实验室
 
-**开发版 · [分支与功能范围](ROADMAP.md#integration) · 发布基线 v0.1.0 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
+**v0.2.0 · Dynamic Skies 动态空域 · Windows x64 · Godot 4.8 .NET · C# · Apache-2.0**
 
 **An Open Flight Simulation and Embodied Intelligence Research Platform**
 
-FlightLab pairs four interactive flight lessons with a rule-based autopilot, replay and an optional Project Chrono backend. You can compare two physics models using the same control inputs. The development branch also includes an optional [FlyBrain experiment](docs/flybrain-spec.md) that tests level-flight recovery with a frozen connectome and a trained readout. The interface and flight notes are in Chinese.
+Fly through coastal gates, watch the wind change on final approach, and replay the closest pass with two other aircraft. FlightLab uses a fictional aircraft, a rule-based autopilot and an optional Project Chrono backend. The interface is in Chinese. See the [English release notes and setup guide](docs/release-v0.2.0.md#english).
 
 拉起机头时，飞机为什么还在下降？在同一条进近航线上，换用刚体求解器会怎样？你可以自己飞，也可以让自动驾驶完成试飞，再回放操纵、姿态和航迹。飞机、参数和评分规则均为教学游戏设计，仅用于虚拟实验。
 
-![海燕进入移动甲板进近，左侧显示相对高度与着舰钩，右侧显示自动驾驶操纵量](docs/images/carrier.png)
+[本版说明与升级指南](docs/release-v0.2.0.md) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本记录](CHANGELOG.md) · [路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
-[下载 v0.1.0 源码和校验文件](https://github.com/lynxpurr/FlightLab/releases/tag/v0.1.0) · [快速开始](#quick-start) · [飞行手册](docs/guide.md) · [可选物理引擎](docs/chrono.md) · [版本说明](CHANGELOG.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
+**第一次试飞建议按 U、N、Enter。** 观察本机怎样为横穿的 A 机复飞，再转弯避让 B 机。结束后按 K 定位最近交会，按方向键逐步回看。原生模式可直接运行这项练习。
 
-下载的 **v0.1.0** 提供四课、五项试飞、回放和双求解器。海岸航路、变向侧风、进近交通、[Godot 海岸驾驶](docs/flybrain-coast-godot.md)及 [FLY-001 平飞恢复](docs/flybrain-spec.md) 已在 [develop](https://github.com/lynxpurr/FlightLab/tree/develop) 集成，尚未打进发行包。平飞实验保留零输入和手写反馈对照，可选用独立的果蝇全脑模型。
+本版保留四课、五项试飞、回放和双求解器，新增海岸航路、变向侧风与进近交通。[Godot 海岸驾驶](docs/flybrain-coast-godot.md)及 [FLY-001 平飞恢复](docs/flybrain-spec.md)属于可选实验。
 
 <a id="quick-start"></a>
 ## 首次运行
 
-在 Windows x64 上准备 Python 3.11 或更高版本与 `curl.exe`。按用途选择源码，解压或克隆到可写目录，在含 `project.godot` 的目录打开 PowerShell。原生模式无需安装 Chrono。
-
-- **发行版**　下载 `FlightLab-v0.1.0-source.zip` 体验四课与五项试飞。
-- **开发版**　在 GitHub 选择 `develop` 下载源码，或在已有克隆的工作树干净时运行 `git switch develop`。截至 2026-12-17，`develop` 已合入 [PR #16](https://github.com/lynxpurr/FlightLab/pull/16)，当前基线为 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。开发版包含 [CT-06 海岸外部驾驶](docs/flybrain-coast-godot.md)、[v6 评测](docs/flybrain-rate-v6.md#results)及[等待代价复核](docs/flybrain-wait-cost.md#results)。海岸示范可直接运行 `coast demo`。
-- **研究进度**　[集成状态](ROADMAP.md#integration)分列各版本。`avoid adaptive`、`--after-commit` 和 CT-07～10 的命令已合入开发分支。[规格 0.49](docs/flybrain-spec.md#companion-stages)已完成双机归档复核与已见条件搜索对照，新增[交还控制与延迟撤除标记](docs/flybrain-companion-release.md#delayed)、[方位中断与量化复算](docs/flybrain-companion-channels.md#gaps)，本地[规格 0.50](docs/flybrain-spec.md#exploration-next)已完成 24 场 AF-05 无模型基线和[合成读出采样](docs/flybrain-exploration.md#sampling)。本地 0.51 已能[从同步日志核对提示与成绩](docs/flybrain-intent-evidence.md#results)，并[跨语言复核地标可见性和有效窗的输入字节](docs/flybrain-intent-evidence.md#sense)。详见[当前任务](ROADMAP.md#intent-next)与[AF-05 后续条件](ROADMAP.md#af05-work)。
+使用 Windows x64、Python 3.11 或更高版本和 `curl.exe`。将 `FlightLab-v0.2.0-source.zip` 解压至新的可写目录，在含 `project.godot` 的文件夹打开 PowerShell。首次运行需要联网下载工具。普通游戏无需 PyChrono、FlyBrain 或模型数据。
 
 ```powershell
 python setup.py
 .\run.cmd build
 ```
 
-[安装脚本](setup.py)从微软和 Godot 的发布地址下载 .NET SDK 10.0.405 与 Godot 4.8 .NET 的 Windows x64 压缩包，校验 SHA-512 后解压到 `%LOCALAPPDATA%\FlightLab\tools`。首次安装需要网络。下载中断时脚本会在本次安装中尝试续传，安装完成后再运行会跳过已有工具。新版引擎位于 `engine-4.8` 子目录，可以与旧版并存。启动器仅在当前进程内设置工具路径。
+[安装脚本](setup.py)从微软和 Godot 的发布地址下载 .NET SDK 10.0.405 与 Godot 4.8 .NET 的 Windows x64 压缩包，校验 SHA-512 后解压到 `%LOCALAPPDATA%\FlightLab\tools`。Godot 官方下载站连续两次失败后，脚本会改从 GitHub 的官方发布页重新下载引擎。下载中断时脚本会在本次安装中尝试续传，安装完成后再运行会跳过已有工具。新版引擎位于 `engine-4.8` 子目录，可以与旧版并存。启动器仅在当前进程内设置工具路径。
 
 - 双击 **[AI.cmd](AI.cmd)** 观看自动绕场。按 **V** 加速，按 **F** 接管。按 **P** 回看最近一段飞行，按 **Enter** 从所选帧接管。
 - 双击 **[run.cmd](run.cmd)** 手动飞行。按 **1–4** 切换跑道起飞、陆地着陆、移动甲板着舰和眼镜蛇演示。按 **Tab** 查看操作说明。
 - 按 **F6** 连续执行绕场、侧风进近、着舰、复飞和特技试飞。完成后按 **O** 打开报告。完整操作见[飞行手册](docs/guide.md)。
 
-### 开发分支新增的练习
+### 动态空域练习
 
 - 按 **5** 直航、**6** 绕浮标、**7** 避让通勤机、**8** 绕开漂移气球、**9** 挑战混合航路。按 **Enter** 开始，**N** 切换种子，**R** 同种子重试。右侧地图会标出下一道航门、交通位置和首次违规点。
 - 按 **0** 预览变向侧风，按 **Enter** 观看自动进近。首次进入时是 53003，观察飞机纠偏着陆。按 **N** 切到 53004 再按 **Enter**，观察更强的横风怎样触发复飞。结束后按 **O** 查看风况报告。
@@ -62,7 +58,7 @@ python setup.py
 
 ## 命令行验证
 
-在原生环境运行以下检查。`smoke` 以无窗口模式验证游戏操作，`trials` 将 HTML 和 CSV 写入 `reports/` 下的独立目录。命令失败时返回非零退出码。`wind`、`traffic`、`multi`、`level`、`level-replay` 和 `coast-replay` 仅适用于开发分支。
+在原生环境运行以下检查。`smoke` 以无窗口模式验证游戏操作，`trials` 将 HTML 和 CSV 写入 `reports/` 下的独立目录。命令失败时返回非零退出码。`level` 和两种离线复算入口随 v0.2.0 提供。
 
 ```powershell
 .\run.cmd check
@@ -110,14 +106,16 @@ python setup.py
 
 **多机进近**　`multi` 验证[错时通行和两种转弯交会](docs/approach-multi-v1.json)，另用普通复飞操纵进行两次对照。打开 `reports/approach-multi-v1/` 本次生成的 `index.html`，可以在俯视图和侧视图中拖动时间滑块，比较每架飞机的预警和最近交会时刻。多机专项也纳入了两套完整检查。
 
-**海岸场景试飞**　开发分支的 `.\run.cmd check` 预检 20 个布局，并用 Native 验证直航、侧门绕行和交通接触。`.\run.cmd check-chrono` 还会用 Chrono 独立试飞。每套求解器运行 72 回合，既检查能否通过，也检查在何时与哪个实体失去间隔。S2 沿中线直飞应先间隔不足再接触浮标。
+**海岸场景试飞**　`.\run.cmd check` 预检 20 个布局，并用 Native 验证直航、侧门绕行和交通接触。`.\run.cmd check-chrono` 还会用 Chrono 独立试飞。每套求解器运行 72 回合，既检查能否通过，也检查在何时与哪个实体失去间隔。S2 沿中线直飞应先间隔不足再接触浮标。
 
 每次检查都会在 `reports/coast-v1/` 下保存一个批次。双求解器批次约占 432 MiB，重复运行会保留先前记录。将输出的批次目录传给 `.\run.cmd coast-replay "<批次目录>"`，即可从逐步记录离线复算，包括在仅安装原生环境的机器上复核 Chrono 记录。记录格式与绕行几何样本见[场景规格](docs/scenarios-v0.2.md)。
 
 <a id="flybrain"></a>
-## FlyBrain 平飞实验（开发分支）
+## FlyBrain 平飞实验（可选）
 
-想看飞机主动纠偏，已有冻结的 B1 模型时，运行 `.\FlyBrain.cmd demo --backend b2`。先等左上角倒计时结束。仿真第 **9.75 秒**，程序把两架飞机从 600 米同时移到 617 米。看青线回落到目标高度，再和蓝色零输入参考机比较。按 **N** 换扰动，按 **F** 接管。操作与依赖见[飞行手册](docs/guide.md#flybrain)。
+下文列出研究工具和历史实验。请先看[依赖版本和复现限制](docs/release-v0.2.0.md#research)。可用 `.\FlyBrain.cmd coast demo --teacher native` 查看规则驾驶的海岸示范。外部模型另行准备。
+
+想看飞机主动纠偏，有与当前构建匹配的 B1 模型时，运行 `.\FlyBrain.cmd demo --backend b2`。先等左上角倒计时结束。仿真第 **9.75 秒**，程序把两架飞机从 600 米同时移到 617 米。看青线回落到目标高度，再和蓝色零输入参考机比较。按 **N** 换扰动，按 **F** 接管。操作与依赖见[飞行手册](docs/guide.md#flybrain)。
 
 | 从项目根目录运行 | 谁在操纵 | 适合观察 |
 |---|---|---|
@@ -127,9 +125,9 @@ python setup.py
 | `.\FlyBrain.cmd demo --backend b1` | [B1 全脑与训练读出](docs/flybrain-b1.md) | 从 620 米恢复到 600 米，按 N 看复合扰动下的四轴操纵 |
 | `.\FlyBrain.cmd demo --backend b2` | [B2 平滑读出](docs/flybrain-study.md) | 复用 B1 权重，比较扰动前后的动作和恢复过程 |
 
-全脑入口使用独立的稀疏 CPU 后端。首次配置按[数据与环境](docs/flybrain-probe.md) → [构建与校验](docs/flybrain-full.md) → [训练并选择 B1](docs/flybrain-b1.md)操作。仓库不含连接数据或训练权重。平飞实验保留游戏自稳，关闭教学自动驾驶。普通教学仍用[规则驾驶](core/Pilot.cs)，海岸航路仍由玩家操纵。
+全脑入口使用独立的稀疏 CPU 后端。先看[研究环境兼容性](docs/release-v0.2.0.md#research)，再按[数据与环境](docs/flybrain-probe.md) → [构建与校验](docs/flybrain-full.md) → [训练并选择 B1](docs/flybrain-b1.md)操作。仓库不含连接数据或训练权重。平飞实验保留游戏自稳，关闭教学自动驾驶。普通教学仍用[规则驾驶](core/Pilot.cs)，海岸航路仍由玩家操纵。
 
-**目前能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)、[独立留出结果](docs/flybrain-holdout.md#results)及[后续计划](ROADMAP.md#next)。
+**历史实验能证明什么**　[FLY-001 规格](docs/flybrain-spec.md)中的 B1 在 Native、Chrono 独立平飞各通过 32/32，达到 E2。本机 B1 带界面耐久达到 E4。错时回放与直接映射同样各通过 32/32，E3 两项均未通过，尚无证据表明连接结构具有独特优势。查看[完整对照、恢复时间和复算步骤](docs/flybrain-study.md)、[独立留出结果](docs/flybrain-holdout.md#results)及[后续计划](ROADMAP.md#next)。
 
 **无需脑模型的基线**　`.\run.cmd level native` 运行零输入 Z 和手写反馈 R，也可选 `chrono` 或 `both`。每组、每引擎分别统计 32 次扰动和 4 次配平诊断。双引擎批次约 170 MiB。打开输出目录的 `index.html` 比较轨迹，用 `.\run.cmd level-replay "<批次目录>"` 离线复算。
 
@@ -147,9 +145,9 @@ python setup.py
 
 这里的转向来自预录操纵。原有 `.\FlyBrain.cmd free` 保留 30 秒的 A1 响应诊断。见[开发顺序和验收条件](ROADMAP.md#autonomy)。
 
-## 无模型探索计分与合成读出（AF-05，本地开发）
+## 无模型探索计分与合成读出（AF-05，实验性）
 
-以下入口仅在含 0.50 改动的本地源码中可用，尚未合入 `develop`。`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
+`.\FlyBrain.cmd explore baseline` 在无风空场比较零输入、随机转向和按横滚角转向的局部规则。每场最多 120 秒。用 `.\FlyBrain.cmd explore baseline --verify "<本次目录>"` 从初态复飞。见[独立复算与 24 场结果](docs/flybrain-exploration.md#baseline-run)。按共同末步比较时，6 对覆盖差反号。局部规则的操纵可由[固定方向表](docs/flybrain-exploration.md#baseline-turns)完整复现，暂无额外探索收益的证据。
 
 [离线检查](docs/flybrain-exploration.md#baseline)只需 Python 标准库，无需重飞。7,776 条五窗历史显示，新颖性和习惯化能在同一窗号、同一当前符号下改变刺激。[算术读出](docs/flybrain-exploration.md#readout-audit)的一部分差异会被限幅消除。[长记录恢复](docs/flybrain-exploration.md#segment-recovery)可核验已有段并补齐尾段。[采样时刻](docs/flybrain-exploration.md#sampling)也会影响记录到的差异。[手填命令](docs/flybrain-exploration.md#ownership)验证了同值接管后如何逐步核对控制来源。这些合成读出没有控制飞机。
 
@@ -159,7 +157,7 @@ python setup.py
 
 从示范拟合的神经读出会随地标改变转向。同编码直传在 10 对中复现了 7 对的全部操纵和位置。结果只覆盖有纵向辅助的合成感觉实验，自主目标选择仍待验证。
 
-**按提示选择目标（本地 0.51）**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。[离线入口](docs/flybrain-intent.md#checks)可复核合成输入、计分、会话时序和登记草案中的名额。可[查询两项净胜数能否同时成立](docs/flybrain-intent-effects.md#net)，也可[联查地标可见性、输入字节与场次记录](docs/flybrain-intent-evidence.md#decode)。尚无提示驾驶成绩。现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
+**按提示选择目标（规格 0.51）**　[FLY-007](ROADMAP.md#intent-work)用塔和拱门换边检验目标选择。[离线入口](docs/flybrain-intent.md#checks)可复核合成输入、计分、会话时序和登记草案中的名额。可[查询两项净胜数能否同时成立](docs/flybrain-intent-effects.md#net)，也可[联查地标可见性、输入字节与场次记录](docs/flybrain-intent-evidence.md#decode)。尚无提示驾驶成绩。现有 `landmarks` 命令没有提示输入。[调研笔记](docs/flybrain-intent-research.md)介绍了相关实验与限制。
 
 在仓库根目录运行 `python -B -X utf8 tests/intent_suite.py` 可[核对四份合成报告](docs/flybrain-intent.md#suite)。运行 `python -B -X utf8 tests/intent_evidence.py` 可[从 12 条手填日志复核 16 张表](docs/flybrain-intent-evidence.md#run)。两条命令均只需 Python 标准库，默认不写文件。[按问题选择复核入口](docs/flybrain-intent.md#checks)另列切分、配对差和跨表检查。
 
@@ -215,25 +213,25 @@ NPC 发起扰动时，神经驾驶员改变了操纵，随后 NPC 的操纵也�
 
 用 `.\FlyBrain.cmd twin demo "<原 AF-02 批次>"` 运行 3.5 秒 [Godot 实时短测](docs/flybrain-twin.md#viewer)。无神经模型时可用 `.\FlyBrain.cmd twin demo --teacher` 观看规则教师试飞。空格开始或暂停，1～4 切换双机、跟随 A、跟随 B 和自由视角，T 变速，R 重飞，Esc 退出。
 
-在开发分支运行 `.\FlyBrain.cmd twin check`，可用规则教师检查 6 种双机条件。再运行 `.\FlyBrain.cmd twin report "<本次目录>"`，逐步比较看见同伴和收到同伴反馈的影响。[双神经实例试飞与资源复核](docs/flybrain-twin.md)另需原 AF-02 候选和研究环境。
+运行 `.\FlyBrain.cmd twin check`，可用规则教师检查 6 种双机条件。再运行 `.\FlyBrain.cmd twin report "<本次目录>"`，逐步比较看见同伴和收到同伴反馈的影响。[双神经实例试飞与资源复核](docs/flybrain-twin.md)另需原 AF-02 候选和研究环境。
 
 ## 同伴短期方位记忆（MA-04）
 
-在 `develop` 分支执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。
+执行 `.\FlyBrain.cmd companion check`，可用规则教师对照双方关闭、仅 A、仅 B 和双方启用记忆四种条件。每场 60 秒，无需模型或图形窗口。用 `.\FlyBrain.cmd companion verify "<本次目录>"` 从初态独立复算。[首批对照](docs/flybrain-companion.md#results)中，保留最后方位改变了操纵，四场均未重见。
 
 有原 AF-02 批次时，可运行[神经与同编码直传实验](docs/flybrain-companion.md#replay)，用 `.\FlyBrain.cmd companion report "<原 AF-02 批次>" "<实验目录>"` 生成离线交互报告。新命令 [`companion stages`](docs/flybrain-companion.md#stages) 可从四批原记录重建逐场失败表并核对原评分。原主实验中 76 对双机状态逐帧一致，未观察到重聚。新增 [`companion search`](docs/flybrain-companion-search.md#run) 在已见条件测试规则和直传驾驶，双方按最后方位搜索时 H02～H08 能重聚，未持续结伴。[Shallow 追加诊断](docs/flybrain-companion.md#visibility)中，记忆全关时仅双方都接收同伴标记的条件发生接触。
 
 [首次独立留出](docs/flybrain-companion.md#holdout)的 192 场均已完成并重算。在预先指定的 8 组新几何上，双方记忆全开和全关均无重聚，未达到净增 2 组的目标。[视野复核](docs/flybrain-companion.md#inventory)显示，H01 只有 B 席看到 A，H02～H08 则在分离后没有重见。[后续开发对照](docs/flybrain-companion-search.md#audit)分开检验首次发现和失去同伴后的搜索。
 
-有原 AF-02 批次时，在 `develop` 上运行 [`companion turns`](docs/flybrain-companion-turns.md#pilot)。以 `pilot` 短测、`duration` 比较统一时长、`matrix` 核对单席与双方的效果、`feedback` 检验重见后的标记是否影响操纵。已见布局中，双方定时转弯后有部分方向达到持续结伴。接管横向操纵后，撤除后续标记未改变这些试飞的航迹。
+有原 AF-02 批次时，运行 [`companion turns`](docs/flybrain-companion-turns.md#pilot)。以 `pilot` 短测、`duration` 比较统一时长、`matrix` 核对单席与双方的效果、`feedback` 检验重见后的标记是否影响操纵。已见布局中，双方定时转弯后有部分方向达到持续结伴。接管横向操纵后，撤除后续标记未改变这些试飞的航迹。
 
 接着用 [`release`](docs/flybrain-companion-release.md#normal) 定时交还控制、[`stop-search`](docs/flybrain-companion-release.md#stop-search) 检验失联搜索，再用 [`delayed`](docs/flybrain-companion-release.md#delayed) 检验交还 5 秒及 15 秒后的反馈。已见布局中，最后方位组在双方交还并停搜后，教师与冻结直传各有 10/14 个方向在终场前 5 秒连续满足距离和航向要求。延迟撤除双方标记后均降至 0/14。成功方向均为单侧可见，初始搜索和定时转向仍有外部辅助。
 
 用 [`fixed` 与 `channels`](docs/flybrain-companion-channels.md#verify) 分开检验方位和仰角，用 [`gaps`](docs/flybrain-companion-channels.md#gaps) 检查输入中断后恢复。交还并停搜后，单清方位就复现了撤除整枚标记的航迹。参见[开发试飞计数](docs/flybrain-companion-release.md#inventory)及[固定观测量化复算](docs/flybrain-companion-channels.md#quantization)。本地补充的 [`recovery` 对照](docs/flybrain-companion-channels.md#recovery-run)在 420 场已见条件下检验恢复后的量化。直传改为全连续仍未挽回丢失的四个方向。
 
-本地分支另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。三批合计 1,064 场，均为已见条件。用[逐席时钟复算](docs/flybrain-companion-channels.md#clock-alignment)可检查两种驾驶在同一物理步和各自事件步的机距差。
+本版另有 [`coefficients`](docs/flybrain-companion-channels.md#coefficients) 和 [`switch-time`](docs/flybrain-companion-channels.md#switch-time)。恢复时交换横向系数未改变合格方向。直传起飞、交还 5 秒后中断时，交还时切换为教师能保住 H04 及镜像，中断开始才切换则另失去 H06 及镜像。三批合计 1,064 场，均为已见条件。用[逐席时钟复算](docs/flybrain-companion-channels.md#clock-alignment)可检查两种驾驶在同一物理步和各自事件步的机距差。
 
-本地的 [`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。
+[`search-readout`](docs/flybrain-companion-channels.md#search-readout) 和 [`search-gaps`](docs/flybrain-companion-channels.md#search-gaps) 另飞 84 场。直传起飞时只在首次失联搜索期用教师，交还 5 秒后中断方位 20 窗，合格方向从 6/14 回到 10/14。完整场的距离余量增加得更多，不能据此推断中断损失减小。
 
 [`search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补飞 168 场，将搜索期的机体量化和横向系数分开比较。固定连续机体输入时，换用直传系数早 24 或 30 步重见。机体输入量化后，同样换系数只早 6 步或不变。[交还时刻对照](docs/flybrain-companion-channels.md#release-timing)新增 224 场。提前一窗缓解 H03 持续失联，同时丢失 H05 两个合格方向。七批本地试飞合计 1,540 场，均为已见条件，未更改默认驾驶。
 

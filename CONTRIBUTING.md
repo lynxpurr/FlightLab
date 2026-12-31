@@ -20,10 +20,12 @@
 
 自动检查另用一次性 Python 3.12 环境，按 [FlyBrain 依赖版本](flybrain/requirements.lock)只安装 NumPy 和 PyArrow。已有独立研究环境可用其解释器执行 `python -I -B -m unittest discover -s tests -p "*_checks.py" -v`，复核小图重排、锁边、脉冲编码和读出。该组检查无需原始连接数据或训练好的模型。`.\run.cmd check` 还覆盖[反馈开发集](docs/flybrain-feedback-dev.md)的事件时钟、暂停与复算反例。
 
-修改图形资源、启动方式或文件路径时，在带桌面的 Windows 上额外运行 [Chrono 图形回归](docs/chrono.md)。改动引擎或项目画面时，`.\run.cmd capture` 和 `.\run.cmd capture-compare` 可重新生成游戏截图。首页仅使用以下三张项目内画面，更新时复查无个人路径或外部窗口内容。
+修改图形资源、启动方式或文件路径时，在带桌面的 Windows 上额外运行 [Chrono 图形回归](docs/chrono.md)。改动引擎或项目画面时，`.\run.cmd capture` 和 `.\run.cmd capture-compare` 可重新生成游戏截图。首页和版本说明使用以下五张项目内画面，更新时复查无个人路径或外部窗口内容。
 
-| 生成文件 | 首页文件 |
+| 生成文件 | 文档文件 |
 |---|---|
 | `captures/AI-Deck.png` | `docs/images/carrier.png` |
 | `captures/Cobra.png` | `docs/images/cobra.png` |
 | `captures/Compare-AI-Circuit.png` | `docs/images/compare.png` |
+| `captures/Coast-S5.png` | `docs/images/coast-s5.png` |
+| `captures/Multi-Pass-55002.png` | `docs/images/multi-pass.png` |

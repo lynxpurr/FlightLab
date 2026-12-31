@@ -12,6 +12,7 @@ import numpy as np
 import coast_signal_fit as fit
 import coast_signal_report as report
 import coast_signals as signals
+from coast_graphs_checks import registered_sources
 
 
 def record():
@@ -20,7 +21,10 @@ def record():
 
 class SignalChecks(unittest.TestCase):
     def test_registered_splits_and_arm_order(self):
-        spec = signals.plan()
+        with self.assertRaisesRegex(ValueError, "CT-08 source drift: requirements.lock"):
+            signals.plan()
+        with registered_sources():
+            spec = signals.plan()
         self.assertEqual(list(spec["LockedSeeds"].values()), [95201, 95202, 95203])
         self.assertEqual(spec["Comparisons"], ["P", "L1", "L2", "L3", "L1R", "L2R", "L3R"])
         self.assertEqual(sum(pair[1] for pair in spec["Splits"].values()), 71385)
