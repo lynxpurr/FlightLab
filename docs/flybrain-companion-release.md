@@ -1,13 +1,13 @@
 # MA-04　交还横向控制后的维持与反馈
 
-2026-12-16 · [试飞前规格 §11.24.1](flybrain-spec.md#companion-release) · [上一轮转向与撤除标记](flybrain-companion-turns.md#feedback)
+2026-12-16～17 · [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop` · [试飞前规格 §11.24.1](flybrain-spec.md#companion-release) · [上一轮转向与撤除标记](flybrain-companion-turns.md#feedback)
 
 **保留失联搜索的结果。** 在 H02～H08 正常视野下，双方持续改平时能达到的持续结伴，在双方交还横向控制后明显减少。最后方位组从 22/28 降至 0/28。固定方向组有个别方向达标，没有一个布局的正向和镜像同时达标。交还后的原驾驶会响应后续标记，现有结果不支持稳定跟随。随后[交还时停止失联搜索](#stop-search)，最后方位组恢复到 20/28，成功场次均为单侧可见。[延迟撤除标记](#delayed)会改变这些方向的末段维持结果。
 
 <a id="inventory"></a>
 ## 开发试飞的计数与结论
 
-2026-12-16～17 按各批逐场记录计数。表中每场是一次双机闭环，步数为共同物理步。接触按该场终止原因计，包含参照已有的接触。各批参照和不同干预可能共享初始条件，不能合并为独立样本或接触率。
+2026-12-17 在 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e) 逐场复核下表前九批。最后七批来自本地补充。表中每场是一次双机闭环，步数为共同物理步。接触按该场终止原因计，包含参照已有的接触。各批参照和不同干预可能共享初始条件，不能合并为独立样本或接触率。
 
 | `companion turns` 子命令 | 场次 | 物理步 | 接触 | 本批回答的问题 |
 |---|---:|---:|---:|---|
@@ -20,11 +20,23 @@
 | [delayed](#delayed) | 280 | 2,016,000 | 0 | 28 个完整参照、84 个交还当窗对照、168 个延迟撤除条件 |
 | [channels](flybrain-companion-channels.md#results) | 1,036 | 7,459,200 | 0 | 复现 delayed 全部 280 场，另有 756 场编码干预 |
 | [gaps](flybrain-companion-channels.md#gaps) | 252 | 1,814,400 | 0 | 复现 84 个条件，另有 168 场短时中断 |
-| 合计 | 4,632 | 32,653,816 | 156 | 前七批共 3,344 场、23,380,216 步。固定输入单列 |
+| 已集成九批 | 4,632 | 32,653,816 | 156 | 前七批共 3,344 场、23,380,216 步。固定输入单列 |
+| [recovery](flybrain-companion-channels.md#recovery-results)（本地） | 420 | 3,024,000 | 0 | 84 场原路径、336 场改变恢复后的量化 |
+| [coefficients](flybrain-companion-channels.md#coefficient-results)（本地） | 448 | 3,225,600 | 0 | 固定恢复前驾驶及恢复后表示，交换系数 |
+| [switch-time](flybrain-companion-channels.md#switch-results)（本地） | 196 | 1,411,200 | 0 | 交还时或中断开始时切换完整横向读出 |
+| [search-readout](flybrain-companion-channels.md#search-readout-results)（本地） | 28 | 201,600 | 0 | 只在首次失联搜索时交换完整横向读出 |
+| [search-gaps](flybrain-companion-channels.md#search-gaps-results)（本地） | 56 | 403,200 | 0 | 搜索期交换读出，两种延时各中断 20 窗 |
+| [search-factors](flybrain-companion-channels.md#search-factor-results)（本地） | 168 | 1,209,600 | 0 | 补齐两种交叉读出，每种完整一场、中断两场 |
+| [release-timing](flybrain-companion-channels.md#release-timing)（本地） | 224 | 1,612,800 | 0 | 转向交还并停搜，89 与 91 窗各 112 场 |
+| 含本地补充共十六批 | 6,172 | 43,741,816 | 156 | 复飞和复算不重复计数 |
 
-**复核口径。** 按顺序读取 `pilot.json` 的 Rows、`duration.json` 各档 Rows、矩阵 `flights.json`、`feedback.json` 的 Rows、交还和停搜各自的 `flights.json` 与 `probes.json`、延迟撤除的 `controls.json` 与 `trials.json`。通道批次另读两份同名文件和 `channels.json` 的 Runs。中断批次读取 `controls.json` 和 `gaps.json` 的 Permanent、Interruptions。每场按 Steps 或 EndTick 计一次，终止原因按 End。未计入文件复飞、原三批历史归档 312 场、补充 16 场或原搜索 780 场。原独立留出包含在 312 场内，记忆全开与全关均为 0/8。
+**本地复核（2026-12-17，`ce44c09`）。** 七批共 1,540 场、11,088,000 个共同物理步，全部完成。按 `summary.json` 逐批核对唯一场次键、终止、步数与压缩日志长度。前三批配对分别为 224、224、112 对。第四、五批新增 28 场完整、56 场中断。第六批新增 56 场完整和 112 场中断，与原驾驶 84 场及第四、五批一起复算 336 场。第七批与 112 场原参照复算 336 场无中断记录。90 窗复现只核对原始字节。完整参照有复用，配对数不能乘二当作试飞场数。[逐席时钟复算](flybrain-companion-channels.md#clock-alignment)的 28 场来自第一批原驾驶参照，不另计数。
+
+**复核口径。** 按顺序读取 `pilot.json` 的 Rows、`duration.json` 各档 Rows、矩阵 `flights.json`、`feedback.json` 的 Rows、交还和停搜各自的 `flights.json` 与 `probes.json`、延迟撤除的 `controls.json` 与 `trials.json`。通道批次另读两份同名文件和 `channels.json` 的 Runs。中断批次读取 `controls.json` 和 `gaps.json` 的 Permanent、Interruptions。最后七批读取 `summary.json` 的 Entries 并核对逐步日志，恢复与切换时刻两批各自复用的 28 场在各批只计一次。每场按 Steps 或 EndTick 计一次，终止原因按 End。未计入文件复飞、原三批历史归档 312 场、补充 16 场或原搜索 780 场。原独立留出包含在 312 场内，记忆全开与全关均为 0/8。
 
 **三个不能互换的数字。** 只看最后方位搜索、双方反向转弯的 28 个已见方向。持续改平时 22 个方向连续合格至少 5 秒。交还并停搜后有 20 个方向达到这一要求，其中 14 个从首段达标一直维持到结束，另 6 个中断后恢复。终场 5 秒合格的仍有 20 个。延迟撤除整枚标记表明后续反馈影响这些结果，[分通道对照](flybrain-companion-channels.md#results)进一步定位到交还并停搜后的方位输入。
+
+**合入后复核。** 在同一文件树上重跑八项独立检查，覆盖归档与搜索、转向与反馈、交还、停搜、延迟撤除、通道、中断和固定观测量化。最后一项重新计算并与保存结果逐行比对。未重飞九批闭环。各批原有的逐字节复飞记录见对应章节。原独立留出、已见条件试飞和固定观测复算分开计数。
 
 ## 复现
 

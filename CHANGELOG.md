@@ -2,7 +2,63 @@
 
 ## 开发中 · 尚未发布
 
-### FlyBrain 0.49 补充 · 本机验证
+### FlyBrain 规格 0.51 · 按提示选择目标的离线验证
+
+[离线复核入口](docs/flybrain-intent.md#checks)按问题列出二十三条命令。[当前证据](docs/flybrain-spec.md#intent-status)只覆盖合成输入，未接入提示驾驶或采集新布局。
+
+- [统一复核命令](docs/flybrain-intent.md#suite)可在内存中交叉核对计分、配对、时钟与判区四份合成报告，也可保存到新目录或只读复核。
+- [FLY-007 设计](docs/flybrain-spec.md#intent)根据[公开研究](docs/flybrain-intent-research.md)定义了塔和拱门换边的手算反例、输入隔离、首次选择与到达计分，分开验收提示撤除后的目标保持、途中改令和反转学习。
+- [提示计分复核](docs/flybrain-intent.md#run)核对 8 条有提示和 4 条无任务的静态记录，另有 4 条手填事件。只换计分约定时驾驶输入字节相同，首次选对和到达分别计分。
+- [持续提示草案](docs/flybrain-intent-review.md#checks)另用合成事件验证打乱、静默与无指定任务的区别。主指标沿用原始意图，不随错误送达改变。尚未登记试飞。
+- [持续提示配对复核](docs/flybrain-intent-matrix.md#run)逐场核对发出、送达与采样。打乱后未变化的记录保留在分母中，配对证据不足时净差留空。
+- [提示送达时钟](docs/flybrain-intent-matrix.md#timing)区分采样前收到、迟到和截至末步未见。合成时钟复核覆盖 2,352 次，缺交付不能沿用旧值。
+- [旁观判区](docs/flybrain-intent-zones.md)从距离平方重建原四条事件。三步历史中每个目标各有 3,888 条先选错再到达，均只计到达。
+- [切分预检](docs/flybrain-intent-design.md#results)核对 872 个占位名额及镜像、种子隔离。[配对差复核](docs/flybrain-intent-effects.md#results)用 72 对手填结果验证缺失范围、逐格计数和按组与拟合编号重采样。
+- [双侧排程与联合复核](docs/flybrain-intent-effects.md#schedule)检查两个位置的提示来源，核回 16 张合成表中共用的正常记录，拒绝总数相同但成功名额不同的对照。
+- [从原始记录复核成绩](docs/flybrain-intent-evidence.md#run)核对 12 条手填交付记录和 23 个采样窗，检出两个对照共同填错正常成绩的情况，分列预期和已证实的提示改变次数。
+- 同一次[成绩核对](docs/flybrain-intent-evidence.md#results)只复算一次排程，16 张表的可修改字段彼此独立。优化前后 19 个文件逐字节一致。
+- [跨步送达与原始日志联查](docs/flybrain-intent-evidence.md#clock)在 33 次检查中核回 49 个采样窗。迟到只记旁观，单侧采样不比较提示变化，接管结束后不再发起新窗。
+- [持续提示登记草案评审](docs/flybrain-intent-review.md#draft)补充六项建议，用独立手填记录核对四轴命令归属及正常对打乱的均差上限和失效条件。正式参数尚未确定。
+- [当前输入与采样检查](docs/flybrain-intent-evidence.md#sense)区分隐藏地标和正前方，核对 Python、C# 的 126 行输出与合成时钟的 49 份有效输入。[截止证据检查](docs/flybrain-intent-evidence.md#deadline)另将明确超时、接管未发起和证据缺失分开。
+- [会话检查](docs/flybrain-intent-review.md#protocol-fields)区分采样、接受回复和首次生效，覆盖暂停、回看、重置、同值异场、拒绝与接管。手填 C# 字段检查保持原 126 行输入向量不变。
+- [登记前的名额复核](docs/flybrain-intent-design.md#costs)核算共享示范和对照成本，检查历史别名及镜像重复，逐项核对 840 个评测名额允许引用的拟合编号。
+- [步间穿越与接管](docs/flybrain-intent-zones.md#segments)用手填位移复核相切、同段先后和首次到达，另以[固定间距](docs/flybrain-intent-zones.md#separation)检出相邻步矛盾。原端点成绩与证据文件保持不变。
+- [四格联合结果](docs/flybrain-intent-effects.md#joint)在证据不完整时分列已知成功、已知失败和未知。穷举 65,536 次补全，核对各项可能范围。
+- [读数精度检查](docs/flybrain-intent-zones.md#precision)可反推同一步多条显示值对应的原整数，分别核对首选、到达和步号。新增[四格共用间距检查](docs/flybrain-intent-effects.md#joint-precision)，检出单格相容但联合无解的记录。
+- [两项净胜数查询](docs/flybrain-intent-effects.md#net)可检查正常减打乱、正常减静默是否能同时成立。只读联查原始日志和 16 张表，保留计划分母与旧计分。
+- [输入读回](docs/flybrain-intent-evidence.md#decode)分开检查格式、字节内容和场次归属。新增翻转一个标志位后塔与拱门的可见性互换、长度和数值仍合法的反例。
+
+### FlyBrain 0.50 本地开发 · 无模型探索计分与合成读出
+
+- [AF-05 合成命令归属](docs/flybrain-exploration.md#ownership)已复算七条记录。同值接管能改变逐轴来源，数值可以完全相同。未新增驾驶入口、模型或试飞。
+- [AF-05 网格与配对计分](docs/flybrain-exploration.md#pair-run)分别核对覆盖、重访、停留、航程及提前终止。2,401 条人工线段的停留时间与独立复算相符。
+- [`explore baseline`](docs/flybrain-exploration.md#baseline-run)完成 24 场无模型驾驶对照。6 对覆盖差在对齐时长后反号，局部规则的横向操纵与[固定方向表](docs/flybrain-exploration.md#baseline-turns)逐步一致，尚未验证神经探索能力。
+- [AF-05 外部驱动复算](docs/flybrain-exploration.md#drive-audit)核对 320 个手算样例模式窗和 155,520 个穷举模式窗。新颖性与习惯化能随输入历史改变刺激，尚未接入驾驶。
+- [合成横滚角映射](docs/flybrain-exploration.md#bank-run)核对 16 对扰动和 5,832 条三窗边界历史。同档扰动未改变刺激，跨档后新颖性与习惯化的差异可延续一窗。
+- [分层计数](docs/flybrain-exploration.md#layer-run)用四对手填记录区分刺激、读出、限幅、命令和生效步的首差。该检查使用手填数值。
+- [离线算术读出](docs/flybrain-exploration.md#readout-audit)验证 132 对样例与 311,040 个穷举读出窗。限幅消除了新颖性增益的一半差异窗。没有连接模型或提交驾驶命令。
+- [回看长度检查](docs/flybrain-exploration.md#readout-depth)表明，固定窗数的后缀无法保证复现习惯化读出，连续三个未观察窗可清除外部计数。
+- [外部状态断点与分段重放](docs/flybrain-exploration.md#checkpoint-audit)核回 54 个断点和 9,331 个合成前缀。完整恢复重现了连续读出，只保存末段可能丢失习惯化计数。
+- [长记录增量校验](docs/flybrain-exploration.md#segment-audit)核回 84 个段末和 960 个首窗读出。写入中断后可在新进程核验已有段并补齐尾段，无须反复读取同一前缀。
+- [限幅读出的采样时刻](docs/flybrain-exploration.md#sampling)核对两种时钟、49 个末步下的 12,936 次配对比较。延迟一窗时，固定输入与扰动组分别少采到 26 和 2 个差异窗。实际命令和操纵仍未测。
+
+### FlyBrain 0.49 本地开发 · 方位恢复与首次失联搜索
+
+- [交还时刻对照](docs/flybrain-companion-channels.md#release-timing)核回 112 条原记录，补飞 224 场，提前或推迟一窗均未增加合格方向。
+
+- [交还可见性复算](docs/flybrain-companion-channels.md#search-visibility)区分没有可见方位、清零后脉冲不变与实际操纵改变，逐项核对全部 224 个中断配对。
+- [`companion turns search-factors`](docs/flybrain-companion-channels.md#search-factor-trials) 补齐搜索期横向系数与机体量化的两种交叉组合。新增 168 场，四种组合共 336 场独立复算，另核对 47,172 个固定输入搜索窗。
+- [`companion turns search-gaps`](docs/flybrain-companion-channels.md#search-gaps)新增 56 场，逐方向核对搜索期交换前后各自的完整与中断场。直传起飞的 5 秒组恢复 4 个合格方向，完整场余量增加更多。
+- [`companion turns search-readout`](docs/flybrain-companion-channels.md#search-readout)只在首次失联搜索期切换既有驾驶。新增 28 场完整参照，复飞与独立复算通过。
+- [重见前固定输入复算](docs/flybrain-companion-channels.md#early-readout)核回 28,816 个单机窗，分开统计首次可见前、连续可见与失联搜索期的操纵差异。
+- [重见和交还时钟对齐](docs/flybrain-companion-channels.md#clock-alignment)从原有 28 场复算 14 对，逐步定位交还操纵生效前的机距差反转。
+- [`companion turns switch-time`](docs/flybrain-companion-channels.md#switch-time)在交还或中断开始时切换横向读出。新增 196 场和独立复算，按两条路径分解余量差。三批本地报告复飞逐字节一致。
+- [`companion turns coefficients`](docs/flybrain-companion-channels.md#coefficients)在恢复时交换既有横向系数。448 场均完成，与上一批对应条件相比，余量有变化，合格方向不变。
+- [恢复时序复算](docs/flybrain-companion-channels.md#recovery)逐席重建 84 场记录。新增 [`companion turns recovery`](docs/flybrain-companion-channels.md#recovery-run) 与独立检查，420 场已见条件下固定读出系数，只切换恢复后的方位与机体量化。直传 5 秒组的四个丢失方向在四种表示下均超距。未更改默认驾驶或原评分。
+
+### FlyBrain 0.49 补充 · [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 已合入 `develop`
+
+2026-12-17 合并于 [`100d4a1`](https://github.com/lynxpurr/FlightLab/commit/100d4a12a222a7129912a11d9010d30a8ba6562e)。保留 21 笔提交，[常规 Windows 检查](https://github.com/lynxpurr/FlightLab/actions/runs/49946209720)通过。九批开发试飞合计 4,632 场，含重复参照。未更改首轮独立留出结果。
 
 - [MA-04 固定观测复算](docs/flybrain-companion-channels.md#quantization)在 28 场完整参照上分开比较方位量化、机体量化和读出系数，逐窗复现 33,344 个原操纵。
 - [MA-04 短时中断](docs/flybrain-companion-channels.md#gaps)新增 `companion turns gaps`。252 场已见条件中，中断方位 1 窗未丢失原达标方向，100 窗后恢复输入仍未保住末段距离。

@@ -6,8 +6,11 @@ static partial class CompanionBatch
     // These are lateral action overrides. Leave the input encoding and the
     // underlying pilot intact so the unassisted command is available to audit.
     enum TurnMode { Off, Level, FirstSide, Opposite }
+    enum SwitchAt { Restore, Release, GapStart }
     readonly record struct TurnRule(TurnMode Mode, int Windows, bool Release = false, bool StopSearch = false,
-        Channel Zero = Channel.Full, int Offset = 0, int? Duration = null);
+        Channel Zero = Channel.Full, int Offset = 0, int? Duration = null, RecoveryMode? Recovery = null,
+        LandmarkFit? SwapCoefficients = null, SwitchAt Switch = SwitchAt.Restore, LandmarkFit? SearchExchange = null,
+        SearchMix Mix = SearchMix.Exchange);
     readonly record struct TurnState(int? FirstSide, int? Returned);
     sealed record TurnAction(int Tick, int Steps, bool Visible, int Direction, float BeforeRoll, float BeforeYaw,
         float Roll, float Yaw);

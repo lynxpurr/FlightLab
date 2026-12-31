@@ -83,7 +83,7 @@ def distance_margin(data):
     return 250 - max(tail), len(outside), min(outside, default=None)
 
 
-def audit(model, channels, gaps, margins=False):
+def audit(model, channels, gaps, margins=False, visit=None):
     base, s = (read(folder / "summary.json") for folder in (channels, gaps))
     refs = read(gaps / "controls.json")
     require(base["Format"] == "FLY-004/ma-04-turns-channels-v1" and s["Format"] == "FLY-004/ma-04-turns-gaps-v1"
@@ -131,6 +131,8 @@ def audit(model, channels, gaps, margins=False):
                     compare(full, data, "Full", "Bearing", run["AgainstFull"])
                     compare(cut, data, "Bearing", "Bearing", gap["AgainstPermanent"])
                     restoration(gap, ref, delay, control)
+                    if visit is not None:
+                        visit(ref, block, gap, full, cut, data)
                     steps += outcome["EndTick"]
                     ends[outcome["End"]] += 1
                     g = groups[pilot, delay, length]

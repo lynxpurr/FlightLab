@@ -1,12 +1,12 @@
 # MA-04　失去同伴后的方向选择
 
-2026-12-16 · FLY-004 · Native 开发对照、独立复算与神经重算已完成 · 首次独立留出已完成，重聚未达标
+2026-12-17 · FLY-004 · Native 开发对照、独立复算与神经重算已完成 · 首次独立留出已完成，重聚未达标
 
 [主规格 §11](flybrain-spec.md#autonomy) · [多机互动](flybrain-interaction.md#pairs) · [MA-03 长场基线](flybrain-twin.md#free) · [路线图](../ROADMAP.md#autonomy)
 
 **原开发结果**　失去同伴后保留最后方位 1 秒，能改变规则教师和冻结神经驾驶员的转向。没有观察到重见。同编码直传逐帧复现了神经条件下的双机状态。[Shallow 单侧视野诊断](#visibility)在记忆全关时复现接触，仅一侧接收同伴标记时完成全场。
 
-[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages) · [操纵与反馈对照](flybrain-companion-release.md#inventory) · [方位与仰角对照](flybrain-companion-channels.md)
+[无模型首批](#first) · [神经与直传结果](#matrix) · [复算与报告命令](#replay) · [判据](#metrics) · [独立留出](#holdout) · [归档分母](#inventory) · [逐场失败表](#stages) · [已见条件搜索](flybrain-companion-search.md#results) · [分阶段规格](flybrain-spec.md#companion-stages) · [操纵与反馈对照](flybrain-companion-release.md#inventory) · [方位与仰角对照](flybrain-companion-channels.md) · [恢复量化闭环](flybrain-companion-channels.md#recovery-results)
 
 <a id="first"></a>
 
@@ -268,6 +268,8 @@
 
 [交还控制与停搜](flybrain-companion-release.md#stop-search)保留前 90 窗反向转弯，随后让原驾驶恢复横向操纵。最后方位组两席都停止失联搜索后，教师和直传均有 5/7 个镜像对持续达标。[延迟撤除标记](flybrain-companion-release.md#delayed)复核了后续观测对终场距离的作用。最后方位组 20 个达标方向中只有一席持续看得见对方。固定方向组还出现过双方均不可见却几何达标的场次。
 
+[通道和中断对照](flybrain-companion-channels.md#results)已随 [PR #16](https://github.com/lynxpurr/FlightLab/pull/16) 合入开发分支。交还并停搜后，单清方位复现整枚撤除。恢复标记输入不保证终场距离合格。[固定观测复算](flybrain-companion-channels.md#quantization)只比较当前操纵，不能从中推算闭环通过率。
+
 ## 后续独立评测
 
-后续试飞前记录布局清单及摘要、开发与留出划分、条件数与种子、观察时限、候选和模型身份、配对单位、主判据及最小有意义差异、漏样处理和停止条件。离线复算、重新计算神经回复、双进程故障回收、图形窗口回归与计时分别报告。
+正式新候选或未见布局在生成参考、抽取或采集前，独立登记并提交布局清单及摘要、开发与留出划分、条件数与种子、观察时限、候选和模型身份、配对单位、主判据及最小有意义差异、漏样处理和停止条件。离线复算、重新计算神经回复、双进程故障回收、图形窗口回归与计时分别报告。

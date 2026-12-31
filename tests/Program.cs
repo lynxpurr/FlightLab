@@ -6,7 +6,10 @@ if (args.FirstOrDefault() == "flybrain")
 {
     try
     {
-        if (args is ["flybrain", "vision", "check"])
+        if (args is ["flybrain", "intent", "check-input", .. var options] &&
+            options is [] or ["--write" or "--verify", _])
+            IntentSenseChecks.Run(options);
+        else if (args is ["flybrain", "vision", "check"])
             Console.WriteLine($"PASS AF-03 {VisionChecks.Run()} camera checks");
         else if (args is ["flybrain", "avoid", "check"])
             ExplorationBatch.Avoidance(Directory.GetCurrentDirectory(), "check");
@@ -20,7 +23,10 @@ if (args.FirstOrDefault() == "flybrain")
             CompanionBatch.Run(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "companion", "verify", var companionDir])
             CompanionBatch.Run(Directory.GetCurrentDirectory(), companionDir);
-        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback" or "release" or "stop-search" or "delayed" or "fixed" or "channels" or "gaps", var turnSource, .. var verifyTurn] &&
+        else if (args is ["flybrain", "companion", "turns", "recovery", var recoveryModel, var audit, .. var verifyRecovery] &&
+            verifyRecovery is [] or ["--verify", _])
+            CompanionBatch.Recovery(Directory.GetCurrentDirectory(), recoveryModel, audit, verifyRecovery.LastOrDefault());
+        else if (args is ["flybrain", "companion", "turns", "pilot" or "duration" or "matrix" or "feedback" or "release" or "stop-search" or "delayed" or "fixed" or "channels" or "gaps" or "coefficients" or "switch-time" or "search-readout" or "search-gaps" or "search-factors" or "release-reference" or "release-timing", var turnSource, .. var verifyTurn] &&
             verifyTurn is [] or ["--verify", _])
             CompanionBatch.Turns(Directory.GetCurrentDirectory(), args[3], turnSource, verifyTurn.LastOrDefault());
         else if (args is ["flybrain", "companion", "search", var searchModel, .. var verifySearch] &&
@@ -58,6 +64,9 @@ if (args.FirstOrDefault() == "flybrain")
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), target);
         else if (args is ["flybrain", "landmarks", "verify" or "recompute" or "report", var evidenceDir])
             ExplorationBatch.Landmarks(Directory.GetCurrentDirectory(), evidenceDir, true, args[2] == "recompute", args[2] == "report");
+        else if (args is ["flybrain", "explore", "baseline", .. var baselineArgs] &&
+            baselineArgs is [] or ["--verify", _])
+            ExplorationBaseline.Run(Directory.GetCurrentDirectory(), baselineArgs.LastOrDefault());
         else if (args is ["flybrain", "explore", "check"])
             ExplorationBatch.Record(Directory.GetCurrentDirectory());
         else if (args is ["flybrain", "explore", "observe"] or ["flybrain", "explore", "observe", "--fast"])
@@ -181,12 +190,15 @@ if (args.FirstOrDefault() == "flybrain")
             Console.Error.WriteLine(FeedbackDev.Usage);
             Console.Error.WriteLine("FlyBrain.cmd check --coast [--chrono] | coast --verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd explore check | explore verify <batch>");
+            Console.Error.WriteLine("FlyBrain.cmd explore baseline [--verify <batch>]");
+            Console.Error.WriteLine("FlyBrain.cmd intent check-input [--write <new-file> | --verify <file>]");
             Console.Error.WriteLine("FlyBrain.cmd vision check");
             Console.Error.WriteLine("FlyBrain.cmd avoid check | avoid neural|regression|holdout|route|bearing|timing|rate <new-dir> <AF-02> | avoid verify|report <batch> [AF-02] | avoid recompute|history|crossing|optics|onset|prefix|sampling|vertical|precision|rates|rate-windows|adaptive <batch> <AF-02> | avoid wait-cost|verify-cost <v6> <AF-02> <cost-dir> | avoid demo|smoke|capture [--teacher|<AF-02>]");
             Console.Error.WriteLine("FlyBrain.cmd pair check | pair verify|report <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion check | companion verify <batch>");
             Console.Error.WriteLine("FlyBrain.cmd companion signals|roles|dual|layouts|visibility|holdout <new-dir> <AF-02> | companion verify|recompute|sight <batch> <AF-02>");
-            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback|release|stop-search|delayed|fixed|channels|gaps <AF-02> [--verify <report>]");
+            Console.Error.WriteLine("FlyBrain.cmd companion turns pilot|duration|matrix|feedback|release|stop-search|delayed|fixed|channels|gaps|coefficients|switch-time|search-readout|search-gaps|search-factors|release-reference|release-timing <AF-02> [--verify <report>]");
+            Console.Error.WriteLine("FlyBrain.cmd companion turns recovery <AF-02> <recovery-audit.json> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion search <AF-02> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion stages <AF-02> <dual> <layouts> <holdout> <visibility> [--verify <report>]");
             Console.Error.WriteLine("FlyBrain.cmd companion report <AF-02> <batch> [batch2 ... batch6]");
@@ -391,6 +403,7 @@ passed += new WindChecks().RunTraffic(args.Contains("integration") ? [Solver.Nat
 passed += new WindChecks().RunMulti(args.Contains("integration") ? [Solver.Native, Solver.Chrono, Solver.Compare] : [Solver.Native]);
 passed += new CoastChecks().Run(args.Contains("integration"));
 passed += ExplorationBatch.Checks(Directory.GetCurrentDirectory());
+passed += ExplorationBaseline.Checks();
 passed += ExplorationBatch.LandmarkChecks(Directory.GetCurrentDirectory());
 passed += VisionChecks.Run();
 passed += ExplorationBatch.AvoidanceChecks(Directory.GetCurrentDirectory());
