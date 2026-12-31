@@ -38,7 +38,7 @@ $inputs = 'reports\flybrain\<batch>\inputs.json'
 
 1. **旧批次兼容**　`study --report` 按原入口生成新的综合报告。核对原件与新报告的 `summary.json`、`episodes.csv`、`index.html`。三个文件的 SHA-256 见[原报告指纹](flybrain-study.md#evidence)。
 2. **归档核对**　`check --attribution` 仅使用清单中的 Native、Chrono 两个 B1 批次。先检查清单、模型、配对索引和原逐步记录。再由[直传控制器](../tests/EncodedDirect.cs)逐回合从初相位开始，仅凭当前观测决定动作。每窗比较编码结果与存档输入 `rates / 20`，发现不一致立即报告引擎、回合、序号和通道。批次身份或结构损坏时，原校验可能更早拒绝。
-3. **全图结构**　小图与归档通过后，加 `--graphs` 重新核对归档，并调用[锁边重排](../flybrain/locked_rewire.py)。需要与父模型匹配的[独立 CPU 构建和原图](flybrain-full.md)。每个种子生成两次，逐项比较审计结果。只检查结构，不推进神经动力学，不保存目标数组。
+3. **全图结构**　`--graphs` 按原登记检查 NumPy 1.26.4 和 B1 构建身份，v0.2.0 的新依赖不满足该条件。以下为历史流程，见[兼容性说明](release-v0.2.0.md#research)。小图与归档通过后，加 `--graphs` 重新核对归档，并调用[锁边重排](../flybrain/locked_rewire.py)。需要与父模型匹配的[独立 CPU 构建和原图](flybrain-full.md)。每个种子生成两次，逐项比较审计结果。只检查结构，不推进神经动力学，不保存目标数组。
 
 每次成功核对在新的 `reports/flybrain/*-attribution-*/summary.json` 保存方案和源码指纹、所选索引、两个批次的清单指纹与核对结果。未加 `--graphs` 时 `Graphs` 为 null。报告仅留本机。原始观测、权重或研究数据缺失时，公开源码仍可运行编码边界和小图测试。
 
