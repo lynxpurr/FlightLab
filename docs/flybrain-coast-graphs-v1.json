@@ -1,0 +1,55 @@
+{
+  "Format": "FLY-002/coast-graphs-v1",
+  "Stage": "CT-08",
+  "Candidate": "Coast-B0",
+  "ModelHash": "28A878F63760747C7DD1F5ABD23F790EB3C0436198B8FF4B69321246C75BD61A",
+  "TrainingPlan": "9C227BC1432F23489BC7A9B7F04D669B0F9431E735EDE272E1CB88B24958301C",
+  "MappingSource": "3A4DFCCF505124D3ED3B6F5BBA21AD08DC22354BC0CDF8B3FF5CE7B49E503019",
+  "PhaseSeed": 86431,
+  "AttributionPlan": "c888465e5d4b08a52f8af9b80b911f91fe926efa09c1c595fbe2f225ad7a5712",
+  "CandidatePlan": "9af3ac90acbc7721a6b18e882e4cd7d11f44a5b5d23c18d81ccde40a9dbc5598",
+  "Dependencies": {
+    "Python": "3.12.10",
+    "NumPy": "1.26.4",
+    "PyArrow": "18.1.0"
+  },
+  "Sources": {
+    "locked_rewire.py": "64d99fd4d7741501d5aa82a4da5a581ca5eb81baa155848230ee37db8659960d",
+    "rewire.py": "51a11b7f5bfeaec0acf9816fe2a2bf6744e1e01d03fd8f21cf1efbfb3d0f9bce",
+    "attribution.py": "50ec00e56203d331c5a1ea735200e95c58636fb599b9f2e42d6a1c5bf43d94fe",
+    "b1.py": "7d563ccce0249c8faa5cb0eec665e11158118c7eb2b2d06385773796ee9f6a48",
+    "coast_model.py": "3d28c68199a81aea4ddce7b07c442ffb5c8f3baca9b79cc7812513a3c14df97e",
+    "sparse.py": "1b2f389cef744e4e0b9aec6cd72b85a96364d79f35540cc52757c6e708a9cff3",
+    "full.py": "32807bd77c0f7cbed9edbe73b85d2d5b797fb56b0b3ecbe66af9c6755ea6fb26",
+    "probe.py": "6be0b7a6cda969d39a9d7e0a6db1d4364ee64b2273cdd1e8e44db2dd274268f9",
+    "requirements.lock": "9f8d3806f0d7bd4387cbd8cd74cbf7fed42996089e02c3bc535136c59945022d"
+  },
+  "Graph": {
+    "Nodes": 138639,
+    "Edges": 15091983,
+    "Ids": "70200482b9fe6656f215a97b71332dd6725b80e2cb32e0052a4d47916ca1579b",
+    "OutDegree": "c7c6fd0dffc9b08b9dd51884b3a3951e1fa4d3b0c701fe30f2aee2d3dca6f370",
+    "Targets": "302786e9dacecf6f04683f7e46a6c3aa223b136b42b44880ccae0f0487dcd5f3",
+    "Weights": "d5547fb81db7028cb949bf1e8a76b4d6808800f251c9b4255802c3188c22a51f"
+  },
+  "PairCount": 18,
+  "Rewire": {
+    "Algorithm": "locked-targets-v1",
+    "Seeds": [
+      95201,
+      95202,
+      95203
+    ],
+    "MinAllEdgeChange": 0.95,
+    "MinUnlockedEdgeChange": 0.95,
+    "MaxRepairs": 30,
+    "RepeatsPerSeed": 2
+  },
+  "KnownTargets": {
+    "95201": "1a4599841b516035cf1776259c384991a28abe3f90db0673a83dbfe5eedf6d00",
+    "95202": "a5b7198b8e6df9b981aa320ccf48dff0ebbc8143edb03106318d96753d2323b8",
+    "95203": "54ab6ab3180196bc48ff9200e8d3c16dd5044afe5c5a5c1185f149b2e28451cd"
+  },
+  "Cache": "little-endian int32 in CSR slot order, no header",
+  "OnFailure": "Keep partial evidence, stop, no replacement seed or graph. No CT-09 without all three passing."
+}

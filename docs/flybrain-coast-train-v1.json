@@ -1,0 +1,31 @@
+{
+  "Format": "FLY-002/coast-train-v1",
+  "SuiteSha256": "78E19F153BC79CCA6413D82B45CBA8E1ADAD279577CA2AD4FFA06ABE60E01A36",
+  "TeacherSha256": "BFD80425D76567F5A0DE5820F719D15CB33A68FF2D90AB0EB208C4B3E1DCDFCA",
+  "MappingSourceSha256": "3A4DFCCF505124D3ED3B6F5BBA21AD08DC22354BC0CDF8B3FF5CE7B49E503019",
+  "Train": [
+    {"A": 560, "B": 1640, "C": 2740, "Offset": 94, "Shift": 24, "Seed": 64101},
+    {"A": 640, "B": 1760, "C": 2820, "Offset": 106, "Shift": 90, "Seed": 64103}
+  ],
+  "Validation": [
+    {"A": 580, "B": 1680, "C": 2770, "Offset": 98, "Shift": 60, "Seed": 64201}
+  ],
+  "FitCases": ["S1", "S2", "S3", "S4"],
+  "BlindCases": ["S1", "S2", "S3", "S4", "S5"],
+  "Blind": {
+    "A": [590, 610], "B": [1690, 1710], "C": [2780, 2790],
+    "Offset": [99, 101, 102], "Shift": [[30, 54], [66, 84]], "Seed": 64301
+  },
+  "Candidate": "Coast-B0",
+  "PhaseSeed": 86431,
+  "Ridge": [0.001, 0.01, 0.1, 1.0],
+  "NeuralSteps": 500,
+  "StimulusCapHz": 160,
+  "Selection": "min-validation-window-yaw-mse-then-first",
+  "Primary": "blind",
+  "Regression": "coast-v1",
+  "Engines": ["Native", "Chrono"],
+  "MinPass": 17,
+  "MinPerCase": 3,
+  "MaxContact": 0
+}

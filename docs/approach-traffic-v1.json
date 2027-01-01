@@ -1,0 +1,17 @@
+{
+  "suite": "approach-traffic-v1",
+  "status": "sample",
+  "physics_hz": 120,
+  "wind_seed": 53003,
+  "player_radius_m": 9,
+  "traffic_radius_m": 12,
+  "required_clearance_m": 15,
+  "lookahead_ticks": 540,
+  "speed_x_mps": 60,
+  "height_m": 14,
+  "z_m": 1095,
+  "profiles": [
+    { "seed": 54001, "name": "提前横穿", "crossing_tick": 1440, "expected": "Landed" },
+    { "seed": 54002, "name": "横穿冲突", "crossing_tick": 1710, "expected": "GoAround" }
+  ]
+}

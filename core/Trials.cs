@@ -27,6 +27,7 @@ public record Trial(string Name, Lesson Mode, float Shift = 0, float Wind = 0, b
     public string? Reject(Flight f)
     {
         if (f.Failure != "") return f.Failure;
+        if (f.Weather?.Traffic?.FirstLoss != null) return "交通间隔不足";
         if (f.Auto.Phase != Leg.Complete) return f.Auto.Reason ?? "未完成";
         if (ExpectClimb) return f.GoAround && !f.Captured && !f.Landed && f.ApproachHeight > 45 && f.Vel.Y > 0 ? null : "未完成复飞";
         if (Mode == Lesson.Cobra) return f.Peak / Flight.Rad is >= 90 and < 125 && Abs(f.Vel.Y) < 1 && Abs(f.Pos.Y - 600) < 20 && f.Speed > 65 ? null : "姿态或高度未恢复";

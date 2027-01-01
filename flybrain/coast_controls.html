@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT-05 • 海岸飞行配对报告</title>
+<style>
+:root{color-scheme:light;--ink:#123345;--muted:#506978;--line:#d7e2e1;--sea:#006b63;--rust:#9b3c15}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1200px;margin:auto;padding:34px 24px}header,.toolbar,.stats,nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font:600 clamp(25px,4vw,36px)/1.4 Georgia,"Songti SC",serif;margin:6px 0}
+h2{font-size:19px;margin:20px 0 8px}p,small{color:var(--muted);margin:6px 0 14px;font-size:14px}
+.tag{letter-spacing:.17em;font-weight:700;font-size:12px;color:var(--sea)}
+select{background:white;border:1px solid #acc1c3;border-radius:6px;color:inherit;font:inherit;padding:7px 10px;margin-left:5px}
+.stats{margin:16px 0}.stats article{background:#fff;border:1px solid var(--line);border-radius:9px;padding:13px 18px;flex:1;min-width:170px}
+strong{display:block;font:600 28px/1.4 "Segoe UI",sans-serif;color:var(--sea)}
+.box{overflow:auto;background:white;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 11px;text-align:right;border-bottom:1px solid #e7eeee}tr:last-child td{border:0}th{background:#e8efee;color:#36576a}
+th:first-child,td:first-child{text-align:left}tr.selected{background:#e7f5f1}
+.warn{color:var(--rust);font-weight:600}.ok,a{color:var(--sea)}nav{padding:10px 0}
+@media(max-width:600px){main{padding:18px 12px}.stats{gap:7px}.stats article{min-width:135px;padding:9px}strong{font-size:24px}}
+</style>
+<main>
+<header>
+<div><div class="tag">FLIGHTLAB　/　CT-05</div><h1>海岸飞行配对报告</h1></div>
+<div class="toolbar">
+<label>布局<select id="batch"><option value="fresh">新留出</option><option value="previous">原留出回归</option><option value="public">公开回归</option></select></label>
+<label>引擎<select id="engine"><option>Native</option><option>Chrono</option></select></label>
+</div>
+</header>
+<p>按引擎、场景和变体与冻结的 Coast-B0 配对。每组 20 回合，镜像和重复场景不作为独立样本。</p>
+<section class="stats" id="stats" aria-live="polite"></section>
+<h2>各组表现</h2>
+<div class="box"><table>
+<thead><tr><th>策略</th><th>通过</th><th>接触回合</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th><th>配对四格</th><th>完全一致</th><th>偏航总变差均值</th></tr></thead>
+<tbody id="groups"></tbody></table></div>
+<p>每场景满分 4。达标要求至少通过 17 回合，每类至少 3 回合且零接触。四格依次为双方通过、仅 B 通过、仅对照通过、双方未过。完全一致要求实际动作、逐步状态与世界记录相同。偏航总变差为相邻决策窗限幅指令的绝对差之和，提前终止会缩短记录。</p>
+<div class="toolbar"><h2>逐回合对照</h2>
+<label>策略<select id="arm"></select></label>
+<label>场景<select id="scene"><option value="">全部</option><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option></select></label>
+<label><input type="checkbox" id="failed"> 只看对照失败</label>
+</div>
+<p>门序和最小净距均按 B → 对照显示。净距单位为米，无实体时留空。首次动作差异按飞行器接收的四轴单精度指令比较，从第 0 窗起算，含序列提前结束。双精度差值仅统计双方共有的决策窗。</p>
+<div class="box"><table>
+<thead><tr><th>场景 / 种子</th><th>结果</th><th>门序</th><th>最小净距</th><th>首次违规 / 步</th><th>终止</th><th>首次动作差异</th><th>完全一致</th><th>双精度差异窗</th><th>最大绝对差</th></tr></thead>
+<tbody id="pairs"></tbody></table></div>
+<nav><a href="episodes.csv">回合明细 CSV</a><a href="pairs.csv">配对明细 CSV</a><a href="summary.json">汇总与来源摘要 JSON</a></nav>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const names={"Coast-B0":"B 神经基准",M:"M 屏蔽邻近实体",P:"P 脉冲直传",R:"R 规则教师",D:"D 连续映射",S:"S 静默",T:"T 错时",W1:"W1 重连",W2:"W2 重连",W3:"W3 重连"};
+const outcomes={both:"双方通过",b_only:"仅 B 通过",other_only:"仅对照通过",neither:"双方未过"};
+const fmt=n=>n==null?"—":n.toFixed(2);
+function row(body,values,selected=false){
+  const tr=$(body).insertRow();
+  if(selected)tr.className="selected";
+  for(const value of values){
+    const cell=tr.insertCell();
+    const [text,style]=Array.isArray(value)?value:[value,""];
+    cell.textContent=text;
+    cell.className=style;
+  }
+}
+function draw(){
+  const matches=r=>r.batch===$("batch").value && r.engine===$("engine").value;
+  const groups=data.groups.filter(matches),find=arm=>groups.find(g=>g.arm===arm);
+  const options=groups.filter(g=>g.arm!=="Coast-B0");
+  const arm=options.find(g=>g.arm===$("arm").value)?.arm||"M";
+  $("arm").replaceChildren(...options.map(g=>new Option(names[g.arm],g.arm)));
+  $("arm").value=arm;
+  $("stats").replaceChildren();
+  for(const [title,number,warn] of [["B 神经基准通过",find("Coast-B0").passed+"/20"],
+       ["M 屏蔽后通过",find("M").passed+"/20",!find("M").meets],["M 接触回合",find("M").contacts,find("M").contacts>0],
+       ["P 与 B 完全一致",find("P").exact+"/20"]]){
+    const box=document.createElement("article"),n=document.createElement("strong");
+    n.textContent=number;
+    if(warn)n.className="warn";
+    box.append(title,n);
+    $("stats").append(box);
+  }
+  $("groups").replaceChildren();
+  for(const g of groups){
+    const b=g.arm==="Coast-B0";
+    row("groups",[names[g.arm],[g.passed+"/20",g.meets?"ok":"warn"],[g.contacts,g.contacts?"warn":""],
+        ...Object.values(g.cases).map(c=>[c.passed,c.passed<3?"warn":""]),
+        b?"—":Object.keys(outcomes).map(k=>g.paired[k]||0).join(" / "),b?"—":g.exact,fmt(g.mean_variation)],g.arm===arm);
+  }
+  $("pairs").replaceChildren();
+  for(const p of data.pairs.filter(matches)){
+    if(p.arm!==arm||($("scene").value&&p.case!==$("scene").value)||($("failed").checked&&p.other_pass))continue;
+    row("pairs",[p.case+" / "+p.seed,[outcomes[p.outcome],p.other_pass?"ok":"warn"],p.b_gates+" → "+p.gates,
+        fmt(p.b_gap)+" → "+fmt(p.gap),p.first?p.first+" / "+p.first_tick:"—",[p.terminal,p.contact?"warn":""],
+        p.first_action_window??"—",p.same_actions&&p.same_states&&p.same_world?"是":"否",
+        p.differing_double_windows,p.max_double_delta.toExponential(2)]);
+  }
+  if(!$("pairs").rows.length)row("pairs",["没有符合条件的回合"]);
+}
+for(const id of ["batch","engine","arm","scene","failed"])$(id).addEventListener("change",draw);
+draw();
+</script>
+</html>

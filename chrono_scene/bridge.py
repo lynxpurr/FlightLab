@@ -9,7 +9,8 @@ V = ch.ChVector3d
 MASS = 6400.0
 INERTIA = (89000.0, 113000.0, 42000.0)
 REQUEST = struct.Struct("<16d")
-REPLY = struct.Struct("<18d")
+LOADS = struct.Struct("<6d")
+REPLY = struct.Struct("<24d")
 # Same wheel centres as the scene, radius 0.31 m. Static load fractions
 # balance the pitching moment with a nose wheel 4.35 m ahead of the CG.
 GEOMETRY = struct.Struct("<9d")
@@ -48,6 +49,7 @@ class World:
         self.jet.SetMass(MASS)
         self.jet.SetInertiaXX(V(*INERTIA))
         self.loads = self.jet.AddAccumulator()
+        self.pending = None
         self.runway = self.body(True)
         self.runway.SetPos(V(0, 0, center))
         self.deck = self.body(True)
@@ -83,7 +85,15 @@ class World:
             *compression,
             sink,
             self.steps,
+            *xyz(b.GetAccumulatedForce(self.loads)),
+            *xyz(b.GetAccumulatedTorque(self.loads)),
         )
+
+    def set_loads(self, force, torque):
+        b = self.jet
+        b.EmptyAccumulator(self.loads)
+        b.AccumulateForce(self.loads, force, b.GetPos(), False)
+        b.AccumulateTorque(self.loads, torque, True)  # accumulator torque is body-local
 
     def step(self, a):
         flags, dt = int(a[0]), a[1]
@@ -161,14 +171,26 @@ class World:
                 b.GetPos(),
                 False,
             )
+        # A fresh NSC system reads the accumulator on its first step. A running
+        # system consumes the load cached at the previous update. On a branch,
+        # preserve that load and queue the new one without an extra integration.
+        if self.pending is not None:
+            # The bindings return views into the accumulator. Copy before clearing.
+            force = V(b.GetAccumulatedForce(self.loads))
+            torque = V(b.GetAccumulatedTorque(self.loads))
+            self.set_loads(V(*self.pending[:3]), V(*self.pending[3:]))
         self.system.DoStepDynamics(dt)
+        if self.pending is not None:
+            self.set_loads(force, torque)
+            self.system.Update()
+            self.pending = None
         self.steps += 1
         return self.reply(travel, sink)
 
 
 def main():
     output = sys.stdout.buffer
-    output.write(b"FLCH0002")
+    output.write(b"FLCH0003")
     output.flush()
     geometry = GEOMETRY.unpack(sys.stdin.buffer.read(GEOMETRY.size))
     world = None
@@ -180,6 +202,10 @@ def main():
             # A new initial condition must not inherit a solver warm start or
             # the previous body's pending wrench. Keep Python and its DLLs hot.
             world = World(geometry)
+            if a[15]:
+                world.pending = LOADS.unpack(sys.stdin.buffer.read(LOADS.size))
+                if not all(map(math.isfinite, world.pending)):
+                    raise ValueError("nonfinite replay load")
             output.write(world.reset(a))
         elif world is None:
             raise RuntimeError("Flight must be initialized before stepping")

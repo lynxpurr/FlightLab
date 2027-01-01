@@ -1,0 +1,25 @@
+{
+  "Format": "FLY-007/synthetic-design-v1",
+  "Steps": 12,
+  "Window": 6,
+  "Groups": [
+    {"Id": "G1", "Original": "a", "Mirror": "b", "World": 11, "Environment": 21, "Shuffle": 31},
+    {"Id": "G2", "Original": "c", "Mirror": "d", "World": 12, "Environment": 22, "Shuffle": 32},
+    {"Id": "G3", "Original": "e", "Mirror": "f", "World": 13, "Environment": 23, "Shuffle": 33},
+    {"Id": "G4", "Original": "g", "Mirror": "h", "World": 14, "Environment": 24, "Shuffle": 34},
+    {"Id": "G5", "Original": "i", "Mirror": "j", "World": 15, "Environment": 25, "Shuffle": 35},
+    {"Id": "G6", "Original": "k", "Mirror": "l", "World": 16, "Environment": 26, "Shuffle": 36},
+    {"Id": "G7", "Original": "m", "Mirror": "n", "World": 17, "Environment": 27, "Shuffle": 37}
+  ],
+  "Splits": {
+    "Train": ["a", "b", "c", "d"],
+    "Dev": ["e", "f", "g", "h"],
+    "Holdout": ["i", "j", "k", "l", "m", "n"]
+  },
+  "PreviouslySeen": ["f"],
+  "Fits": {
+    "ATower": [101, 102, 103],
+    "AArch": [201, 202, 203]
+  },
+  "SlotLimits": {"Train": 32, "Dev": 336, "Holdout": 504}
+}

@@ -1,0 +1,16 @@
+{
+  "Format": "FLY-002/coast-controls-v1",
+  "ParentPlan": "9C227BC1432F23489BC7A9B7F04D669B0F9431E735EDE272E1CB88B24958301C",
+  "RewireSha256": "51A11B7F5BFEAEC0ACF9816FE2A2BF6744E1E01D03FD8F21CF1EFBFB3D0F9BCE",
+  "OriginalEvaluation": "E647FE1634017E482EEF2CAFA603C2A4D6504D1167D7EE2251C59AC2CBB150B8",
+  "RegressionArms": ["M", "P"],
+  "FreshArms": ["R", "Coast-B0", "M", "P", "S", "T", "D", "W1", "W2", "W3"],
+  "RewireSeeds": [86501, 86502, 86503],
+  "MinimumChange": 0.95,
+  "ShiftWindows": 300,
+  "Fresh": {
+    "A": [550, 570, 620, 650], "B": [1630, 1660, 1730, 1770],
+    "C": [2720, 2750, 2810, 2830], "Offset": [93, 96, 104, 107],
+    "Shift": [[12, 22], [93, 110]], "Seed": 64401
+  }
+}

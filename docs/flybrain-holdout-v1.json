@@ -1,0 +1,41 @@
+{
+  "Version": "feedback-holdout-v1",
+  "TrainingWindows": 0,
+  "RecoveryTicks": 1200,
+  "TickTolerance": 12,
+  "WindToleranceMps": 0.05,
+  "TargetToleranceDeg": 0.1,
+  "Arms": ["Z", "R", "B1", "D", "direct-frozen-B1", "95201-frozen-B1", "95202-frozen-B1", "95203-frozen-B1", "direct-refit", "95201-refit", "95202-refit", "95203-refit"],
+  "Blocks": [
+    {
+      "Seed": 190531,
+      "Phase": [0.8289741875178115,0.2870369077717747,0.8282487495610926,0.25737905316939247,0.4519936473770614,0.08294502696898687,0.3450977354231852,0.88250385924961,0.2531592067700009],
+      "Cases": [
+        {"Id":"t1","Tick":0},
+        {"Id":"j01","Tick":1032,"HeightM":19,"HeadingDeg":5.75},
+        {"Id":"j02","Tick":1032,"HeightM":-19,"HeadingDeg":-5.75},
+        {"Id":"j03","Tick":1163,"SpeedMps":4.75,"BankDeg":8.5},
+        {"Id":"j04","Tick":1163,"SpeedMps":-4.75,"BankDeg":-8.5},
+        {"Id":"w01","Tick":671,"WindMps":4.8,"PeriodTicks":2940},
+        {"Id":"w02","Tick":671,"WindMps":-4.8,"PeriodTicks":2940},
+        {"Id":"h01","Tick":648,"HeadingDeg":6.25,"PeriodTicks":3000},
+        {"Id":"h02","Tick":648,"HeadingDeg":-6.25,"PeriodTicks":3000}
+      ]
+    },
+    {
+      "Seed": 190549,
+      "Phase": [0.4558945417046879,0.9517198255092854,0.501337324165272,0.8303865777189693,0.5999210014646892,0.7105906108299537,0.35539530230115224,0.5049086493566902,0.20239649478563793],
+      "Cases": [
+        {"Id":"t2","Tick":0},
+        {"Id":"j05","Tick":1117,"HeightM":16,"HeadingDeg":-6.25},
+        {"Id":"j06","Tick":1117,"HeightM":-16,"HeadingDeg":6.25},
+        {"Id":"j07","Tick":1284,"SpeedMps":5.25,"BankDeg":-7},
+        {"Id":"j08","Tick":1284,"SpeedMps":-5.25,"BankDeg":7},
+        {"Id":"w03","Tick":594,"WindMps":5.1,"PeriodTicks":3120},
+        {"Id":"w04","Tick":594,"WindMps":-5.1,"PeriodTicks":3120},
+        {"Id":"h03","Tick":605,"HeadingDeg":6.75,"PeriodTicks":3180},
+        {"Id":"h04","Tick":605,"HeadingDeg":-6.75,"PeriodTicks":3180}
+      ]
+    }
+  ]
+}

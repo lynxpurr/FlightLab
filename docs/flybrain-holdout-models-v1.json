@@ -1,0 +1,21 @@
+{
+  "Registration": "9ce8141",
+  "Schedule": "ce29154cd467c07cfb9c1e725f2ff71d8c68faa3074f38df3a9eda11c2ab0f2b",
+  "Attribution": "c888465e5d4b08a52f8af9b80b911f91fe926efa09c1c595fbe2f225ad7a5712",
+  "Parent": "8f135883c4e0e2c24aed8d20aabd1154e6db040efa65eccfe563f9b072718b2e",
+  "Mapping": "3a4dfccf505124d3ed3b6f5bba21ad08dc22354bc0cdf8b3ff5ce7b49e503019",
+  "Weights": "ab9a76f2c3584049f6fb41908fd6fe4275aca9d8f690e968b3e1c77069780110",
+  "Direct": "a5cc7f9ce1ff760e951e654bf2ca79bb14db573c8dd0745c2dfc8e05a2f9ef21",
+  "Models": {
+    "direct": "fa532150c7dde5d645db66dace01cfccc49301697c4b1f77ff5b7c7970ca2691",
+    "95201": "4a663f9d192593d7e286d7880441d4954a0b8a5f30bfc44b254cc933fe96aad8",
+    "95202": "dd48a13c22dd09ce4e9efb7cf78e82db4026c7df10d34a3a360abc702d9f70a8",
+    "95203": "fda3026a926ac7a3c2f465cc864309418343bf6a2c9efa2e0ce498ee0eb2e283"
+  },
+  "Targets": {
+    "direct": null,
+    "95201": "1a4599841b516035cf1776259c384991a28abe3f90db0673a83dbfe5eedf6d00",
+    "95202": "a5b7198b8e6df9b981aa320ccf48dff0ebbc8143edb03106318d96753d2323b8",
+    "95203": "54ab6ab3180196bc48ff9200e8d3c16dd5044afe5c5a5c1185f149b2e28451cd"
+  }
+}

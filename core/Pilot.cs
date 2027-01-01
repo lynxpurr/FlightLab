@@ -13,6 +13,7 @@ public struct Pilot
     public Controls Command;
     public bool TurnedOut, TurnedIn;
     public string? Reason;
+    public Avoidance? Avoid;
     public bool Active => Phase is not (Leg.Off or Leg.Complete or Leg.Failed);
     public bool Done => Phase is Leg.Complete or Leg.Failed;
     public string Label => Phase switch
@@ -42,6 +43,7 @@ public struct Pilot
             {
                 Lesson.Cobra => f.Peak > .3f ? Leg.Recover : Leg.Entry,
                 _ when f.Ground && f.Airborne => Leg.Stop,
+                _ when f.Weather?.Escape?.TrafficId != null => Leg.Escape,
                 Lesson.Runway => f.Ground ? Leg.Roll : f.Clearance > 60 ? Leg.Outbound : Leg.Climb,
                 _ => Leg.Final
             }
@@ -94,10 +96,31 @@ public struct Pilot
         }
         if (landing && f.Ground) Phase = Leg.Stop;
         if (landing && !f.Captured && (
+            (!f.Ground && f.Weather?.Traffic?.Conflict == true) ||
             (deck && z < 32) || (deck && !f.Hook && z < 400) ||
             (!f.Ground && z < (deck ? 340 : 1180) && Abs(x) > (deck ? 10 : 22)) ||
             (!deck && !f.Ground && z < 0)))
             Phase = Leg.Escape;
+        if (Phase == Leg.Escape && f.Weather is { Traffic.Group: { } group } weather)
+        {
+            Avoid ??= weather.Avoid;
+            if (Avoid == null && weather.Escape is { } escape)
+            {
+                var threat = group.Aircraft.Where(a => a.Id != escape.TrafficId && a.State.Conflict)
+                    .MinBy(a => a.State.Forecast.Gap.Metres);
+                if (threat != null)
+                {
+                    var plan = weather.Profile.Traffic!;
+                    double dtToPass = threat.State.Forecast.Gap.Fraction * plan.LookaheadSeconds;
+                    int at = weather.Tick + (int)Math.Round(dtToPass * WindConfig.Hz);
+                    double otherX = threat.Id == plan.Id ? plan.XAt(at) :
+                        plan.Turns!.Single(t => t.Spec.Id == threat.Id).At(at).X;
+                    int side = f.Pos.X + f.Vel.X * dtToPass < otherX ? -1 : 1;
+                    Avoid = new(weather.Tick + 1, threat.Id, side * 105);
+                }
+            }
+            if (Avoid is { } turn) course = Atan((turn.TargetX - x) / 120);
+        }
         float crosswind = f.Wind.X * Cos(course) + f.Wind.Z * Sin(course);
         if (!f.Ground) course -= Asin(Limit(crosswind / Max(40, f.Speed), .4f));
         float yaw = Wrap(course - heading);
@@ -171,7 +194,7 @@ public struct Pilot
             Stable = Abs(f.Alpha) < .18f && Abs(f.Vel.Y) < 1 && f.Speed > 65 ? Stable + dt : 0;
             if (Stable >= 3 && f.Peak > 90 * Flight.Rad) Phase = Leg.Complete;
         }
-        if (Phase == Leg.Escape && f.GoAround && f.ApproachHeight > 45) { Phase = Leg.Complete; Reason = "已复飞"; }
+        if (Phase == Leg.Escape && f.GoAround && f.ApproachHeight > 45 && f.PastTraffic) { Phase = Leg.Complete; Reason = "已复飞"; }
         if (f.Landed) Phase = Leg.Complete;
         if (Active && Elapsed > (f.Mode == Lesson.Runway ? 260 : 55)) { Phase = Leg.Failed; Reason = "超出试飞时限"; }
     }

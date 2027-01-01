@@ -11,22 +11,36 @@ public partial class Instruments : Control
     readonly Font digits = new SystemFont { FontNames = ["Consolas", "Segoe UI"], FontWeight = 700 };
     static readonly Color Snow = new("f6fbff"), Mint = new("69f6d9"), Coral = new("ffbc67"),
         Sub = new("b6ccdb"), Navy = new("0b2033ed"), Ink = new("081a29");
-    static readonly string[] Labels = ["跑道起飞", "陆地降落", "航母着舰", "眼镜蛇演示"];
+    static readonly string[] Labels = ["起飞", "降落", "着舰", "眼镜蛇", "直航", "绕浮标", "通勤机", "气球", "混合", "风况"];
+    static readonly string[] Courses = ["S1", "S2", "S3", "S4", "S5"];
+    const int TabWidth = 86;
+    float TabsLeft => (W - Labels.Length * TabWidth) / 2;
+    CoastJudge? course;
     Flight f = null!;
     Camera3D cam = null!;
     int view, replay, count;
     bool paused, slow, help;
     public Action<Lesson>? Selected;
+    public Action? SelectWind, SelectTraffic, SelectMulti;
+    public float PassView;
+    public Action<string>? SelectCourse;
+    public Action? NextSeed, CourseAction;
     public Action<Solver>? SwitchEngine;
     public string SolverMessage = "";
+    public ExperimentStage? BrainStage;
+    public bool BrainHistory;
+    public LevelSuite? BrainSuite;
+    string BrainLabel => BrainSuite == null ? "模拟数据" : shock != null ? "全脑 B2" : trained ? "全脑 B1" : FreePreset == null ? "全脑 A1" : "全脑自由试飞";
     public Action? Toggle, RunTests;
     public Action<int>? Review;
     bool fast, hasReport;
     Trials? suite;
     float W => GetViewportRect().Size.X;
     float H => GetViewportRect().Size.Y;
-    public void Display(Flight current, Camera3D camera, int angle, bool hold, bool quarter, bool guide, int index, int total, bool x4, Trials? trials, bool saved)
+    public void Display(Flight current, Camera3D camera, int angle, bool hold, bool quarter, bool guide, int index,
+        int total, bool x4, Trials? trials, bool saved, CoastJudge? coast)
     {
+        course = coast;
         fast = x4; suite = trials; hasReport = saved;
         f = current; cam = camera; view = angle; paused = hold; slow = quarter; help = guide;
         replay = index; count = total;
@@ -35,6 +49,26 @@ public partial class Instruments : Control
     public override void _Input(InputEvent e)
     {
         if (help || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        if (BrainStage != null)
+        {
+            if (FreePreset != null && replay < 0 && click.Position.Y is >= 202 and <= 243)
+                for (int i = 0; i < BrainTrial.Gains.Count; i++)
+                    if (click.Position.X >= 40 + i * 59 && click.Position.X < 94 + i * 59)
+                        SelectBrainGain?.Invoke(BrainTrial.Gains[i]);
+            return;
+        }
+        if (f?.Weather?.Traffic != null && click.Position.Y is >= 202 and <= 238 &&
+            click.Position.X >= W - 140 && click.Position.X <= W - 39)
+        {
+            if (f.Weather.Traffic.Group == null) SelectMulti?.Invoke(); else SelectTraffic?.Invoke();
+            return;
+        }
+        if (f?.Weather != null && click.Position.Y is >= 158 and <= 198 &&
+            click.Position.X >= W - 140 && click.Position.X <= W - 39)
+        {
+            if (f.Weather.Traffic == null) SelectTraffic?.Invoke(); else SelectWind?.Invoke();
+            return;
+        }
         if (click.Position.Y is >= 102 and <= 151 && click.Position.X is >= 24 and < 348)
         {
             SwitchEngine?.Invoke((Solver)((click.Position.X - 24) / 108)); return;
@@ -46,19 +80,40 @@ public partial class Instruments : Control
         }
         if (click.Position.X >= W - 318 && click.Position.X <= W - 24 && click.Position.Y is >= 102 and <= 154)
         {
+            if (course != null || f?.Weather != null)
+            {
+                if (click.Position.X < W - 170) CourseAction?.Invoke(); else NextSeed?.Invoke();
+                return;
+            }
             if (click.Position.X < W - 170) Toggle?.Invoke(); else RunTests?.Invoke();
         }
         if (click.Position.Y is >= 24 and <= 80)
         {
-            int index = (int)Floor((click.Position.X - W / 2 + 300) / 150);
+            int index = (int)Floor((click.Position.X - TabsLeft) / TabWidth);
             if (index is >= 0 and <= 3) Selected?.Invoke((Lesson)index);
+            if (index >= 4 && index < 4 + Courses.Length) SelectCourse?.Invoke(Courses[index - 4]);
+            if (index == Labels.Length - 1) SelectWind?.Invoke();
         }
     }
+    // Tiles use a fixed palette and corner radii. Keep one native style per
+    // combination instead of leaving every frame's resources to the finalizer.
+    readonly Dictionary<(Color, int), StyleBoxFlat> tileStyles = new();
+
+    public override void _ExitTree()
+    {
+        foreach (var style in tileStyles.Values) style.Dispose();
+        tileStyles.Clear();
+    }
+
     void Tile(float x, float y, float w, float h, Color color, int radius = 10)
     {
-        var b = new StyleBoxFlat { BgColor = color };
-        b.SetCornerRadiusAll(radius);
-        DrawStyleBox(b, new Rect2(x, y, w, h));
+        if (!tileStyles.TryGetValue((color, radius), out var style))
+        {
+            style = new StyleBoxFlat { BgColor = color };
+            style.SetCornerRadiusAll(radius);
+            tileStyles.Add((color, radius), style);
+        }
+        DrawStyleBox(style, new Rect2(x, y, w, h));
     }
     void Txt(float x, float y, string s, int size, Color color, bool mono = false, bool center = false)
     {
@@ -80,7 +135,46 @@ public partial class Instruments : Control
     string Instruction()
     {
         if (SolverMessage != "") return SolverMessage;
-        if (suite?.Finished == true && replay < 0) return hasReport ? "O  打开试飞报告     F6  重新试飞     1 – 4  选择场景" : "报告写入失败，请检查 reports 目录";
+        if (BrainStage != null) return replay >= 0 ? BrainLabel + "    Enter  从此帧转为手动驾驶" :
+            FreePreset != null ? "0–4  调增益     N  换初态     Esc  暂停     F  接管" :
+            shock != null ? "N  换扰动     Esc  暂停     F  接管     P  回放" :
+            trained ? "N  换初态     Esc  暂停     F  接管     P  回放" :
+            "Esc  暂停 / 继续     F  接管     R  重置     P  回放";
+        if (course != null) return CoastInstruction(course);
+        if (f.Weather is { } wind)
+        {
+            if (f.WindFinished && replay < 0)
+            {
+                if (wind.Traffic != null)
+                    return $"{(f.Failure != "" ? f.Failure : f.WindOutcome)}    K  最近交会    O  报告    R  重试";
+                string outcome = f.Failure != "" ? f.Failure : f.Auto.Reason ?? f.WindOutcome;
+                return $"{outcome}    P  回看    O  风况报告    R  重试";
+            }
+            if (wind.Traffic is { } traffic)
+            {
+                if (traffic.Group != null)
+                {
+                    if (wind.Tick == 0 && paused && replay < 0) return "Enter  开始进近    N  换场景    F  自动 / 手动";
+                    if (traffic.FirstLoss is { } loss) return $"与 {loss.Gap.ObjectId} 机间隔不足";
+                    if (f.Auto.Active && wind.Avoid is { } avoid)
+                        return $"复飞中    向{(avoid.TargetX < 0 ? "左" : "右")}转避让 {avoid.TrafficId} 机" +
+                            (replay < 0 ? "    F  手动接管" : "");
+                    if (f.Auto.Phase == Leg.Escape) return $"避让 {wind.Escape?.TrafficId} 机    已中止着陆，正在复飞";
+                    if (traffic.Conflict) return $"预计与 {traffic.Forecast.Gap.ObjectId} 机间隔不足";
+                    if (f.Auto.Phase == Leg.Final) return "自动进近    A 机横穿    B 机转弯";
+                }
+                if (wind.Tick == 0 && paused && replay < 0) return "Enter  开始进近    N  换横穿时刻    F  自动 / 手动";
+                if (traffic.FirstLoss != null) return "与通勤机间隔不足    观察右侧净距";
+                if (f.Auto.Phase == Leg.Escape && wind.Escape?.TrafficId != null) return "通勤机横穿    已中止着陆，正在复飞";
+                if (traffic.Conflict && !f.Ground) return "预计间隔不足    注意通勤机横穿";
+                if (f.Auto.Phase == Leg.Final) return "自动进近    观察通勤机与本机的净距";
+            }
+            if (wind.Tick == 0 && paused && replay < 0)
+                return "Enter  开始进近    N  切换风况    F  切换自动 / 手动";
+            if (f.Auto.Phase == Leg.Escape) return "中止着陆    增加推力，建立正爬升率";
+            if (f.Auto.Phase == Leg.Final) return "自动进近    观察横风与中线偏差    F  手动接管";
+        }
+        if (suite?.Finished == true && replay < 0) return hasReport ? "O  打开试飞报告     F6  重新试飞     数字键选择场景" : "报告写入失败，请检查 reports 目录";
         if (f.Failure != "") return f.Failure + "    R  重试";
         if (f.Auto.Phase == Leg.Failed) return $"{f.Auto.Reason}    R  重试";
         if (f.Landed) return $"停稳   ·   {f.Score} 分     接地下沉率 {f.Sink:F1} m/s     P  回看";
@@ -119,6 +213,23 @@ public partial class Instruments : Control
     void PilotPanel()
     {
         float left = W - 318;
+        if (BrainStage is { } stage)
+        {
+            Tile(left, 102, 294, 182, Navy);
+            string label = stage switch
+            {
+                ExperimentStage.Loading => "连接中", ExperimentStage.Waiting => "等待动作",
+                ExperimentStage.Closing => "结束中", ExperimentStage.Complete => "已结束",
+                ExperimentStage.Fault => "已中止", _ => "外部控制"
+            };
+            Txt(left + 18, 136, "模拟数据   /   反馈控制", 20, Coral);
+            Txt(left + 18, 169, replay >= 0 ? "回放" : label, 18, Mint);
+            int k = replay >= 0 ? replay : count - 1;
+            Txt(left + 18, 200, $"物理步  {k}    控制窗  {(k + 5) / 6}", 16, Snow);
+            Txt(left + 18, 231, $"俯仰 {f.Input.Pitch,6:F3}     滚转 {f.Input.Roll,6:F3}", 16, Snow);
+            Txt(left + 18, 262, $"偏航 {f.Input.Yaw,6:F3}     推力 {f.Input.Thrust,6:F3}", 16, Snow);
+            return;
+        }
         bool engaged = f.Auto.Phase != Leg.Off;
         bool running = suite is { Finished: false };
         bool map = engaged && f.Mode == Lesson.Runway;
@@ -194,7 +305,7 @@ public partial class Instruments : Control
         for (int i = 0; i < 3; i++)
         {
             bool selected = i == (int)f.Engine;
-            bool locked = suite != null || replay >= 0;
+            bool locked = suite != null || replay >= 0 || BrainStage != null || CoastEngaged;
             if (selected) Tile(29 + i * 108, 107, 98, 43, Mint, 7);
             Txt(78 + i * 108, 135, names[i], 16, selected ? Ink : locked ? Sub : Snow, false, true);
         }
@@ -221,6 +332,18 @@ public partial class Instruments : Control
         Row(1, "空速  m/s", f.Speed, n.Speed);
         string result = n.End ? (n.Landed ? "原生已停稳" : "原生已结束") : "位置差";
         Txt(41, y + 199, $"{result}    {(f.Pos - n.Pos).Length():F2} m", 17, Coral);
+        if (course?.Geometry.ReferenceContact is { } hit)
+        {
+            Tile(24, y + 230, 324, 43, Navy);
+            Txt(41, y + 258, $"参考机接触{BodyName(course, hit.ObjectId)} · 第 {hit.Tick} 步", 16, Coral);
+        }
+        if (f.Weather?.Traffic is { ReferenceClosest: { } min } traffic)
+        {
+            Tile(24, y + 230, 324, 43, Navy);
+            string diagnosis = traffic.ReferenceContactTick is { } at ? $"参考机接触通勤机 · 第 {at} 步" :
+                $"参考机最小净距    {min.Gap.Metres:F2} m";
+            Txt(41, y + 258, diagnosis, 16, traffic.ReferenceContactTick == null ? Sub : Coral);
+        }
     }
     public override void _Draw()
     {
@@ -229,18 +352,34 @@ public partial class Instruments : Control
         Tile(24, 24, 240, 56, Navy);
         Line(45, 57, 62, 38, Mint, 5); Line(62, 38, 76, 58, Mint, 5); Line(62, 50, 62, 66, Mint, 4);
         Txt(92, 61, "FLIGHTLAB", 29, Snow, true);
-        Tile(x - 300, 24, 600, 56, Navy);
-        for (int i = 0; i < 4; i++)
-        {
-            float pos = x - 300 + 150 * i;
-            bool active = i == (int)f.Mode;
-            if (active) Tile(pos + 4, 28, 142, 48, Mint, 7);
-            Txt(pos + 17, 59, $"{i + 1}", 20, active ? Ink : Mint, true);
-            Txt(pos + 41, 59, Labels[i], 18, active ? Ink : Snow);
-        }
+        Tile(TabsLeft, 24, TabWidth * Labels.Length, 56, Navy);
+        int selected = BrainStage != null ? -1 : f.Weather != null ? Labels.Length - 1 :
+            course == null ? (int)f.Mode : 4 + Array.IndexOf(Courses, course.CaseId);
+        if (BrainStage != null)
+            Txt(W / 2, 59, trained ? $"FlyBrain    /    {BrainLabel}    ·    {b1Case}    ·    {traceEngine}" :
+                FreePreset == null ? "FlyBrain    /    " + BrainLabel + "    ·    平飞恢复    +20 m    ·    Native" :
+                $"FlyBrain    /    自由试飞    ·    {FreePreset.Name}    ·    Native    ·    不计分", 20, Snow, false, true);
+        else DrawLessonTabs(selected);
         Tile(W - 255, 24, 231, 56, Navy);
-        Txt(W - 236, 59, replay >= 0 ? "回放" : paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : "1.0×", 19, Coral);
-        Txt(W - 151, 59, $"{(int)f.Time / 60:00}:{(int)f.Time % 60:00}", 22, Snow, true);
+        string status = replay >= 0 ? "回放" : course?.Termination != null || f.WindFinished ? "结束" :
+            (course?.Tick == 0 || f.Weather?.Tick == 0) && paused ? "预览" :
+            paused ? "暂停" : slow ? "0.25×" : fast ? "4.0×" : BrainStage != null || CoastEngaged ? "同步" : "1.0×";
+        void DrawLessonTabs(int selected)
+        {
+            for (int i = 0; i < Labels.Length; i++)
+            {
+                float pos = TabsLeft + TabWidth * i;
+                bool active = i == selected;
+                if (active) Tile(pos + 4, 28, TabWidth - 8, 48, Mint, 7);
+                Txt(pos + 9, 59, $"{(i + 1) % 10}", 20, active ? Ink : Mint, true);
+                Txt(pos + 27, 59, Labels[i], 16, active ? Ink : Snow);
+            }
+        }
+        Txt(W - 236, 59, status, 19, Coral);
+        int seconds = BrainStage != null ? (replay >= 0 ? replay : count - 1) / 120 :
+            course != null ? course.Tick / course.Config.PhysicsHz :
+            f.Weather != null ? f.Weather.Tick / WindConfig.Hz : (int)f.Time;
+        Txt(W - 151, 59, $"{seconds / 60:00}:{seconds % 60:00}", 22, Snow, true);
         Txt(W - 77, 59, "TAB", 17, Sub, true);
         if (view == 1)
         {
@@ -248,28 +387,37 @@ public partial class Instruments : Control
             P Project(System.Numerics.Vector3 d) => cam.UnprojectPosition(new(f.Pos.X + d.X, f.Pos.Y + d.Y, f.Pos.Z + d.Z));
             Vector(start, Project(f.Nose * 10), Snow);
             if (f.Speed > 1) Vector(start, Project(f.Air * .12f), Mint);
-            Tile(24, 168, 324, 107, Navy);
-            Txt(43, 202, f.Mode == Lesson.Cobra ? "辅助演示  /  侧视" : "机头与空速  /  侧视", 19, Coral);
-            Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
-            DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
+            if (BrainStage == null || BrainSuite == null)
+            {
+                Tile(24, 168, 324, 107, Navy);
+                Txt(43, 202, f.Mode == Lesson.Cobra ? "辅助演示  /  侧视" : "机头与空速  /  侧视", 19, Coral);
+                Txt(43, 239, $"迎角    {f.Alpha / Flight.Rad,5:F1}°", 26, Snow);
+                DrawLine(new(43, 256), new(43 + Min(270, Abs(f.Alpha) * 126), 256), Mint, 4);
+            }
         }
-        else
+        else if (course?.Termination == null && !f.WindFinished && PassView == 0)
         {
             float mid = cam.UnprojectPosition(new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Nose.X, f.Nose.Y, f.Nose.Z) * 600).Y;
-            for (int s = -1; s <= 1; s += 2)
+            if (mid > 90 && mid < H - 218)
             {
-                Line(x + 16 * s, mid, x + 43 * s, mid, Ink, 5);
-                Line(x + 16 * s, mid, x + 43 * s, mid, Snow);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Line(x + 16 * s, mid, x + 43 * s, mid, Ink, 5);
+                    Line(x + 16 * s, mid, x + 43 * s, mid, Snow);
+                }
+                DrawCircle(new(x, mid), 4, Ink); DrawCircle(new(x, mid), 2, Snow);
             }
-            DrawCircle(new(x, mid), 4, Ink); DrawCircle(new(x, mid), 2, Snow);
             if (f.Speed > 5)
             {
                 var point = new V(f.Pos.X, f.Pos.Y, f.Pos.Z) + new V(f.Air.X, f.Air.Y, f.Air.Z).Normalized() * 300;
                 if (!cam.IsPositionBehind(point))
                 {
                     var p = cam.UnprojectPosition(point);
-                    DrawArc(p, 10, 0, Tau, 32, Ink, 5, true); DrawArc(p, 10, 0, Tau, 32, Mint, 2, true);
-                    Line(p.X - 23, p.Y, p.X - 10, p.Y, Mint); Line(p.X + 10, p.Y, p.X + 23, p.Y, Mint);
+                    if (p.Y > 100 && p.Y < H - 218)
+                    {
+                        DrawArc(p, 10, 0, Tau, 32, Ink, 5, true); DrawArc(p, 10, 0, Tau, 32, Mint, 2, true);
+                        Line(p.X - 23, p.Y, p.X - 10, p.Y, Mint); Line(p.X + 10, p.Y, p.X + 23, p.Y, Mint);
+                    }
                 }
             }
         }
@@ -277,7 +425,8 @@ public partial class Instruments : Control
         {
             Tile(24, 168, 324, 82, Navy);
             Txt(43, 201, f.Mode == Lesson.Deck ? "距甲板基准面" : "机轮距地面", 17, Sub);
-            Txt(43, 231, $"{f.ApproachHeight:F1} m", 22, Mint, true);
+            float height = Abs(f.ApproachHeight) < .05f ? 0 : f.ApproachHeight;
+            Txt(43, 231, $"{height:F1} m", 22, Mint, true);
             if (f.Mode == Lesson.Deck) Txt(192, 231, f.Hook ? "钩已放下" : "钩已收起", 17, f.Hook ? Snow : Coral);
         }
         Tile(24, H - 207, 240, 70, Navy);
@@ -292,26 +441,34 @@ public partial class Instruments : Control
         float span = (W - 48) / 6;
         string[] title = ["空速   m/s", "高度   m", "升降   m/s", "迎角   °", "倾斜   °", "航向   °"];
         float[] data = [f.Speed,f.Pos.Y,f.Vel.Y,f.Alpha/Flight.Rad,f.Bank/Flight.Rad,
-            (Atan2(f.Nose.X,-f.Nose.Z)/Flight.Rad+360)%360];
+            Round(Atan2(f.Nose.X,-f.Nose.Z)/Flight.Rad+360)%360];
         for (int i = 0; i < 6; i++)
         {
             float left = 24 + span * i;
             if (i > 0) Line(left, H - 104, left, H - 45, new Color("365061"), 1);
             Txt(left + 28, H - 92, title[i], 17, Sub);
-            string number = i == 3 && f.Speed < 1 ? "--" : (Abs(data[i]) < .05f ? 0 : data[i]).ToString(i is 1 or 5 ? "F0" : "F1");
+            bool hideAlpha = i == 3 && (f.Speed < 1 || (f.Ground && f.GroundSpeed < 1));
+            string number = hideAlpha ? "--" : (Abs(data[i]) < .05f ? 0 : data[i]).ToString(i is 1 or 5 ? "F0" : "F1");
             if (f.Mode == Lesson.Cobra && f.Nose.Z >= -.05f && i >= 4) number = "--";
-            Txt(left + 28, H - 49, number, 37, i == 3 && Abs(data[i]) > 15 ? Coral : Mint, true);
+            Txt(left + 28, H - 49, number, 37, i == 3 && !hideAlpha && Abs(data[i]) > 15 ? Coral : Mint, true);
         }
-        SolverPanel();
-        PilotPanel();
+        if (BrainStage is { } brainStage && BrainSuite != null) DrawBrain(brainStage);
+        else
+        {
+            SolverPanel();
+            if (course != null) CoastPanel(course);
+            else if (f.Weather is { } wind) WindPanel(wind);
+            else PilotPanel();
+        }
         Summary();
         if (replay >= 0)
         {
             Tile(x - 355, 100, 710, 62, Navy);
-            Txt(x, 131, "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
+            Txt(x, 131, (BrainHistory ? BrainLabel + "    " : "") + "← →  逐帧     Shift + 方向键  跳秒     Enter  接管     P  返回", 18, Snow, false, true);
             Line(x - 330, 147, x - 330 + 660 * replay / Max(1, count - 1), 147, Mint, 4);
         }
-        if (paused && !help)
+        if (paused && !help && course == null && f.Weather == null &&
+            BrainStage is not (ExperimentStage.Fault or ExperimentStage.Complete))
         {
             Tile(x - 122, 180, 244, 49, Navy);
             Txt(x, 211, "已暂停    Esc  继续", 19, Snow, false, true);
@@ -320,13 +477,53 @@ public partial class Instruments : Control
         {
             DrawRect(new(0, 0, W, H), new Color("07101b88"));
             Tile(x - 363, H / 2 - 254, 726, 508, Navy, 16);
+            if (BrainStage != null)
+            {
+                Txt(x - 318, H / 2 - 193, BrainLabel + (FreePreset == null ? "    /    平飞恢复" : "    /    不计分"), 29, Mint);
+                string[] keys = FreePreset != null ? [
+                    "0  切断操纵输出，保留放电。1 / 2 / 3 / 4  选择 1 / 4 / 8 / 16 倍。",
+                    "点击左侧倍率也可切换。新倍率从下一次请求生效。",
+                    "青线为实际操纵，橙线为原始读出。零输入对照从初态独立推进。",
+                    "N   换初态重开      R   同初态重试      Esc   暂停或继续",
+                    "P   回放或返回      ← / →   逐帧      Enter   从选中帧接管",
+                    "F   接管      操纵键也会结束外部控制      C   切换视角",
+                    "每轮 30 秒，固定网络未经训练。高增益可能失控。Tab   返回"] : [
+                    shock != null ? "B2 使用平滑读出。两机在同一时刻受到相同扰动。" :
+                    trained ? "B1 每 50 ms 按放电计数操纵。右侧显示各轴活跃读出单元数。" :
+                    BrainSuite != null ? "CPU 全脑模型每 50 ms 输出四轴动作。固定映射，未经训练。" :
+                        "外部脚本读取飞机状态，返回四轴动作。没有神经信号。",
+                    trained ? "N   切换 8 种扰动      R   同初态重置      Esc   暂停或继续" :
+                        "Esc   暂停或继续       R   从初始高度 620 m 重置",
+                    "P   回放最近 10 秒       ← / →   逐帧查看",
+                    "Enter   从回放帧转为手动驾驶",
+                    "F   接管      操纵键也会立即结束外部控制",
+                    "接管后可切换场景、求解器或开始 F6 试飞。",
+                    "C   切换视角       M   静音       Tab   返回"];
+                for (int i = 0; i < keys.Length; i++) Txt(x - 318, H / 2 - 126 + i * 51, keys[i], 20, Snow);
+                return;
+            }
+            if (course != null && CoastDriver != "")
+            {
+                Txt(x - 318, H / 2 - 193, $"海岸驾驶    /    {CoastDriver}", 29, Mint);
+                string[] shortcuts = [
+                    "Enter   开始或暂停      Esc   暂停或继续      C   切换视角",
+                    "5 – 9   选择航路      N   换种子      R   同一布局重新开始",
+                    "F   转为手动驾驶，试飞中按操纵键也会接管。",
+                    "P   回放或返回      ← / →   逐帧      Shift + 方向键   跳秒",
+                    "Enter   从回放帧接管，舍弃后续轨迹。手动分支不计分。",
+                    "外部驾驶期间锁定求解器和 F6，接管后可切换。",
+                    "1 – 4   返回教学      Tab   关闭帮助"];
+                for (int i = 0; i < shortcuts.Length; i++) Txt(x - 318, H / 2 - 126 + i * 51, shortcuts[i], 20, Snow);
+                return;
+            }
             Txt(x - 318, H / 2 - 193, "飞行操作", 29, Mint);
             string[] hints = ["Shift / Ctrl     增减油门      空格   轮刹","S / W    抬头与低头         A / D    左右滚转",
-                "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    选择场景               C   追尾 / 侧视 / 第一人称",
+                "Q / E    左右偏航              G   起落架       H   着舰钩","1 – 4    教学场景               C   追尾 / 侧视 / 第一人称",
                 "Esc   暂停     T   慢放     R   重试     M   静音","P   回放最近 10 秒       ← →   逐帧       Enter   从此接管",
-                "F  自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞",
+                "5–9 海岸    0 风况    J 横穿    U 多机    N 换种子    K 最近交会",
                 "F2 原生   F3 Chrono   F4 对比      O 报告      Tab 返回"];
-            for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 135 + i * 49, hints[i], 20, i == 7 ? Coral : Snow);
+            for (int i = 0; i < hints.Length; i++) Txt(x - 318, H / 2 - 141 + i * 44, hints[i], 20, i == 7 ? Coral : Snow);
+            Txt(x - 318, H / 2 + 211, "F  教学自动驾驶 / 接管     V  四倍速     F6  开始 / 退出全套试飞", 20, Snow);
         }
     }
 }

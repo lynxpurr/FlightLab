@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AF-02 · 地标与转向</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162e3b;background:#f3f5f6;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,94%);margin:32px auto}h1,h2,p{margin:5px 0}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.03em}h2{font-size:18px}
+header,nav,.row,.key,.slider{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header b{font-size:12px;letter-spacing:.14em;color:#066d68}header span{color:#526a77}
+p,small,label,footer{color:#52616d}nav{margin:22px 0 14px;justify-content:flex-start}
+label{display:grid;gap:4px;flex:auto;font-size:13px}select{font:inherit;font-size:15px;background:white;color:#142f41;border:1px solid #bdcbd1;border-radius:7px;padding:9px}
+section{background:white;border:1px solid #d6e0e3;border-radius:12px;padding:20px;margin:14px 0}
+.key{font-weight:600;font-size:14px}.a{color:#006d69}.b{color:#b64d23}
+svg{display:block;width:100%;margin:8px auto;overflow:visible}svg text{fill:#486372;font-size:14px}
+.slider input{flex:1;min-width:100px;accent-color:#006d69}.slider output{min-width:105px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid #e3eaee;padding-top:15px;margin-top:14px}
+strong{font-size:24px;display:block}button{cursor:pointer;border:1px solid #b6cacf;background:#f7fafb;color:#164854;border-radius:7px;padding:7px 12px;font:inherit}
+button:disabled{opacity:.45;cursor:default}footer{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:640px){main{margin:18px auto}section{padding:12px}.stats{grid-template-columns:1fr 1fr}strong{font-size:20px}svg text{font-size:21px}.slider input{flex-basis:100%}label{flex-basis:46%}}
+</style>
+<main>
+<header><div><b>FLIGHTLAB　/　AF-02</b><h1>地标怎样影响转向</h1></div><span id="scope"></span></header>
+<p>同一初态独立飞行。拖动时间轴查看位置，或跳到两组横向操纵首次出现差异的时刻。</p>
+<nav>
+<label>初始航向<select id="heading"><option value="15">+15°</option><option value="-15">−15°</option></select></label>
+<label>驾驶策略<select id="pilot"></select></label>
+<label>地标布置<select id="layout"></select></label>
+<label>对照条件<select id="compare"></select></label>
+</nav>
+<section>
+<div class="row"><h2>俯视航迹</h2><div class="key"><span class="a" id="legendA"></span><span class="b" id="legendB"></span></div></div>
+<small>从左向右为初始前进方向，下方为右舷。三角代表塔，方块代表拱。地标符号仅供观察者定位。</small>
+<svg id="plot" viewBox="0 0 960 465" role="img" aria-label="基于初始航向投影的两条航迹"></svg>
+<div class="slider"><output id="time"></output><input id="cursor" aria-label="物理步" type="range" min="0" step="1"><button id="jump">首次操纵差异</button></div>
+<div class="stats">
+<div><small>主组地标首次可见</small><strong id="visible"></strong></div>
+<div><small>首次滚转或偏航差异</small><strong id="turn"></strong></div>
+<div><small>当前水平间距</small><strong id="distance"></strong></div>
+<div><small>最大水平间距</small><strong id="maximum"></strong></div>
+</div>
+</section>
+<section><div class="row"><h2>水平间距随时间变化</h2><span id="scale"></span></div>
+<svg id="detail" viewBox="0 0 960 142" role="img" aria-label="两组逐步水平间距"></svg>
+<p id="note"></p></section>
+<footer>本页来自离线复算，使用合成几何感觉。纵向辅助维持高度和空速，横向策略控制滚转与偏航。规则示范赋予的偏好不能证明自主形成目标。<p id="fingerprint"></p></footer>
+</main>
+<script>
+const data=/*REPORT_DATA*/;
+const $=id=>document.getElementById(id), flights=data.Flights;
+const labels={Neural:'神经读出',Direct:'脉冲直传',Continuous:'连续映射',Fixed:'固定神经读出',Rule:'规则教师',Pulse:'固定脉冲直传',Zero:'横向零输入',Random:'随机开环'};
+const scenes={Both:'双地标',Swapped:'交换位置',Empty:'移除全部',SpireOnly:'仅保留塔',ArchOnly:'仅保留拱'};
+const options=(id,entries)=>$(id).replaceChildren(...entries.map(([v,t])=>new Option(t,v)));
+const drivers=Object.entries(labels).filter(([v])=>flights.some(t=>t.Driver===v));
+options('pilot',drivers);options('layout',Object.entries(scenes));
+$('scope').textContent='Native　·　'+flights.length+' 个开发回合　·　120 Hz';
+$('fingerprint').textContent=data.Fingerprint?'候选 SHA-256　'+data.Fingerprint:'当前批次未调用神经模型。';
+const colors=['#006d69','#c85621'], X=p=>60+.42*p[0], Y=p=>217+.42*p[1];
+const line=(x,y,u,v,color='#dce5ea')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+color+'"/>';
+const txt=(x,y,t)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle">'+t+'</text>';
+let pair,dist,first,end;
+function refresh(){
+ const h=+$('heading').value,d=$('pilot').value,l=$('layout').value,k=$('compare').value;
+ const find=(driver,layout)=>flights.find(t=>t.Heading===h&&t.Driver===driver&&t.Layout===layout);
+ pair=[find(d,l),k in scenes?find(d,k):find(k,l)];
+ end=Math.min(...pair.map(t=>t.Path.length))-1;
+ const [a,b]=pair;
+ dist=a.Path.slice(0,end+1).map((p,i)=>Math.hypot(p[0]-b.Path[i][0],p[1]-b.Path[i][1]));
+ const peak=Math.max(...dist), limit=Math.max(.01,peak);
+ first=a.Controls.findIndex((u,i)=>i*6<end&&u.some((n,j)=>n!==b.Controls[i][j]));
+ $('jump').disabled=first<0;
+ $('turn').textContent=first<0?'无差异':first*6+1+' 步';
+ $('visible').textContent=a.Visible==null?'未见':a.Visible+' 步';
+ $('maximum').textContent=peak.toFixed(3)+' m';
+ $('scale').textContent='纵轴上限 '+limit.toFixed(3)+' m';
+ let map='';
+ for(let x=0;x<=2000;x+=500)map+=line(X([x]),7,X([x]),427)+txt(X([x]),452,x+' m');
+ for(let y=-500;y<=500;y+=250)map+=line(60,Y([0,y]),900,Y([0,y]),y?'#dce5ea':'#92a9b3')+txt(27,Y([0,y])+6,y);
+ pair.forEach((t,i)=>{
+  const color=colors[i], dash=i?' stroke-dasharray="9 6"':'';
+  $('legend'+(i?'B':'A')).textContent=(i?'┄ ':'━ ')+labels[t.Driver]+' · '+scenes[t.Layout];
+  for(const name of ['Spire','Arch']){
+   const p=t[name]; if(!p)continue;
+   map+='<path d="'+(name==='Spire'?'M0 -9L9 7H-9Z':'M-7 -7H7V7H-7Z')+'" transform="translate('+X(p)+' '+Y(p)+') scale('+(i?.73:1.35)+')" fill="white" stroke="'+color+'" stroke-width="2"/>';
+  }
+  map+='<polyline fill="none" stroke="'+color+'" stroke-width="3.5"'+dash+' points="'+t.Path.slice(0,end+1).map(p=>X(p)+','+Y(p)).join(' ')+'"/>';
+ });
+ $('plot').innerHTML=map+'<g id="dots"></g>';
+ $('detail').innerHTML=line(35,110,925,110)+line(35,6,925,6)+txt(35,137,'0 s')+txt(920,137,(end/120).toFixed(1)+' s')+
+ '<polyline fill="none" stroke="#386280" stroke-width="3" points="'+dist.map((v,i)=>(35+890*i/end)+','+(110-104*v/limit)).join(' ')+'"/><g id="marker"></g>';
+ $('note').textContent=a.CountTick==null?(a.Driver==='Fixed'||a.Driver==='Neural'?'主组每窗下游计数均与本组刺激相同。':'主组使用非神经控制。'):'主组下游计数首次不同于本组输入刺激的时刻为第 '+a.CountTick+' 步。';
+ $('cursor').max=end;$('cursor').value=end;update();
+}
+function update(){
+ const n=+$('cursor').value;
+ $('time').textContent=(n/120).toFixed(2)+' s · '+n+' 步';
+ $('distance').textContent=dist[n].toFixed(3)+' m';
+ $('dots').innerHTML=pair.map((t,i)=>'<circle cx="'+X(t.Path[n])+'" cy="'+Y(t.Path[n])+'" r="'+(i?4:8)+'" fill="'+colors[i]+'" stroke="white" stroke-width="1.4"/>').join('');
+ const x=35+890*n/end;$('marker').innerHTML=line(x,2,x,115,'#c85621');
+}
+function choices(){
+ const prev=$('compare').value;
+ options('compare',[...Object.entries(scenes).filter(([v])=>v!==$('layout').value),...drivers.filter(([v])=>v!==$('pilot').value)]);
+ if(Array.from($('compare').options).some(o=>o.value===prev))$('compare').value=prev;
+ refresh();
+}
+$('pilot').onchange=$('layout').onchange=choices;
+$('heading').onchange=$('compare').onchange=refresh;
+$('cursor').oninput=update;
+$('jump').onclick=()=>{$('cursor').value=first*6+1;update()};choices();
+</script>
+</html>

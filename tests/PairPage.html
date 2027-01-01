@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MA-01 · 双机响应复盘</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f4;color:#132f40;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;width:94%;margin:28px auto}
+header,.row,.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:4px 0}h1{font-size:clamp(25px,4vw,34px)}h2{font-size:17px}
+p,small,footer{color:#476070}small{font-size:13px}
+header b{color:#016d69;font-size:13px;letter-spacing:.1em}
+button,select{cursor:pointer;border:1px solid #bdced4;background:#fff;color:#123a4e;border-radius:7px;padding:7px 12px;font:inherit}
+select{margin-left:8px}section{margin:16px 0;background:white;border:1px solid #d3dfe2;border-radius:14px;padding:20px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 5px}
+button{text-align:left}button strong{font-size:21px;display:block}button[aria-pressed=true]{background:#143c52;color:white}
+button:hover{border-color:#006e68}button:disabled{opacity:.5;cursor:default}
+.toolbar{padding-top:14px;border-top:1px solid #dbe5e8}.toolbar input{flex:1;min-width:120px;accent-color:#006e68}
+output{font-weight:650}.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+article{border-left:4px solid;padding-left:14px}article:first-child{color:#006e68}article:last-child{color:#b2491b;border-left-style:dashed}
+article b{font-size:24px}article span{display:inline-block;margin-left:12px;color:#476070;font-size:14px}
+svg{width:100%;display:block;height:230px;margin:8px auto}svg text{fill:#4e6775;font-size:12px}
+footer{overflow-wrap:anywhere;font-size:12px}details{margin-top:12px}summary{cursor:pointer;font-size:14px}
+@media(max-width:680px){main{margin:14px auto}section{padding:13px}nav{grid-template-columns:repeat(2,1fr)}button{font-size:14px;padding:5px 9px}button strong{font-size:17px}.stats{grid-template-columns:1fr}article b{font-size:20px}svg{height:195px}.toolbar input{flex-basis:100%;order:2}}
+</style>
+<main>
+<header>
+  <div><b>FLIGHTLAB　/　MA-01　·　NATIVE</b><h1>一次偏航如何传回发起机</h1></div>
+  <label>发起机<select id="actor"><option value="0">A 机</option><option value="1">B 机</option></select></label>
+</header>
+<p>两架规则飞机并行飞行 10 秒。只替换发起机一个控制窗的偏航，关闭通信，分别与实时同伴和预录同伴配对复算。</p>
+<section>
+  <div class="row"><h2>响应顺序</h2><small>点击事件跳到对应物理步</small></div>
+  <nav id="events" aria-label="事件定位"></nav>
+  <div class="stats">
+    <article><h2 id="peer"></h2><b id="d1"></b><span id="yaw1"></span><p>实时双机，施加扰动与无扰动对照。</p></article>
+    <article><h2 id="back"></h2><b id="d2"></b><span id="yaw2"></span><p>相同扰动，实时同伴与预录同伴对照。</p></article>
+  </div>
+  <svg id="graph" role="img" aria-label="两组对照的三维位置差随时间变化，单位为米"></svg>
+  <div class="toolbar">
+    <output id="time" for="step"></output><input type="range" id="step" min="0" aria-label="共同物理步">
+    <button id="end">跳到终点</button>
+  </div>
+</section>
+<p>位置差取同一步两条航迹间的三维距离。偏航差取实际归一化指令之差。首次差异按数值逐步比较，极小的指令变化可能早于肉眼可见的航迹变化。</p>
+<footer><details><summary>复算信息</summary>仅限规则控制器的工程诊断，未接入神经模型。清单 SHA-256　<span id="digest"></span></details></footer>
+</main>
+<script>
+const data=__MA01__;
+const el=id=>document.getElementById(id), slider=el('step'), graph=el('graph');
+slider.max=data.Steps;
+slider.value=data.Steps;
+el('digest').textContent=data.Hash;
+let pair;
+function draw(){
+  const t=+slider.value, w=graph.clientWidth,h=graph.clientHeight;
+  const x=k=>46+(w-62)*k/data.Steps, ceiling=Math.max(0.2,Math.ceil(Math.max(...pair.Peer.map(v=>v[0]),...pair.Return.map(v=>v[0]))*5)/5);
+  const y=v=>h-28-v*(h-47)/ceiling;
+  let svg='';
+  for(let i=0;i<=4;i++){
+    let v=i*ceiling/4;
+    svg+='<path d="M46 '+y(v)+' H'+(w-16)+'" stroke="#dbe5e8"/><text x="38" text-anchor="end" y="'+(y(v)+4)+'">'+v.toFixed(2)+'</text>';
+  }
+  for(let i=0;i<=10;i+=2)svg+='<text text-anchor="middle" x="'+x(i*data.Hz)+'" y="'+(h-6)+'">'+i+' s</text>';
+  svg+='<path stroke="#52697a" stroke-dasharray="3 4" d="M'+x(t)+' 10 V'+(h-28)+'"/>';
+  [pair.Peer,pair.Return].forEach((arr,i)=>{
+    let color=i?'#b2491b':'#006e68';
+    const points=arr.map((v,k)=>x(k).toFixed(2)+','+y(v[0]).toFixed(2)).join(' ');
+    svg+='<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-dasharray="'+(i?'8 4':'none')+'"/>';
+    svg+='<circle cx="'+x(t)+'" cy="'+y(arr[t][0])+'" r="5" stroke="white" stroke-width="1.5" fill="'+color+'"/>';
+    const [distance,yaw]=arr[t];
+    el('d'+(i+1)).textContent=(distance>0&&distance<.0001?distance.toExponential(2):distance.toFixed(4))+' m';
+    el('yaw'+(i+1)).textContent='偏航差 '+(yaw===0?'0':yaw.toExponential(3));
+  });
+  graph.innerHTML=svg;
+  el('time').textContent='第 '+t+' 步　'+(t/data.Hz).toFixed(3)+' s';
+  for(const b of el('events').children)b.setAttribute('aria-pressed',b.dataset.tick===String(t));
+}
+function jump(t){slider.value=t;draw()}
+function select(){
+  pair=data.Pairs[+el('actor').value];
+  const e=pair.Event,a=e.Actor,b=a==='A'?'B':'A';
+  el('peer').textContent=b+' 机 · 同伴响应';
+  el('back').textContent=a+' 机 · 反馈返回';
+  el('events').replaceChildren();
+  for(let [title,t] of [[a+' 偏航扰动',e.PulseStep],[b+' 观测改变',e.PeerSense],[b+' 操纵改变',e.PeerAction],[a+' 收到反馈',e.ReturnSense],[a+' 操纵改变',e.ReturnAction]]){
+    let button=document.createElement('button');
+    button.innerHTML=title+'<strong>'+(t==null?'未发生':'第 '+t+' 步')+'</strong>';
+    button.disabled=t==null;button.dataset.tick=t;button.onclick=()=>jump(t);
+    el('events').append(button);
+  }
+  draw();
+}
+el('actor').onchange=select;slider.oninput=draw;el('end').onclick=()=>jump(data.Steps);
+window.addEventListener('resize',draw);select();
+</script>
+</html>

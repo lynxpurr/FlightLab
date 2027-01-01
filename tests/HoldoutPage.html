@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlightLab · AT-19 独立留出评测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#162e3f;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1110px;margin:auto;padding:22px 30px}header{background:#112f46;color:white;border-bottom:4px solid #35c1a6}header small{color:#95e1d2;letter-spacing:.18em;font-weight:700}
+h1{font-size:clamp(24px,4vw,35px);margin:7px 0}h2{font-size:19px;margin:0 0 10px}p{margin:6px 0}header p{color:#d9e4ed}
+section{background:white;border-radius:12px;border:1px solid #dbe3e8;padding:20px 24px;margin-bottom:18px}
+nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:0 0 20px}select{padding:8px 11px;margin-left:6px;max-width:100%;color:inherit;border:1px solid #97abb6;border-radius:6px;background:white;font:inherit}
+#status{font-weight:700;color:#12615b;margin-left:auto}b{color:#006c64}small,footer,.note{color:#50687b;font-size:13px}a{color:#075d9f;margin-right:12px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{border-bottom:1px solid #e6ecef;text-align:right;padding:8px 12px}th{color:#4b6170;background:#f3f7f9}td:first-child,th:first-child{text-align:left}
+tr:last-child td{border:0}.focus{background:#e3f5f0}.ref{background:#e8f0fd}tr:hover{background:#edf4f6}
+.grid{display:grid;grid-template-columns:64px 95px 95px 1fr 104px;align-items:center;gap:7px;padding:6px 0;text-align:right;border-bottom:1px solid #eef1f3}.grid span:first-child{text-align:left}.grid small{text-align:center}
+.bar{position:relative;background:#f1f4f7;height:17px;border-radius:3px;overflow:hidden}.bar i{position:absolute;height:100%;display:block}.bar:after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #496179}.x{color:#a04a13}.y{color:#1462a0}.muted{color:#566c79}footer{overflow-wrap:anywhere}
+@media(max-width:650px){main,header>div{padding:16px 12px}section{padding:14px 10px}.grid{font-size:12px;grid-template-columns:29px 53px 55px 1fr 60px;gap:4px}nav{gap:9px}#status{margin-left:0;width:100%}select{padding:5px}td,th{padding:7px}label{font-size:14px}}
+</style></head>
+<body><header><div>
+<small>FLIGHTLAB　 /　 FLYBRAIN　 /　 AT-19</small>
+<h1>独立反馈留出评测</h1>
+<p id="subtitle"></p>
+</div></header>
+<main>
+<nav>
+<label>引擎<select id="engine"><option>Native</option><option>Chrono</option></select></label>
+<label>任务<select id="kind"><option value="pair">双轴跳变</option><option value="wind">连续变风</option><option value="target">动态航向</option></select></label>
+<label>对照<select id="control"></select></label>
+<span id="status" aria-live="polite"></span>
+</nav>
+<section>
+<h2 id="title"></h2><p id="outcome"></p>
+<div id="plot"></div>
+<p class="note" id="legend"></p>
+</section>
+<section>
+<h2>全部驾驶员 · 当前任务</h2>
+<div class="scroll"><table><thead><tr><th>驾驶员</th><th>通过</th><th id="metric"></th><th>操纵总变差</th><th>最高限幅率</th><th>B1 净胜</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<p class="note">均值按当前任务的正式回合等权计算。缺少任一指标时不报均值。最高限幅率取所有回合和轴的最大值。配平不计分，Z 和 R 只作诊断。</p>
+</section>
+<footer><p>主比较为 B1 与冻结直传。方向取决于同任务净胜是否达到分母一半。镜像回合与两个引擎分别保留，小样本不支持等效性或因果推断。</p>
+<p><a href="pairs.csv">配对明细 CSV</a><a href="episodes.csv">回合明细 CSV</a><a href="summary.json">完整汇总 JSON</a><a href="flybrain-holdout-v1.json">预登记清单</a></p>
+<span id="fingerprint"></span></footer>
+</main>
+<script>
+const data=/*REPORT_DATA*/;
+const {Rows,Pairs}=data.Results,plan=data.Plan,$=id=>document.getElementById(id);
+const label=n=>n==='direct-frozen-B1'?'编码直传 · 冻结':n==='direct-refit'?'编码直传 · 重训':n==='D'?'D · 连续映射':n.replace('-refit',' · 重训').replace('-frozen-B1',' · 冻结');
+const choices=plan.Arms.filter(n=>!['Z','R','B1'].includes(n));
+for(const name of choices)$('control').add(new Option(label(name),name));
+$('control').value='direct-frozen-B1';
+$('subtitle').textContent=Rows.length+' 回合　·　'+Pairs.length+' 组配对　·　'+plan.TrainingWindows+' 个新增训练窗';
+$('fingerprint').textContent='批次清单 SHA-256　'+data.Fingerprint;
+const mean=xs=>xs.some(x=>x==null)?'—':(xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(4);
+function draw(){
+ const engine=$('engine').value,k=$('kind').value,name=$('control').value;
+ const group=n=>Rows.filter(r=>r.Engine===engine&&r.Kind===k&&r.Pilot===n);
+ const pair=n=>Pairs.find(p=>p.Engine===engine&&p.Kind===k&&p.Control===n);
+ const [metric,unit,tol]=k==='pair'?['恢复时间','s',plan.TickTolerance/120]:k==='wind'?['空速均方根误差','m/s',plan.WindToleranceMps]:['航向均方根误差','°',plan.TargetToleranceDeg];
+ const value=r=>k==='pair'?(r.RecoveryTicks==null?null:r.RecoveryTicks/120):r.TrackingRmse?.[k==='wind'?'AirspeedMps':'HeadingDeg'];
+ const p=pair(name),b=group('B1'),c=group(name);
+ $('title').textContent='B1 与 '+label(name)+' · '+metric+'（'+unit+'）';
+ $('status').textContent='B1　'+p.B1Wins+' 胜　'+p.ControlWins+' 负　'+p.Ties+' 平';
+ $('outcome').textContent=(p.Direction==='B1'?'B1 领先':p.Direction==='control'?'对照领先':'未达到方向门槛')+'　·　双方通过 '+p.Both+'/'+p.Total+'　·　B1 净胜 '+p.Net;
+ $('metric').textContent=metric+'（'+unit+'）';
+ const samples=b.map(r=>{const other=c.find(x=>x.Case===r.Case),x=value(r),y=value(other);
+    return {id:r.Case,x,y,d:x==null||y==null?null:y-x,success:r.MeetsDiagnostic,ok:other.MeetsDiagnostic}});
+ const scale=Math.max(tol,...samples.map(s=>Math.abs(s.d||0)));
+ $('plot').innerHTML='<div class="grid note"><span>样例</span><span>B1</span><span>对照</span><small>差值</small><span>判定</span></div>';
+ const num=x=>x==null?'—':x.toFixed(4);
+ for(const s of samples){
+   const win=s.success!==s.ok?(s.success?1:-1):(!s.success||Math.abs(s.d)<=tol?0:Math.sign(s.d));
+   const color=win===0?'#91a6b5':win>0?'#2476b9':'#cd6927',v=(s.d||0)/scale*49;
+   const item=document.createElement('div');item.className='grid';
+   item.innerHTML='<span></span><span>'+num(s.x)+'</span><span>'+num(s.y)+'</span><div class="bar"><i style="background:'+color+';width:'+Math.abs(v)+'%;left:'+(50+Math.min(0,v))+'%"></i></div><span class="'+(win===0?'muted':win>0?'y':'x')+'">'+(win===0?'平':win>0?'B1 胜':'对照胜')+'</span>';
+   item.firstChild.textContent=s.id;$('plot').append(item)
+ }
+ $('legend').textContent='差值为对照减 B1，向右表示 B1 数值更低。满刻度 ±'+scale.toFixed(4)+' '+unit+'。单方通过优先，双失败记平，双通过差值在 ±'+tol+' '+unit+' 内记平。';
+ $('matrix').replaceChildren();
+ for(const n of plan.Arms){
+    const g=group(n),row=$('matrix').insertRow();row.className=n==='B1'?'ref':n===name?'focus':'';
+    for(const text of [label(n),g.filter(r=>r.MeetsDiagnostic).length+'/'+g.length,mean(g.map(value)),mean(g.map(r=>r.Level.Variation.reduce((a,b)=>a+b,0))),(100*Math.max(...g.flatMap(r=>r.Level.Saturation))).toFixed(2)+'%',pair(n)?.Net??'—'])row.insertCell().textContent=text;
+ }
+}
+document.querySelectorAll('select').forEach(e=>e.addEventListener('change',draw));draw();
+</script>
+</body></html>

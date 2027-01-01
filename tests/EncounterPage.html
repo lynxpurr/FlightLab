@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MA-02 · 同伴响应复盘</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f5;color:#143447;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1030px;width:94%;margin:24px auto}
+header,nav,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1,h2,p{margin:4px 0}h1{font-size:clamp(25px,4vw,34px)}h2{font-size:18px}
+header b{color:#006864;letter-spacing:.1em;font-size:13px}p,footer,small{color:#466273}small{font-size:13px}
+section{background:white;padding:18px 22px;margin:14px 0;border:1px solid #d4e2e6;border-radius:12px}
+select,button{background:#fff;border:1px solid #bdced4;color:inherit;border-radius:7px;padding:7px 10px;cursor:pointer;font:inherit}
+select{margin-left:7px}nav{margin-top:16px;justify-content:flex-start}
+button:hover{border-color:#047771}.events{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.events button{display:grid;text-align:left}.events strong{font-size:19px}.events button[aria-pressed=true]{background:#163f52;color:white}
+button:disabled{opacity:.68;cursor:default}
+input{flex:auto;accent-color:#006966;min-width:110px}output{font-weight:650;min-width:142px}
+#scale{width:100%;display:block;height:129px;margin:10px auto}svg text{font-size:12px;fill:#466273}
+table{width:100%;text-align:right;border-collapse:collapse}th,td{padding:6px;border-bottom:1px solid #dde7ea}th:first-child,td:first-child{text-align:left}
+thead{font-size:13px;color:#466273}td:first-child{font-weight:bold}tr:nth-child(1) td:first-child{color:#00706a}tr:nth-child(2) td:first-child{color:#ba4917}
+#interpret{border-left:3px solid #00706a;padding:6px 10px;margin:12px 0;background:#f0f8f8}
+footer{overflow-wrap:anywhere;font-size:13px}summary{cursor:pointer}details{margin-top:8px}
+@media(max-width:650px){main{margin:14px auto}body{font-size:14px}section{padding:12px}nav label:last-child{flex-basis:100%}.events{grid-template-columns:1fr 1fr}.events strong{font-size:17px}th,td{padding:6px 2px;font-size:12px}input{order:3;flex-basis:100%}}
+</style>
+<main>
+<header><div><b>FLIGHTLAB　/　MA-02　·　NATIVE</b><h1>同伴的动作传到了哪一步</h1></div><small>8 秒 · 120 Hz · 通信关闭</small></header>
+<nav>
+<label>驾驶策略<select id="driver"></select></label>
+<label>初态<select id="heading"><option value="15">+15° · A 机</option><option value="-15">−15° · B 机</option></select></label>
+<label>实验条件<select id="view"><option value="0">NPC 发起扰动</option><option value="1">驾驶员发起扰动</option><option value="2">显示或遮蔽同伴</option></select></label>
+</nav>
+<section>
+<h2>驾驶员首次出现差异的时刻</h2>
+<p id="context"></p>
+<div class="events" id="events"></div>
+<p id="interpret"></p>
+<div class="row"><h2>当前窗的同伴方位</h2><small>横轴为弧度，虚线为方位脉冲分档边界</small></div>
+<svg id="scale" role="img" aria-label="本窗两组方位角及相邻编码边界"></svg>
+<table><thead><tr><th>条件</th><th>方位角</th><th>方位脉冲差</th><th>实际偏航</th></tr></thead><tbody id="readings"></tbody></table>
+<div class="row" style="margin-top:14px"><output id="time" for="window"></output><input type="range" id="window" min="0" aria-label="观察窗"><button id="previous">上一窗</button><button id="next">下一窗</button></div>
+</section>
+<footer>
+<p id="direct"></p>
+<p>按窗首已提交步采样，指令从下一物理步生效。方位脉冲差为塔标记正负两路之差，事件卡比较全部通道。首次差异按数值精确比较。纵向辅助保持高度和空速。</p>
+<details><summary>复算信息</summary>本地 Native 开发对照，未使用独立留出。批次清单 SHA-256　<span id="digest"></span></details>
+</footer>
+</main>
+<script>
+const data=__MA02__, $=id=>document.getElementById(id),slider=$('window'),svg=$('scale');
+const names={Neural:'神经读出',Direct:'脉冲直传',Teacher:'规则教师'};
+for(const d of new Set(data.Rows.map(r=>r.Driver)))$('driver').add(new Option(names[d],d));
+$('digest').textContent=data.Hash;
+const d=data.Direct;
+$('direct').textContent=d.Total?'神经与直传逐步比较，'+d.Equal+' / '+d.Total+' 组双机状态和操纵一致。'+d.Windows+' 个神经窗中有 '+d.DifferentCounts+' 个下游计数向量不同于输入脉冲数。':'当前为无模型规则检查，未运行神经网络。';
+const shown=t=>t==null?'未变化':'第 '+t+' 步';
+const labels=[['扰动','无扰动'],['实时同伴','预录同伴'],['可见','遮蔽']];
+let row,view,index;
+function draw(){
+  let i=+slider.value,k=i*data.WindowSteps;
+  $('time').textContent='第 '+k+' 步 · '+(k/120).toFixed(2)+' s';
+  $('previous').disabled=i===0;$('next').disabled=i===+slider.max;
+  for(const b of $('events').children)b.setAttribute('aria-pressed',b.dataset.win===String(i));
+  const points=[view.Test[i],view.Reference[i]],angles=points.filter(p=>p[1]).map(p=>p[0]);
+  const lo=angles.length?Math.min(...angles):0,hi=angles.length?Math.max(...angles):0;
+  const mid=(lo+hi)/2,edge=(Math.floor(mid*8)+.5)/8;
+  let radius=Math.max(.0005,(hi-lo)*.64,Math.abs(edge-mid)*1.3);
+  const w=svg.clientWidth,X=v=>12+(w-24)*(.5+(v-mid)/(2*radius));
+  let lines='';
+  for(let j=-8;j<8;j++){
+    const v=(j+.5)/8,x=X(v);
+    if(x<12||x>w-12)continue;
+    lines+='<path stroke="#7a909c" stroke-dasharray="3 4" d="M'+x+' 19V111"/>';
+    if(Math.abs(v-edge)<.001)lines+='<text x="'+Math.max(33,Math.min(w-33,x))+'" y="13" text-anchor="middle">'+v.toFixed(4)+'</text>';
+  }
+  $('readings').replaceChildren();
+  points.forEach(([angle,visible,pulse,yaw],j)=>{
+    let y=42+46*j,c=j?'#ba4917':'#00706a';
+    lines+='<path stroke="#d3e2e6" d="M12 '+y+'H'+(w-12)+'"/>';
+    if(visible)lines+='<circle cx="'+X(angle)+'" cy="'+y+'" r="6" fill="'+c+'"/>';
+    else lines+='<text x="12" y="'+(y-4)+'">不可见</text>';
+    let tr=$('readings').insertRow();
+    for(const s of [labels[index][j],visible?angle.toFixed(7):'不可见',pulse,yaw.toFixed(7)])tr.insertCell().textContent=s;
+  });
+  svg.innerHTML=lines+'<text x="10" y="124">'+(mid-radius).toFixed(5)+'</text><text x="'+(w-10)+'" y="124" text-anchor="end">'+(mid+radius).toFixed(5)+'</text>';
+}
+function select(){
+  row=data.Rows.find(r=>r.Driver===$('driver').value&&r.Heading===+$('heading').value);
+  index=+$('view').value;view=row.Views[index];const c=view.Change;
+  $('context').textContent=['比较有无 NPC 偏航扰动时驾驶员的响应。','驾驶员施加相同扰动，比较实时与预录 NPC 产生的反馈。','同一初态下仅改变驾驶员能否看见同伴。'][index];
+  const feedback=index===0?row.FromNpc.Return:row.FromPilot.Peer;
+  $('interpret').textContent=(index===2?'':('第 '+(data.PulseWindow*data.WindowSteps+1)+' 步开始扰动，NPC 的'+(index===0?'反馈':'响应')+'操纵'+(feedback.Action==null?'未变化。':'在第 '+feedback.Action+' 步变化。')))+
+    '两组驾驶员的最大位置差为 '+c.MaxDistanceM.toPrecision(5)+' 米。';
+  slider.max=view.Test.length-1;$('events').replaceChildren();
+  for(const [label,t,lag] of [['局部观测',c.Sense,0],['输入脉冲',c.Pulses,0],['实际操纵',c.Action,1],['飞机位置',c.Position,1]]){
+    const b=document.createElement('button');
+    b.innerHTML=label+'<strong>'+shown(t)+'</strong>';b.disabled=t==null;
+    if(t!=null){b.dataset.win=Math.floor((t-lag)/data.WindowSteps);b.onclick=()=>{slider.value=b.dataset.win;draw()}}
+    $('events').append(b);
+  }
+  slider.value=(c.Pulses??c.Sense??0)/data.WindowSteps;draw();
+}
+for(let id of ['driver','view','heading'])$(id).onchange=select;
+$('previous').onclick=()=>{slider.stepDown();draw()};$('next').onclick=()=>{slider.stepUp();draw()};
+slider.oninput=draw;window.addEventListener('resize',draw);select();
+</script>
+</html>

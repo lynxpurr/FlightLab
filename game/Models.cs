@@ -52,9 +52,9 @@ internal class Models
         Add(parent, m.Commit(), V.Zero, color);
     }
 
-    public (Node3D gear, Node3D hook) Plane(Node3D jet)
+    public (Node3D gear, Node3D hook) Plane(Node3D jet, string trim = "f56126", string blue = "16476a")
     {
-        const string white = "e5edf1", trim = "f56126", blue = "16476a", dark = "1d3143";
+        const string white = "e5edf1", dark = "1d3143";
         Node3D Body(float z, float start, float end, float len, string c)
         {
             var part = Round(jet, new(0, 0, z), start, end, len, c, 16);
@@ -100,7 +100,190 @@ internal class Models
         return (gear, hook);
     }
 
-    public void World(Node3D world, Node3D ship)
+    public Node3D WindSocks(List<Node3D> sleeves)
+    {
+        var root = new Node3D();
+        foreach (float z in new[] { 1100f, 780f, 460f })
+        {
+            var foot = new V(43, 0, z);
+            Round(root, foot + V.Up * 4, .09f, .16f, 8, "f8fbff");
+            var sleeve = new Node3D { Position = foot + V.Up * 8 };
+            root.AddChild(sleeve);
+            for (int i = 0; i < 5; i++)
+                Round(sleeve, V.Down * (.5f + i), .78f - i * .1f, .68f - i * .1f, 1,
+                    i % 2 == 0 ? "ff5516" : "fff9ec");
+            sleeves.Add(sleeve);
+        }
+        return root;
+    }
+
+    public Node3D Shore(bool panoramic = false)
+    {
+        var root = new Node3D();
+        var surface = Add(root, new PlaneMesh { Size = new(40000, 40000) }, V.Zero, "135c7f");
+        surface.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            render_mode unshaded, fog_disabled;
+            uniform float haze_distance = 8500.0;
+            varying vec2 ground;
+            void vertex() { ground = VERTEX.xz; }
+            void fragment() {
+                float s = -ground.y;
+                float beach = 320.0 + 132.0*sin(s/385.0) + 124.0*sin(s/630.0) + 31.0*sin(s/96.0);
+                float water = ground.x - beach;
+                float wave = sin(s*.36 + 1.5*sin(ground.x*.08)) + sin(s*.18 - ground.x*.04);
+                vec3 sea = mix(vec3(.14,.69,.73), vec3(.075,.37,.54), smoothstep(0.0,350.0,water));
+                sea += vec3(.1,.14,.14) * smoothstep(1.73,1.98,wave);
+                vec3 land = vec3(.42,.63,.41) + .025*sin(ground.x*.008 + s*.012);
+                land = mix(land,vec3(.94,.84,.63),smoothstep(-45.0,-40.0,water));
+                vec3 color = mix(land,sea,smoothstep(-2.0,3.0,water));
+                color = mix(color,vec3(.93,1.0,1.0),1.0-smoothstep(2.0,9.0,abs(water-wave*3.0)));
+                ALBEDO = mix(color,vec3(.77,.87,.93),smoothstep(300.0,haze_distance,length(VERTEX)));
+            }
+            """ } };
+        if (panoramic) ((ShaderMaterial)surface.MaterialOverride).SetShaderParameter("haze_distance", 26000f);
+        var trees = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            Mesh = new CylinderMesh { TopRadius = .05f, BottomRadius = 8, Height = 26, RadialSegments = 6 },
+            InstanceCount = 1200
+        };
+        var rng = new Random(52);
+        for (int i = 0; i < trees.InstanceCount; i += 15)
+        {
+            float x = rng.Next(-1350, -90), z = rng.Next(-7000, 400);
+            for (int j = 0; j < 15; j++)
+            {
+                float scale = .5f + rng.NextSingle();
+                var pos = new V(x + rng.Next(-85, 85), 13 * scale, z + rng.Next(-85, 85));
+                trees.SetInstanceTransform(i + j, new Transform3D(Basis.Identity.Scaled(V.One * scale), pos));
+            }
+        }
+        root.AddChild(new MultiMeshInstance3D { Multimesh = trees, MaterialOverride = Paint("255d54") });
+        return root;
+    }
+
+    // Local forward is -Z. Only the scene clock places the commuter and balloon.
+    public Node3D Commuter(bool turning = false)
+    {
+        var body = new Node3D();
+        const string white = "fcfaf0", glass = "143047";
+        string blue = turning ? "b74320" : "145689", cyan = turning ? "ffb63c" : "1dccc2";
+        void Tube(float z, float front, float back, float length, string color)
+        {
+            Round(body, new(0, 0, z), front, back, length, color, 20).RotationDegrees = new(-90, 0, 0);
+        }
+        Tube(-9, .28f, 1.3f, 2, white);
+        Tube(-7.4f, 1.3f, 1.46f, 1.2f, glass);
+        Tube(-1.4f, 1.46f, 1.46f, 10.8f, white);
+        Tube(4.38f, 1.46f, 1.31f, .76f, blue);
+        Tube(4.96f, 1.31f, 1.23f, .4f, cyan);
+        Tube(7.48f, 1.23f, .24f, 4.64f, white);
+        Panel(body, blue, V.Right * .24f, new(0, 0, 5.5f), new(0, 4, 8.2f), new(0, 4, 9.7f), new(0, 0, 9.6f));
+        foreach (int side in new[] { -1, 1 })
+        {
+            V Wing(float x, float z) => new(side * x, .95f, z);
+            Panel(body, white, V.Up * .3f, Wing(0, -3), Wing(11.4f, -.9f), Wing(11.4f, .7f), Wing(0, 1));
+            Panel(body, cyan, V.Up * .34f, Wing(10, -1.15f), Wing(11.4f, -.9f), Wing(11.4f, .7f), Wing(10, .74f));
+            Panel(body, white, V.Up * .21f, Wing(0, 6), Wing(4.4f, 7.9f), Wing(4.4f, 9), Wing(0, 8.8f));
+            for (int j = 0; j < 10; j++)
+                Box(body, new(side * 1.44f, .15f, -5.9f + j * .95f), new(.08f, .44f, .55f), glass);
+            Box(body, new(side * 1.4f, -.36f, -1.45f), new(.12f, .18f, 10.6f), blue);
+            Box(body, new(side * 1.31f, -.66f, -1.45f), new(.12f, .12f, 10.6f), cyan);
+            var nacelle = new V(side * 4, .1f, -1.6f);
+            Round(body, nacelle, .7f, .5f, 3.8f, blue).RotationDegrees = new(-90, 0, 0);
+            Round(body, nacelle + V.Forward * 2, .58f, .6f, .25f, glass).RotationDegrees = new(-90, 0, 0);
+        }
+        return body;
+    }
+
+    Node3D Balloon()
+    {
+        var body = new Node3D();
+        var canopy = Add(body, new SphereMesh { Radius = 12, Height = 26, RadialSegments = 64, Rings = 32 },
+            V.Up * 4, "ffae34");
+        canopy.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+            shader_type spatial;
+            void vertex() {
+                float rib = 0.98 + 0.02 * cos(UV.x * 100.53096);
+                VERTEX.xz *= rib * (1.0 - 0.55 * smoothstep(0.52, 1.0, UV.y));
+            }
+            void fragment() {
+                float stripe = step(0.5, fract(UV.x * 8.0));
+                vec3 fabric = mix(vec3(0.98,0.18,0.32), vec3(1.0,0.71,0.13), stripe);
+                float band = abs(UV.y - 0.55);
+                if (band < 0.045 || abs(band - 0.08) < 0.01) fabric = vec3(1.0,0.97,0.84);
+                ALBEDO = fabric;
+            }
+            """ } };
+        Round(body, V.Down * 8.6f, 2.7f, 2.1f, 1.7f, "a23441");
+        foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+                Box(body, new(x * 1.36f, -11.5f, z * 1.36f), new(.14f, 5.5f, .14f), "422e31");
+        Box(body, V.Down * 15.25f, new(3.4f, 3.2f, 3.4f), "ae552a");
+        Box(body, V.Down * 13.7f, new(3.7f, .6f, 3.7f), "f7b251");
+        return body;
+    }
+
+    public Node3D Coast(CoastJudge course, Dictionary<string, Node3D> moving)
+    {
+        var root = new Node3D();
+        static V Position(CoastPoint p) => new((float)p.X, (float)p.H, -(float)p.S);
+        var geometry = course.Geometry;
+        float radius = (float)geometry.GateRadius;
+        var hoop = new TorusMesh { OuterRadius = radius + 3, InnerRadius = radius, Rings = 64 };
+        foreach (var stage in geometry.Stages)
+        {
+            foreach (var gate in stage)
+            {
+                var center = Position(gate.Center);
+                var ring = Add(root, hoop, center, "087986");
+                ring.RotationDegrees = new(90, 0, 0);
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * Tau / 8;
+                    var radial = new V(Cos(angle), Sin(angle), 0);
+                    var stripe = Box(root, center + radial * (radius + 2), new(4, 7, 3.4f), "77ffdd");
+                    stripe.Rotation = new(0, 0, angle);
+                }
+            }
+        }
+        foreach (var sphere in geometry.Solids)
+        {
+            float r = (float)sphere.Radius;
+            var center = Position(sphere.Center);
+            if (sphere.Kind != CoastKind.Solid)
+            {
+                bool airliner = sphere.Kind == CoastKind.Traffic;
+                var node = airliner ? Commuter() : Balloon();
+                node.Position = center;
+                node.Scale = V.One * (r / (airliner ? 12 : 18));
+                root.AddChild(node);
+                moving.Add(sphere.Id, node);
+                continue;
+            }
+            var buoy = Add(root, new SphereMesh { Radius = r, Height = r * 2 }, center, "fa4b1c");
+            buoy.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
+                shader_type spatial;
+                void fragment() {
+                    float band = 1.0 - smoothstep(.050, .053, abs(UV.y - .5));
+                    ALBEDO = mix(vec3(.96,.055,.012),vec3(1.0,.94,.78),band);
+                }
+                """ } };
+        }
+        foreach (var beacon in geometry.Beacons)
+        {
+            var foot = Position(beacon);
+            Round(root, foot + V.Up * 23, 4, 7, 46, "fff7df");
+            Round(root, foot + V.Up * 32, 5, 5.5f, 8, "ff592d");
+            Round(root, foot + V.Up * 47, 7, 7, 3, "153d55");
+            Round(root, foot + V.Up * 52, 4, 4, 7, "ffc041");
+            Round(root, foot + V.Up * 58, 0, 6, 5, "ff592d");
+        }
+        return root;
+    }
+
+    public void SkyLight(Node3D scene, bool coast = false, bool panoramic = false)
     {
         var sky = new Sky
         {
@@ -108,12 +291,12 @@ internal class Models
             {
                 SkyTopColor = new("164e9a"),
                 SkyCurve = .25f,
-                SkyHorizonColor = new("f9ede1"),
-                GroundHorizonColor = new("cfe5ec"),
-                GroundBottomColor = new("56778c")
+                SkyHorizonColor = new(coast ? "c4deed" : "f9ede1"),
+                GroundHorizonColor = new(coast ? "c4deed" : "cfe5ec"),
+                GroundBottomColor = new(coast ? "c4deed" : "56778c")
             }
         };
-        world.AddChild(new WorldEnvironment
+        scene.AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
             {
@@ -125,10 +308,10 @@ internal class Models
                 FogEnabled = true,
                 FogLightColor = new("c5dfed"),
                 FogSkyAffect = .05f,
-                FogDensity = .00016f
+                FogDensity = panoramic ? .000038f : .00016f
             }
         });
-        world.AddChild(new DirectionalLight3D
+        scene.AddChild(new DirectionalLight3D
         {
             RotationDegrees = new(-38, -38, 0),
             LightEnergy = .59f,
@@ -136,7 +319,16 @@ internal class Models
             ShadowEnabled = true,
             DirectionalShadowMaxDistance = 180
         });
-        var water = (MeshInstance3D)Box(world, new(0, -2, 0), new(80000, 1, 80000), "135c7f");
+    }
+
+    public Node3D World(Node3D scene, Node3D ship)
+    {
+        SkyLight(scene);
+        var world = new Node3D();
+        scene.AddChild(world);
+        // Shorter triangles keep runway paint and turf separated at shallow camera angles.
+        var water = Add(world, new PlaneMesh { Size = new(40000, 80000), SubdivideWidth = 79, SubdivideDepth = 159 },
+            new(20468, -1.5f, 0), "135c7f");
         water.MaterialOverride = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type spatial;
             varying vec2 sea;
@@ -151,11 +343,15 @@ internal class Models
                 ROUGHNESS=.87;
             }
             """ } };
-        Box(world, new(-19510, -.6f, 0), new(40000, 1.2f, 60000), "70905a");
+        Add(world, new PlaneMesh { Size = new(40000, 60000), SubdivideWidth = 159, SubdivideDepth = 239 },
+            new(-19510, 0, 0), "70905a");
         Box(world, new(479, .01f, 0), new(22, .1f, 6000), "e2c988");
-        Box(world, new(0, .015f, -200), new(68, .04f, 2700), "909697");
-        Box(world, new(0, .046f, Flight.StripZ), new(Flight.StripWidth, .035f, Flight.StripLength), "454e5a");
-        Box(world, new(-140, .06f, -200), new(64, .04f, 2530), "70797b");
+        void Pavement(float x, float y, float width, float length, string color) =>
+            Add(world, new PlaneMesh { Size = new(width, length), SubdivideDepth = 53 },
+                new(x, y, Flight.StripZ), color);
+        Pavement(0, .035f, 68, Flight.StripLength, "909697");
+        Pavement(0, .0635f, Flight.StripWidth, Flight.StripLength, "454e5a");
+        Pavement(-140, .08f, 64, 2530, "70797b");
         for (int i = 0; i < 9; i++)
             Box(world, new(-101, .04f, 960 - i * 279), new(142, .04f, 34), "70797b");
         for (int z = -1500; z < 1140; z += 45)
@@ -190,7 +386,7 @@ internal class Models
             float cx = rng.Next(-5200, 5200), cz = rng.Next(-8000, -2700), cy = rng.Next(600, 1400);
             for (int j = 0; j < 4; j++)
             {
-                var puff = Add(world, new SphereMesh { RadialSegments = 9, Rings = 5 },
+                var puff = Add(scene, new SphereMesh { RadialSegments = 9, Rings = 5 },
                     new(cx + j * 215, cy, cz + rng.Next(-80, 80)), "f9f9f8");
                 puff.Scale = new(790, rng.Next(80, 220), 420);
                 puff.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
@@ -199,7 +395,7 @@ internal class Models
         for (int i = 0; i < 105; i++)
         {
             float x = rng.Next(-4800, -1450), z = rng.Next(-6600, 3800), h = rng.Next(150, 850);
-            Round(world, new(x, -40, z), 5, rng.Next(1050, 2550), h * 2, i % 2 == 0 ? "537e77" : "406772", 7);
+            Round(scene, new(x, -40, z), 5, rng.Next(1050, 2550), h * 2, i % 2 == 0 ? "537e77" : "406772", 7);
         }
         for (int i = 0; i < 360; i++)
         {
@@ -234,5 +430,6 @@ internal class Models
             Box(ship, new(25, 3 + i * 1.7f, 17.1f), new(7, .6f, .3f), "566376");
         Box(ship, new(25, 28, -2), new(13, 1.1f, 2), "607585");
         Round(ship, new(25, 26, 0), .6f, 2, 16, "c1c9cf");
+        return world;
     }
 }
