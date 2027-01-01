@@ -8,7 +8,11 @@
 
 <a id="integration"></a>
 
-## 代码与发布状态（2026-12-18）
+## v0.2.0 范围
+
+本版基于 [PR #17](https://github.com/lynxpurr/FlightLab/pull/17) 合入后的 `ceab41d`。下方 12 月 18 日记录中标为“本地”的双机恢复、AF-05 基线和 FLY-007 合成检查已随该 PR 集成。实际功能与研究依赖见[本版说明](docs/release-v0.2.0.md)。
+
+### 合入前的开发记录（2026-12-18）
 
 **0.51 本地进度**　[FLY-007](#intent-work)已[交叉复核四份离线报告](docs/flybrain-intent.md#suite)，核回 56 条记录的首选与到达计分、112 窗的实收输入。另将[12 条手填事件与 16 张表逐项核对](docs/flybrain-intent-evidence.md#run)，区分计划改变与实收改变。[跨步联查](docs/flybrain-intent-evidence.md#clock)核回 49 个有效窗。[当前输入](docs/flybrain-intent-evidence.md#sense)已通过跨语言字节比较。[持续提示评审](docs/flybrain-intent-review.md#draft)已核对会话时序、成本、符号身份和示范名额来源。[步间穿越](docs/flybrain-intent-zones.md#segments)与[读数精度](docs/flybrain-intent-zones.md#precision)另用手填位移复核，未回填旧记录。提示能否改变驾驶选择仍须另行登记和验证。
 

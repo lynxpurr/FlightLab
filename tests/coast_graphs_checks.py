@@ -1,5 +1,5 @@
 """Synthetic CT-08 checks. No original graph, model or private recordings needed."""
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 import io
 import json
@@ -15,12 +15,43 @@ import coast_graphs as c
 from locked_rewire_checks import ring
 
 
+@contextmanager
+def registered_sources():
+    """Restore only CT-08's registered lock text for synthetic protocol tests."""
+    spec = c.read(c.PLAN)
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        for name in spec["Sources"]:
+            data = (c.HERE / name).read_bytes()
+            if name == "requirements.lock":
+                pins = spec["Dependencies"]
+                data = data.replace(b"numpy==2.2.6", b"numpy==" + pins["NumPy"].encode("ascii"))
+                data = data.replace(b"pyarrow==26.0.1", b"pyarrow==" + pins["PyArrow"].encode("ascii"))
+            (root / name).write_bytes(data)
+        with patch.object(c, "HERE", root):
+            yield root
+
+
+class RegistrationChecks(unittest.TestCase):
+    def test_current_lock_does_not_reproduce_ct08(self):
+        with self.assertRaisesRegex(ValueError, "CT-08 source drift: requirements.lock"):
+            c.read_plan()
+
+    def test_changed_registered_lock_is_rejected(self):
+        with registered_sources() as root:
+            with (root / "requirements.lock").open("ab") as stream:
+                stream.write(b"# changed")
+            with self.assertRaisesRegex(ValueError, "CT-08 source drift: requirements.lock"):
+                c.read_plan()
+
+
 class CoastGraphs(unittest.TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
-        self.spec = c.read_plan()
+        with registered_sources():
+            self.spec = c.read_plan()
         self.graph = graph = ring(257, 5)
         self.pairs = [[10*i, 10*i+5] for i in range(18)]
         self.mapping = dict(pairs=self.pairs, ids=graph.ids[self.pairs].astype(str).tolist(),

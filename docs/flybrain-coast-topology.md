@@ -1,5 +1,7 @@
 # 海岸驾驶对照　保留读出直连
 
+> **v0.2.0 兼容性**　新环境使用 NumPy 2.2.6 和 PyArrow 26.0.1。下文的原实验记录、模型与登记摘要保留历史版本。新构建请使用独立目录，先阅读[升级与复现限制](release-v0.2.0.md#research)。
+
 2026-12-16 · [FLY-002 后续验收](flybrain-spec.md#coast-next) · [CT-08 登记](flybrain-coast-graphs-v1.json)与[结构复核](#results)已完成。[CT-09 与 CT-10 登记](flybrain-coast-signals-v1.json)已固定输入与配对矩阵。见[同输入诊断](#signal-results)、[闭环结果](#paired-results)与[复算命令](#paired-run)。
 
 [CT-05](flybrain-coast-controls.md#results) 的三张随机重连图都丢失了 18 条选定直连，读出静默。脉冲直传 P 却复现了原图的实际操纵。CT-08～10 固定这 18 条边及其权重，检查其余连接的变化能否传到下游计数、实际偏航和通过结果。主比较为冻结读出下的原图与每张保留直连的重排图。匹配重训单列。
